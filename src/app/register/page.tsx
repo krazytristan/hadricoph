@@ -62,7 +62,7 @@ export default function RegisterPage() {
         firstName: isMasterAdmin ? 'System' : email.split('@')[0],
         lastName: isMasterAdmin ? 'Administrator' : 'Staff',
         email: staffEmail,
-        role: isMasterAdmin ? 'Admin' : 'Sales Associate', // Default for self-reg if not pre-invited
+        role: isMasterAdmin ? 'Admin' : 'Sales Associate', 
         status: 'Active',
         requiresPasswordReset: false,
         createdAt: new Date().toISOString(),

@@ -101,31 +101,11 @@ export default function LoginPage() {
               Precision inventory and checkout systems tailored for the HadriCo Ph fashion workflow.
             </p>
           </div>
-
-          <div className="flex items-center gap-6 pt-8 border-t border-white/10">
-            <div className="flex flex-col">
-              <span className="text-2xl font-bold text-primary">100%</span>
-              <span className="text-xs uppercase tracking-widest font-semibold opacity-50 text-white">Secure</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-2xl font-bold text-primary">Lipa City</span>
-              <span className="text-xs uppercase tracking-widest font-semibold opacity-50 text-white">Operations</span>
-            </div>
-          </div>
         </div>
       </div>
 
       <div className="flex flex-col items-center justify-center p-6 md:p-12">
         <div className="w-full max-w-[400px] space-y-8">
-          <div className="lg:hidden flex justify-center mb-8">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-2xl">
-                H
-              </div>
-              <span className="font-headline font-bold text-2xl tracking-tight text-white">HadriCo</span>
-            </Link>
-          </div>
-
           <div className="space-y-2 text-center lg:text-left">
             <h1 className="text-3xl font-bold tracking-tight text-white flex items-center justify-center lg:justify-start gap-2">
               Portal Sign In <ShieldCheck className="size-6 text-primary" />
@@ -151,9 +131,7 @@ export default function LoginPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password" title="password123" className="text-white">Password</Label>
-                </div>
+                <Label htmlFor="password" title="password123" className="text-white">Password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
@@ -187,7 +165,7 @@ export default function LoginPage() {
             <Info className="size-4 text-primary" />
             <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">First Time Admin?</AlertTitle>
             <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
-              If you haven't set up your <b>admin@hadrico.ph</b> account yet, please use the <b>Registration</b> link below first.
+              If you haven't set up your <b>admin@hadrico.ph</b> account yet, please use the <b>Registration</b> link below first to bootstrap the portal.
             </AlertDescription>
           </Alert>
 
@@ -196,12 +174,6 @@ export default function LoginPage() {
               <UserPlus className="size-3.5" />
               First Time? Register Staff Account
             </Link>
-            
-            <div className="pt-6 border-t border-white/10">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
-                Premium POS System • Lipa City HQ
-              </p>
-            </div>
           </div>
         </div>
       </div>

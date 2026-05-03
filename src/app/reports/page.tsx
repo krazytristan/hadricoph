@@ -16,16 +16,19 @@ import {
   PieChart,
   Pie
 } from 'recharts';
-import { TrendingUp, Users, ShoppingCart, DollarSign, ArrowUpRight, ArrowDownRight, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { TrendingUp, Users, ShoppingCart, DollarSign, Loader2, Trash2 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SalesTransaction, Product } from '../types';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ReportsPage() {
   const db = useFirestore();
   const { user } = useUser();
+  const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function ReportsPage() {
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc'),
-      limit(500) // Fetch a significant sample for reporting
+      limit(1000) 
     );
   }, [db, user]);
   
@@ -51,6 +54,8 @@ export default function ReportsPage() {
   }, [db, user]);
   
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
+
+  const isAdmin = user?.email?.toLowerCase() === 'admin@hadrico.ph';
 
   // Aggregated Key Performance Indicators (KPIs)
   const stats = useMemo(() => {
@@ -65,13 +70,11 @@ export default function ReportsPage() {
   const chartData = useMemo(() => {
     if (!sales || !mounted) return [];
     
-    // Calculate the range of the current week
     const start = startOfWeek(new Date(), { weekStartsOn: 1 });
     const end = endOfWeek(new Date(), { weekStartsOn: 1 });
     const days = eachDayOfInterval({ start, end });
 
     return days.map(day => {
-      // Filter sales that happened on this specific day
       const daySales = sales.filter(s => {
         try {
           return isSameDay(new Date(s.transactionDateTime), day);
@@ -98,6 +101,22 @@ export default function ReportsPage() {
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [products]);
 
+  const handleClearLedger = () => {
+    if (!isAdmin || !sales || sales.length === 0) return;
+
+    if (!confirm("Are you sure you want to PERMANENTLY delete all sales records? This will reset all reports to zero.")) return;
+
+    sales.forEach(sale => {
+      const docRef = doc(db, 'salesTransactions', sale.id);
+      deleteDocumentNonBlocking(docRef);
+    });
+
+    toast({
+      title: "Ledger Reset",
+      description: "All transaction data has been removed from the database.",
+    });
+  };
+
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
   if (isSalesLoading || isProductsLoading || !mounted) {
@@ -114,9 +133,23 @@ export default function ReportsPage() {
   return (
     <Shell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Business Insights</h1>
-          <p className="text-sm text-muted-foreground font-medium">Real-time ledger analysis for HadriCo Ph</p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Business Insights</h1>
+            <p className="text-sm text-muted-foreground font-medium">Real-time ledger analysis for HadriCo Ph</p>
+          </div>
+          {isAdmin && (
+            <Button 
+              variant="destructive" 
+              size="sm" 
+              className="font-bold text-[10px] uppercase tracking-widest gap-2 h-9"
+              onClick={handleClearLedger}
+              disabled={!sales || sales.length === 0}
+            >
+              <Trash2 className="size-3.5" />
+              Reset Sales Ledger
+            </Button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { 
@@ -24,6 +24,11 @@ import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'da
 
 export default function ReportsPage() {
   const db = useFirestore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   
   // Fetch Sales Transactions
   const salesQuery = useMemoFirebase(() => query(
@@ -48,7 +53,7 @@ export default function ReportsPage() {
 
   // Daily Revenue Data (Real data from Sales)
   const chartData = useMemo(() => {
-    if (!sales) return [];
+    if (!sales || !mounted) return [];
     
     const start = startOfWeek(new Date(), { weekStartsOn: 1 });
     const end = endOfWeek(new Date(), { weekStartsOn: 1 });
@@ -62,7 +67,7 @@ export default function ReportsPage() {
         total: total
       };
     });
-  }, [sales]);
+  }, [sales, mounted]);
 
   // Inventory Distribution Data (Real data from Products)
   const categoryStats = useMemo(() => {
@@ -76,7 +81,7 @@ export default function ReportsPage() {
 
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
-  if (isSalesLoading || isProductsLoading) {
+  if (isSalesLoading || isProductsLoading || !mounted) {
     return (
       <Shell>
         <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
@@ -149,7 +154,7 @@ export default function ReportsPage() {
                   />
                   <Tooltip 
                     cursor={{ fill: 'hsl(var(--secondary))', opacity: 0.4 }}
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', color: 'black' }}
                     formatter={(value: any) => [`₱${value.toLocaleString()}`, 'Revenue']}
                   />
                   <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />

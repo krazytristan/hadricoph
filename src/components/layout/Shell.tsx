@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -37,18 +37,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const db = useFirestore();
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Real-time Data for Sidebar Badges
   const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
   const { data: products } = useCollection(productsQuery);
   
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const todayStart = useMemoFirebase(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.toISOString();
+  }, []);
+
   const salesQuery = useMemoFirebase(() => query(
     collection(db, 'salesTransactions'),
-    where('transactionDateTime', '>=', today.toISOString())
-  ), [db]);
+    where('transactionDateTime', '>=', todayStart)
+  ), [db, todayStart]);
   const { data: todaySales } = useCollection(salesQuery);
 
   // Derived Badge Counts
@@ -77,7 +86,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     router.push('/');
   };
 
-  if (isUserLoading) {
+  if (isUserLoading || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />

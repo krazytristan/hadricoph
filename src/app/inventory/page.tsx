@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -33,11 +34,13 @@ import {
 import { Plus, Edit, Trash2, Search, Filter, Download, Loader2, Database, ShoppingBag } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Product, ProductCategory } from '../types';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { INITIAL_PRODUCTS } from '../lib/mock-store';
+
+const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
 export default function InventoryPage() {
   const db = useFirestore();
@@ -45,6 +48,7 @@ export default function InventoryPage() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -90,6 +94,18 @@ export default function InventoryPage() {
       setIsAdding(false);
       setFormData({ name: '', category: 'Tops', size: '', price: '', stock: '', imageUrl: 'https://picsum.photos/seed/hadr-new/400/400' });
     }
+  };
+
+  const handleUpdateProduct = () => {
+    if (!editingProduct) return;
+    const prodRef = doc(db, 'products', editingProduct.id);
+    updateDocumentNonBlocking(prodRef, {
+      ...editingProduct,
+      price: Number(editingProduct.price),
+      stock: Number(editingProduct.stock)
+    });
+    toast({ title: "Product Updated", description: `${editingProduct.name} changes saved.` });
+    setEditingProduct(null);
   };
 
   const seedStore = () => {
@@ -156,11 +172,7 @@ export default function InventoryPage() {
                           <SelectValue placeholder="Select" />
                         </SelectTrigger>
                         <SelectContent className="bg-card">
-                          <SelectItem value="Tops">Tops</SelectItem>
-                          <SelectItem value="Bottoms">Bottoms</SelectItem>
-                          <SelectItem value="Accessories">Accessories</SelectItem>
-                          <SelectItem value="Outerwear">Outerwear</SelectItem>
-                          <SelectItem value="Footwear">Footwear</SelectItem>
+                          {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
@@ -252,7 +264,7 @@ export default function InventoryPage() {
                       </TableCell>
                       <TableCell className="font-bold text-white">{product.name}</TableCell>
                       <TableCell className="text-muted-foreground">{product.category}</TableCell>
-                      <TableCell className="text-muted-foreground">{product.size}</TableCell>
+                      <TableCell className="text-muted-foreground uppercase">{product.size}</TableCell>
                       <TableCell className="text-right font-bold text-primary">₱{product.price.toLocaleString()}</TableCell>
                       <TableCell className="text-center">
                         <Badge variant={product.stock < 10 ? "destructive" : "secondary"} className="font-bold">
@@ -261,7 +273,12 @@ export default function InventoryPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" className="size-8 text-primary hover:bg-primary/10">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="size-8 text-primary hover:bg-primary/10"
+                            onClick={() => setEditingProduct(product)}
+                          >
                             <Edit className="size-4" />
                           </Button>
                           <Button 
@@ -292,6 +309,79 @@ export default function InventoryPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
+        <DialogContent className="sm:max-w-[500px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-white">Edit Product</DialogTitle>
+            <DialogDescription>Update inventory details for this item.</DialogDescription>
+          </DialogHeader>
+          {editingProduct && (
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="edit-name" className="text-white">Product Name</Label>
+                <Input 
+                  id="edit-name" 
+                  value={editingProduct.name}
+                  onChange={(e) => setEditingProduct({...editingProduct, name: e.target.value})}
+                  className="bg-background border-white/10"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-category" className="text-white">Category</Label>
+                  <Select 
+                    value={editingProduct.category} 
+                    onValueChange={(val: ProductCategory) => setEditingProduct({...editingProduct, category: val})}
+                  >
+                    <SelectTrigger className="bg-background border-white/10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card">
+                      {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-size" className="text-white">Size</Label>
+                  <Input 
+                    id="edit-size" 
+                    value={editingProduct.size}
+                    onChange={(e) => setEditingProduct({...editingProduct, size: e.target.value})}
+                    className="bg-background border-white/10"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-price" className="text-white">Price (₱)</Label>
+                  <Input 
+                    id="edit-price" 
+                    type="number" 
+                    value={editingProduct.price}
+                    onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})}
+                    className="bg-background border-white/10"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-stock" className="text-white">Stock</Label>
+                  <Input 
+                    id="edit-stock" 
+                    type="number" 
+                    value={editingProduct.stock}
+                    onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})}
+                    className="bg-background border-white/10"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Shell>
   );
 }

@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,28 +21,43 @@ import {
   ShoppingBag, 
   SearchIcon,
   Loader2,
-  Ticket
+  Ticket,
+  Edit2,
+  PlusCircle
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { StaffMember } from '../types';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
 export default function DashboardPage() {
   const db = useFirestore();
   const { user } = useUser();
-  
-  // Guard the query with authentication state to prevent "auth: null" errors
-  const productsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(db, 'products');
-  }, [db, user]);
-  
-  const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
+  const { toast } = useToast();
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,7 +67,24 @@ export default function DashboardPage() {
   const [selectedCustomer, setSelectedCustomer] = useState<{id: string, name: string, email: string} | null>(null);
   const [discountCode, setDiscountCode] = useState('');
   const [appliedDiscount, setAppliedDiscount] = useState(0);
-  const { toast } = useToast();
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  // Auth & Profile Check
+  const staffDocRef = useMemoFirebase(() => {
+    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+  }, [db, user?.email]);
+  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
+
+  const isAdmin = useMemo(() => {
+    return user?.email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  }, [user?.email, staffProfile?.role]);
+
+  // Product Query
+  const productsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'products');
+  }, [db, user]);
+  const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   const filteredProducts = products?.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -61,6 +93,7 @@ export default function DashboardPage() {
   });
 
   const addToCart = (product: Product) => {
+    if (product.stock <= 0) return;
     setCart(prev => {
       const existing = prev.find(item => item.id === product.id);
       if (existing) {
@@ -87,6 +120,7 @@ export default function DashboardPage() {
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   const total = subtotal - appliedDiscount;
 
+  // AI Suggestions Effect
   useEffect(() => {
     async function fetchAiSuggestions() {
       if (cart.length === 0) {
@@ -113,9 +147,9 @@ export default function DashboardPage() {
     if (discountCode.toUpperCase() === 'HADRI10') {
       const discount = subtotal * 0.1;
       setAppliedDiscount(discount);
-      toast({ title: "Discount Applied", description: "10% VIP discount added to transaction." });
+      toast({ title: "Discount Applied", description: "10% VIP discount added." });
     } else {
-      toast({ variant: "destructive", title: "Invalid Code", description: "This discount code is not active." });
+      toast({ variant: "destructive", title: "Invalid Code", description: "Code not active." });
     }
   };
 
@@ -125,7 +159,7 @@ export default function DashboardPage() {
     const transactionId = `TX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
     const txRef = doc(db, 'salesTransactions', transactionId);
 
-    const transactionData = {
+    setDocumentNonBlocking(txRef, {
       id: transactionId,
       transactionDateTime: new Date().toISOString(),
       staffMemberId: user.email || user.uid,
@@ -135,9 +169,7 @@ export default function DashboardPage() {
       totalAmount: total,
       paymentType: method,
       status: 'Completed'
-    };
-
-    setDocumentNonBlocking(txRef, transactionData, { merge: true });
+    }, { merge: true });
 
     cart.forEach(item => {
       const itemRef = doc(collection(txRef, 'salesItems'));
@@ -161,15 +193,30 @@ export default function DashboardPage() {
       });
     });
 
-    toast({
-      title: "Transaction Successful",
-      description: `Order ${transactionId} total ₱${total.toLocaleString()} paid via ${method}.`,
-    });
-
+    toast({ title: "Success", description: `Transaction ${transactionId} completed.` });
     setCart([]);
     setSelectedCustomer(null);
     setAppliedDiscount(0);
     setDiscountCode('');
+  };
+
+  const handleUpdateProduct = () => {
+    if (!editingProduct) return;
+    const prodRef = doc(db, 'products', editingProduct.id);
+    updateDocumentNonBlocking(prodRef, {
+      ...editingProduct,
+      price: Number(editingProduct.price),
+      stock: Number(editingProduct.stock)
+    });
+    toast({ title: "Product Updated", description: `${editingProduct.name} saved.` });
+    setEditingProduct(null);
+  };
+
+  const handleDeleteProduct = (id: string) => {
+    if (!isAdmin) return;
+    const prodRef = doc(db, 'products', id);
+    deleteDocumentNonBlocking(prodRef);
+    toast({ title: "Deleted", description: "Product removed from database." });
   };
 
   return (
@@ -186,12 +233,12 @@ export default function DashboardPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2">
               <Button 
                 variant={activeCategory === 'All' ? 'default' : 'secondary'} 
                 size="sm"
                 onClick={() => setActiveCategory('All')}
-                className="rounded-full"
+                className="rounded-full h-8"
               >
                 All
               </Button>
@@ -201,7 +248,7 @@ export default function DashboardPage() {
                   variant={activeCategory === cat ? 'default' : 'secondary'} 
                   size="sm"
                   onClick={() => setActiveCategory(cat)}
-                  className="rounded-full whitespace-nowrap"
+                  className="rounded-full h-8 whitespace-nowrap"
                 >
                   {cat}
                 </Button>
@@ -209,56 +256,85 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {isProductsLoading ? (
-            <div className="flex flex-col items-center justify-center py-24 gap-4">
-              <Loader2 className="size-10 animate-spin text-primary" />
-              <p className="text-muted-foreground font-medium">Loading store inventory...</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredProducts?.map(product => (
-                <Card 
-                  key={product.id} 
-                  className="group overflow-hidden border-none shadow-sm hover:shadow-md transition-all cursor-pointer bg-card"
-                  onClick={() => product.stock > 0 && addToCart(product)}
-                >
-                  <div className="aspect-square relative overflow-hidden bg-secondary/50">
-                    <img 
-                      src={product.imageUrl} 
-                      alt={product.name}
-                      className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                      <Button size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity" disabled={product.stock === 0}>
-                        <Plus className="size-5" />
-                      </Button>
-                    </div>
-                    {product.stock === 0 && (
-                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                        <Badge variant="destructive" className="uppercase tracking-widest font-bold">Out of Stock</Badge>
-                      </div>
-                    )}
-                    <Badge className="absolute top-2 right-2 bg-primary text-primary-foreground font-bold">₱{product.price}</Badge>
-                  </div>
-                  <CardContent className="p-3">
-                    <p className="text-[10px] text-primary font-bold uppercase tracking-tighter mb-1">{product.category}</p>
-                    <h3 className="font-semibold text-sm line-clamp-1 leading-tight text-foreground">{product.name}</h3>
-                    <div className="flex items-center justify-between mt-2">
-                      <span className="text-[10px] font-bold text-muted-foreground">SIZE {product.size}</span>
-                      <span className={`text-[10px] font-bold ${product.stock < 10 ? 'text-destructive' : 'text-primary'}`}>
-                        {product.stock} IN STOCK
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {!isProductsLoading && filteredProducts?.length === 0 && (
-                <div className="col-span-full py-12 text-center text-muted-foreground">
-                  No products found in this category.
+          <Card className="border-none bg-card shadow-sm overflow-hidden">
+            <CardContent className="p-0">
+              {isProductsLoading ? (
+                <div className="flex flex-col items-center justify-center py-24 gap-4">
+                  <Loader2 className="size-10 animate-spin text-primary" />
+                  <p className="text-muted-foreground font-medium">Syncing inventory...</p>
                 </div>
+              ) : (
+                <Table>
+                  <TableHeader className="bg-white/5">
+                    <TableRow className="border-white/5">
+                      <TableHead className="w-16">Item</TableHead>
+                      <TableHead>Product Name</TableHead>
+                      <TableHead>Details</TableHead>
+                      <TableHead className="text-right">Price</TableHead>
+                      <TableHead className="text-center">Stock</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredProducts?.map(product => (
+                      <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02]">
+                        <TableCell>
+                          <div className="size-10 rounded-md overflow-hidden bg-secondary/50">
+                            <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full" />
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span className="font-bold text-sm text-white">{product.name}</span>
+                            <span className="text-[10px] text-primary uppercase font-bold tracking-tighter">{product.category}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground font-medium uppercase">
+                          Size {product.size}
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-primary">₱{product.price.toLocaleString()}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={product.stock <= 0 ? "destructive" : "secondary"} className="font-bold text-[10px]">
+                            {product.stock <= 0 ? "OUT" : product.stock}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            <Button 
+                              size="icon" 
+                              variant="ghost" 
+                              className="size-8 text-emerald-500 hover:bg-emerald-500/10"
+                              disabled={product.stock <= 0}
+                              onClick={() => addToCart(product)}
+                            >
+                              <PlusCircle className="size-4" />
+                            </Button>
+                            {isAdmin && (
+                              <>
+                                <Button size="icon" variant="ghost" className="size-8 text-primary hover:bg-primary/10" onClick={() => setEditingProduct(product)}>
+                                  <Edit2 className="size-4" />
+                                </Button>
+                                <Button size="icon" variant="ghost" className="size-8 text-destructive hover:bg-destructive/10" onClick={() => handleDeleteProduct(product.id)}>
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {!isProductsLoading && filteredProducts?.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-32 text-center text-muted-foreground italic text-sm">
+                          No matching products in this category.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               )}
-            </div>
-          )}
+            </CardContent>
+          </Card>
         </div>
 
         <div className="lg:col-span-4 flex flex-col gap-4 sticky top-8 h-fit">
@@ -266,7 +342,7 @@ export default function DashboardPage() {
             <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="size-5" />
-                <h2 className="font-headline font-bold">Checkout</h2>
+                <h2 className="font-headline font-bold">POS Terminal</h2>
               </div>
               <Badge variant="secondary" className="bg-black/20 text-white border-none">{cart.length} items</Badge>
             </div>
@@ -276,7 +352,7 @@ export default function DashboardPage() {
                 {selectedCustomer ? (
                   <div className="flex items-center justify-between bg-background p-2 rounded-lg border border-primary/20 shadow-sm">
                     <div className="flex items-center gap-3">
-                      <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                      <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
                         {selectedCustomer.name[0]}
                       </div>
                       <div>
@@ -292,7 +368,7 @@ export default function DashboardPage() {
                   <div className="relative">
                     <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                     <Input 
-                      placeholder="Find customer..." 
+                      placeholder="Identify Customer..." 
                       className="pl-9 h-9 text-xs bg-background"
                       readOnly
                       onClick={() => setSelectedCustomer({ id: 'CUST-001', name: 'Juan Dela Cruz', email: 'juan@example.ph' })}
@@ -309,7 +385,7 @@ export default function DashboardPage() {
                     </div>
                     <div>
                       <p className="font-semibold text-sm">Cart is empty</p>
-                      <p className="text-xs">Add items from the store to begin</p>
+                      <p className="text-xs">Add items from the store inventory</p>
                     </div>
                   </div>
                 ) : (
@@ -346,7 +422,7 @@ export default function DashboardPage() {
                 <div className="p-4 bg-primary/5 border-y border-primary/20">
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles className="size-4 text-primary animate-pulse" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">Stylist Suggestions</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">Upsell Suggestions</h3>
                   </div>
                   {isAiLoading ? (
                     <div className="space-y-2">
@@ -363,7 +439,7 @@ export default function DashboardPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-muted-foreground italic">Add items for AI suggestions.</p>
+                    <p className="text-[10px] text-muted-foreground italic">Add items for AI cross-sell ideas.</p>
                   )}
                 </div>
               )}
@@ -402,6 +478,79 @@ export default function DashboardPage() {
           </Card>
         </div>
       </div>
+
+      {/* Product Edit Dialog */}
+      <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
+        <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-white">Edit Product</DialogTitle>
+            <DialogDescription className="text-muted-foreground">Modify inventory details for {editingProduct?.name}.</DialogDescription>
+          </DialogHeader>
+          {editingProduct && (
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="edit-name" className="text-white">Product Name</Label>
+                <Input 
+                  id="edit-name" 
+                  value={editingProduct.name} 
+                  onChange={(e) => setEditingProduct({...editingProduct, name: e.target.value})}
+                  className="bg-background border-white/10"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-category" className="text-white">Category</Label>
+                  <Select 
+                    value={editingProduct.category} 
+                    onValueChange={(val: ProductCategory) => setEditingProduct({...editingProduct, category: val})}
+                  >
+                    <SelectTrigger className="bg-background border-white/10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card">
+                      {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-size" className="text-white">Size</Label>
+                  <Input 
+                    id="edit-size" 
+                    value={editingProduct.size} 
+                    onChange={(e) => setEditingProduct({...editingProduct, size: e.target.value})}
+                    className="bg-background border-white/10"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-price" className="text-white">Price (₱)</Label>
+                  <Input 
+                    id="edit-price" 
+                    type="number"
+                    value={editingProduct.price} 
+                    onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})}
+                    className="bg-background border-white/10"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-stock" className="text-white">Stock</Label>
+                  <Input 
+                    id="edit-stock" 
+                    type="number"
+                    value={editingProduct.stock} 
+                    onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})}
+                    className="bg-background border-white/10"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Shell>
   );
 }

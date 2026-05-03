@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -6,14 +5,15 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/firebase';
-import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
+import { useAuth, useFirestore } from '@/firebase';
+import { initiateEmailSignIn, initiateAdminSetup } from '@/firebase/non-blocking-login';
 import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
 export default function LoginPage() {
   const auth = useAuth();
+  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -26,17 +26,24 @@ export default function LoginPage() {
     
     setIsLoading(true);
     try {
-      await initiateEmailSignIn(auth, email, password);
+      // Special handling for master admin to ensure their profile always exists
+      if (email.toLowerCase().trim() === 'admin@hadrico.ph') {
+        await initiateAdminSetup(auth, db, email, password);
+      } else {
+        await initiateEmailSignIn(auth, email, password);
+      }
+      
       toast({
         title: "Success",
         description: "Welcome back to HadriCo!",
       });
       router.push('/dashboard');
     } catch (error: any) {
+      console.error(error);
       toast({
         variant: "destructive",
         title: "Login failed",
-        description: "Invalid email or password. Please try again.",
+        description: error.message || "Invalid email or password. Please try again.",
       });
     } finally {
       setIsLoading(false);

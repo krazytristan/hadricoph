@@ -29,6 +29,7 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
  */
 export async function initiateAdminSetup(auth: Auth, db: Firestore, email: string, password: string) {
   let user: User;
+  const emailKey = email.toLowerCase().trim();
   
   try {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -42,15 +43,16 @@ export async function initiateAdminSetup(auth: Auth, db: Firestore, email: strin
     }
   }
 
-  // Ensure the document exists in Firestore with Admin role
-  const staffRef = doc(db, 'staffMembers', user.uid);
+  // Ensure the document exists in Firestore with Admin role using Email-based ID
+  const staffRef = doc(db, 'staffMembers', emailKey);
   await setDoc(staffRef, {
-    id: user.uid,
+    id: emailKey,
     firstName: 'System',
     lastName: 'Administrator',
-    email: email,
+    email: emailKey,
     role: 'Admin',
     status: 'Active',
+    requiresPasswordReset: false,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   }, { merge: true });

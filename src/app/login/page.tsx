@@ -51,14 +51,13 @@ export default function LoginPage() {
           // Try sign in first
           userCredential = await initiateEmailSignIn(auth, targetEmail, password);
         } catch (error: any) {
-          // If user doesn't exist, automatically register them (bootstrap)
+          // If user doesn't exist or creds invalid, try to bootstrap (signup)
           if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
             try {
               userCredential = await initiateEmailSignUp(auth, targetEmail, password);
             } catch (signUpError: any) {
-              // If signup fails because email exists, it means password was wrong
               if (signUpError.code === 'auth/email-already-in-use') {
-                throw error; // Throw original login error
+                throw error; // If email exists, the original login error (wrong pass) was correct
               }
               throw signUpError;
             }
@@ -74,7 +73,7 @@ export default function LoginPage() {
       const user = userCredential.user;
       const userEmail = user.email?.toLowerCase() || targetEmail;
 
-      // Ensure Firestore profile exists/is correct for Master Admin
+      // Ensure Firestore profile exists/is correct for Master Admin upon every successful login
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -98,7 +97,7 @@ export default function LoginPage() {
       let message = "Invalid email or password. Please try again.";
       
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
-        message = "Login failed. Please check your credentials or reset your password.";
+        message = "Sign in failed. For first-time Admin setup, use admin@hadrico.ph and password123.";
       }
       
       toast({
@@ -187,7 +186,7 @@ export default function LoginPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" title="password123" className="text-white">Password</Label>
+                  <Label htmlFor="password" title="default: password123" className="text-white">Password</Label>
                   <Dialog>
                     <DialogTrigger asChild>
                       <button type="button" className="text-[10px] font-bold text-primary hover:underline uppercase tracking-widest">
@@ -247,14 +246,13 @@ export default function LoginPage() {
 
           <Alert className="bg-primary/5 border-primary/20 border-dashed">
             <Info className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">Master Admin</AlertTitle>
-            <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
-              Logging in as <b>admin@hadrico.ph</b> for the first time will automatically set up your management profile.
+            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest text-center">Master Admin Bootstrap</AlertTitle>
+            <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed text-center">
+              Sign in with <b>admin@hadrico.ph</b> and <b>password123</b> to automatically setup the system.
             </AlertDescription>
           </Alert>
         </div>
 
-        {/* Footer in Right Pane */}
         <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">
           <div className="flex items-center gap-2 text-muted-foreground">
              <MapPin className="size-3 text-primary" />

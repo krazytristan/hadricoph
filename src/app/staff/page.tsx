@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -38,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2, Mail, Key, UserCheck } from 'lucide-react';
+import { Users, UserPlus, Shield, Loader2, Search, Edit2, Trash2, Mail, UserCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -93,14 +94,13 @@ export default function StaffManagementPage() {
       email: emailKey,
       role: newStaff.role,
       status: 'Active',
-      requiresPasswordReset: true,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }, { merge: true });
 
     toast({
       title: "Staff Profile Created",
-      description: `Access granted for ${newStaff.firstName}. They can now register their account using their email.`,
+      description: `Access granted for ${newStaff.firstName}.`,
     });
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate' });
@@ -127,6 +127,13 @@ export default function StaffManagementPage() {
   const handleDeleteStaff = () => {
     if (!staffToDelete) return;
 
+    // Prevent deleting the master admin
+    if (staffToDelete.email === 'admin@hadrico.ph') {
+      toast({ variant: "destructive", title: "Action Denied", description: "The Master Admin cannot be deleted." });
+      setStaffToDelete(null);
+      return;
+    }
+
     const staffRef = doc(db, 'staffMembers', staffToDelete.id);
     deleteDocumentNonBlocking(staffRef);
 
@@ -144,7 +151,7 @@ export default function StaffManagementPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold text-white">Team Management</h1>
-            <p className="text-sm text-muted-foreground">Manage system access and roles for your staff.</p>
+            <p className="text-sm text-muted-foreground">Collect and manage your staff data in the database.</p>
           </div>
           
           <Dialog open={isAdding} onOpenChange={setIsAdding}>
@@ -158,7 +165,7 @@ export default function StaffManagementPage() {
               <DialogHeader>
                 <DialogTitle className="text-white">Create Staff Profile</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-xs">
-                  The email will serve as the staff member's unique ID. They must register using this exact email.
+                  Details will be saved directly to the Firestore database.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -217,7 +224,7 @@ export default function StaffManagementPage() {
               </div>
               <DialogFooter className="flex-col sm:flex-row gap-2">
                 <Button variant="ghost" className="text-white hover:bg-white/5 order-2 sm:order-1" onClick={() => setIsAdding(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Grant Access</Button>
+                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Save Data</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -226,17 +233,17 @@ export default function StaffManagementPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Alert className="bg-primary/5 border-primary/20 border-dashed">
             <UserCheck className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold">Registration Flow</AlertTitle>
+            <AlertTitle className="text-primary font-bold">Authorized Access</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              Once added here, tell your staff to use the <b>Registration</b> link on the login page to set up their own password.
+              Only users listed in this database collection can access the Luxe Portal.
             </AlertDescription>
           </Alert>
 
           <Alert className="bg-accent/5 border-accent/20 border-dashed">
             <Shield className="size-4 text-accent-foreground" />
-            <AlertTitle className="text-accent-foreground font-bold">Secure Access</AlertTitle>
+            <AlertTitle className="text-accent-foreground font-bold">Data Management</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              Access is indexed by their email. If an email isn't in this list, they cannot log in.
+              Updating a role here instantly changes the user's permissions across the portal.
             </AlertDescription>
           </Alert>
         </div>
@@ -245,13 +252,13 @@ export default function StaffManagementPage() {
           <CardHeader className="pb-3 border-b border-white/5 bg-white/[0.02]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-lg text-white font-headline">Authorized Staff</CardTitle>
-                <CardDescription>Members authorized to access the HadriCo Luxe Portal.</CardDescription>
+                <CardTitle className="text-lg text-white font-headline">Staff Database</CardTitle>
+                <CardDescription>All authorized personnel currently stored in Firestore.</CardDescription>
               </div>
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search by name or email..." 
+                  placeholder="Search database..." 
                   className="pl-10 bg-background border-white/10 text-white h-10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -311,7 +318,11 @@ export default function StaffManagementPage() {
                           <Button 
                             variant="ghost" 
                             size="sm" 
-                            className="text-destructive hover:bg-destructive/10 font-bold text-xs uppercase tracking-widest gap-2"
+                            className={cn(
+                              "font-bold text-xs uppercase tracking-widest gap-2",
+                              member.email === 'admin@hadrico.ph' ? "text-muted-foreground opacity-50 cursor-not-allowed" : "text-destructive hover:bg-destructive/10"
+                            )}
+                            disabled={member.email === 'admin@hadrico.ph'}
                             onClick={() => setStaffToDelete(member)}
                           >
                             <Trash2 className="size-3" />
@@ -333,7 +344,7 @@ export default function StaffManagementPage() {
             <DialogHeader>
               <DialogTitle className="text-white">Edit Staff Profile</DialogTitle>
               <DialogDescription className="text-muted-foreground text-xs">
-                Update details for {editingStaff?.firstName}.
+                Updating {editingStaff?.firstName} in the database.
               </DialogDescription>
             </DialogHeader>
             {editingStaff && (
@@ -363,6 +374,7 @@ export default function StaffManagementPage() {
                   <Select 
                     value={editingStaff.role} 
                     onValueChange={(val: UserRole) => setEditingStaff({...editingStaff, role: val})}
+                    disabled={editingStaff.email === 'admin@hadrico.ph'}
                   >
                     <SelectTrigger className="bg-background border-white/10 text-white">
                       <SelectValue />
@@ -392,7 +404,7 @@ export default function StaffManagementPage() {
               </div>
             )}
             <DialogFooter>
-              <Button onClick={handleUpdateStaff} className="bg-primary text-black">Save Changes</Button>
+              <Button onClick={handleUpdateStaff} className="bg-primary text-black">Update Database</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -403,12 +415,12 @@ export default function StaffManagementPage() {
             <AlertDialogHeader>
               <AlertDialogTitle className="text-white">Remove Authority?</AlertDialogTitle>
               <AlertDialogDescription className="text-muted-foreground">
-                This will permanently remove <b>{staffToDelete?.firstName} {staffToDelete?.lastName}</b>'s access to the portal.
+                This will permanently delete <b>{staffToDelete?.firstName} {staffToDelete?.lastName}</b> from the database.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="bg-transparent text-white hover:bg-white/5 border-white/10">Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90">Revoke Access</AlertDialogAction>
+              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90">Confirm Delete</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

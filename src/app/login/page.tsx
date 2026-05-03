@@ -20,6 +20,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 
 export default function LoginPage() {
@@ -49,6 +50,7 @@ export default function LoginPage() {
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
+        // Auto-signup logic for system entry
         if ((signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/user-not-found') && (isMasterAdmin || isDefaultPassword)) {
           try {
             userCredential = await initiateEmailSignUp(auth, targetEmail, password);
@@ -76,7 +78,7 @@ export default function LoginPage() {
           email: userEmail,
           role: 'Admin',
           status: 'Active',
-          requiresPasswordReset: isDefaultUsed, // Trigger setup if default used
+          requiresPasswordReset: isDefaultUsed, // Force reset if using default
           updatedAt: new Date().toISOString(),
         }, { merge: true });
       }

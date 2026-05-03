@@ -9,10 +9,11 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -53,11 +54,12 @@ export default function LoginPage() {
       });
       router.push('/dashboard');
     } catch (error: any) {
-      console.error(error);
+      console.error('Login Error:', error);
       let message = "Invalid email or password. Please try again.";
       
+      // auth/invalid-credential is the common error for both user not found and wrong password in Firebase v11
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        message = "Incorrect credentials. If you haven't registered yet, please use the Registration link below.";
+        message = "Login failed. If this is your first time, please use the Registration link below to set up your account.";
       }
       
       toast({
@@ -181,7 +183,15 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="pt-6 text-center space-y-4">
+          <Alert className="bg-primary/5 border-primary/20 border-dashed">
+            <Info className="size-4 text-primary" />
+            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">First Time Admin?</AlertTitle>
+            <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
+              If you haven't set up your <b>admin@hadrico.ph</b> account yet, please use the <b>Registration</b> link below first.
+            </AlertDescription>
+          </Alert>
+
+          <div className="pt-2 text-center space-y-4">
             <Link href="/register" className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:text-primary/80 transition-colors uppercase tracking-widest">
               <UserPlus className="size-3.5" />
               First Time? Register Staff Account

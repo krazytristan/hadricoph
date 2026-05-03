@@ -17,10 +17,10 @@ import {
   Pie
 } from 'recharts';
 import { TrendingUp, Users, ShoppingCart, DollarSign, Loader2, Trash2 } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { SalesTransaction, Product } from '../types';
+import { SalesTransaction, Product, StaffMember } from '../types';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -35,6 +35,17 @@ export default function ReportsPage() {
     setMounted(true);
   }, []);
   
+  // Auth & Profile Check for Admin permissions
+  const staffDocRef = useMemoFirebase(() => {
+    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+  }, [db, user?.email]);
+  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
+
+  const isAdmin = useMemo(() => {
+    const email = user?.email?.toLowerCase();
+    return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  }, [user?.email, staffProfile?.role]);
+
   // Real-time query for recent sales transactions
   const salesQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -54,8 +65,6 @@ export default function ReportsPage() {
   }, [db, user]);
   
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
-
-  const isAdmin = user?.email?.toLowerCase() === 'admin@hadrico.ph';
 
   // Aggregated Key Performance Indicators (KPIs)
   const stats = useMemo(() => {
@@ -102,18 +111,26 @@ export default function ReportsPage() {
   }, [products]);
 
   const handleClearLedger = () => {
-    if (!isAdmin || !sales || sales.length === 0) return;
+    if (!isAdmin || !sales || sales.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Action Denied",
+        description: !isAdmin ? "Only administrators can reset the ledger." : "No records to delete.",
+      });
+      return;
+    }
 
     if (!confirm("Are you sure you want to PERMANENTLY delete all sales records? This will reset all reports to zero.")) return;
 
+    // Delete all sales items first then the transactions
     sales.forEach(sale => {
-      const docRef = doc(db, 'salesTransactions', sale.id);
-      deleteDocumentNonBlocking(docRef);
+      const txRef = doc(db, 'salesTransactions', sale.id);
+      deleteDocumentNonBlocking(txRef);
     });
 
     toast({
       title: "Ledger Reset",
-      description: "All transaction data has been removed from the database.",
+      description: "All transaction data is being removed from the database.",
     });
   };
 

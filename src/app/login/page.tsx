@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -6,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
-import { initiateEmailSignIn, initiateAdminSetup } from '@/firebase/non-blocking-login';
+import { initiateEmailSignIn, setDocumentNonBlocking } from '@/firebase';
 import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { doc } from 'firebase/firestore';
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -26,11 +28,22 @@ export default function LoginPage() {
     
     setIsLoading(true);
     try {
-      // Special handling for master admin to ensure their profile always exists
-      if (email.toLowerCase().trim() === 'admin@hadrico.ph') {
-        await initiateAdminSetup(auth, db, email, password);
-      } else {
-        await initiateEmailSignIn(auth, email, password);
+      const userCredential = await initiateEmailSignIn(auth, email.toLowerCase().trim(), password);
+      const user = userCredential.user;
+
+      // Ensure Admin profile exists for the master email
+      if (user.email === 'admin@hadrico.ph') {
+        const staffRef = doc(db, 'staffMembers', user.email);
+        setDocumentNonBlocking(staffRef, {
+          id: user.email,
+          firstName: 'System',
+          lastName: 'Administrator',
+          email: user.email,
+          role: 'Admin',
+          status: 'Active',
+          requiresPasswordReset: false,
+          updatedAt: new Date().toISOString(),
+        }, { merge: true });
       }
       
       toast({
@@ -40,10 +53,15 @@ export default function LoginPage() {
       router.push('/dashboard');
     } catch (error: any) {
       console.error(error);
+      let message = "Invalid email or password. Please try again.";
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+        message = "Incorrect credentials. Please verify your email and password.";
+      }
+      
       toast({
         variant: "destructive",
         title: "Login failed",
-        description: error.message || "Invalid email or password. Please try again.",
+        description: message,
       });
     } finally {
       setIsLoading(false);

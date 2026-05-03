@@ -20,24 +20,17 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function getStaffData() {
-      return get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data;
-    }
-
-    function isStaff() {
-      return isSignedIn() && exists(/databases/$(database)/documents/staffMembers/$(request.auth.uid));
-    }
-
-    function hasRole(role) {
-      return isStaff() && getStaffData().role == role;
+    // Safely get user role without recursive permission errors
+    function getRole() {
+      return get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role;
     }
 
     function isAdmin() {
-      return hasRole('Admin');
+      return isSignedIn() && getRole() == 'Admin';
     }
 
     function isManager() {
-      return hasRole('Manager');
+      return isSignedIn() && (getRole() == 'Manager' || getRole() == 'Admin');
     }
 
     // --- Collection Rules ---
@@ -63,27 +56,34 @@ service cloud.firestore {
 
     /**
      * @description Staff Profiles. 
-     * Admins can manage all. 
-     * Staff can read their own profile.
+     * Users MUST be able to read their own document to discover their role.
+     * Admins can manage all staff.
      */
     match /staffMembers/{staffMemberId} {
-      allow read: if isStaff();
-      allow write: if isAdmin() || isOwner(staffMemberId);
+      allow read: if isSignedIn() && (request.auth.uid == staffMemberId || isAdmin());
+      allow write: if isAdmin();
     }
 
     /**
      * @description Sales Transactions.
-     * Staff can create transactions and read history.
-     * Admins can manage/delete.
+     * All staff can create and read transactions.
+     * Admins/Managers can manage/delete/refund.
      */
     match /salesTransactions/{transactionId} {
-      allow read, create: if isStaff();
+      allow read, create: if isSignedIn();
       allow update, delete: if isAdmin() || isManager();
 
       match /salesItems/{salesItemId} {
-        allow read, create: if isStaff();
+        allow read, create: if isSignedIn();
         allow update, delete: if isAdmin() || isManager();
       }
+    }
+
+    /**
+     * @description Customer Profiles.
+     */
+    match /customers/{customerId} {
+      allow read, write: if isSignedIn();
     }
   }
 }

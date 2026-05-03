@@ -45,7 +45,7 @@ service cloud.firestore {
     /**
      * @description Staff Profiles.
      * 1. Users can ALWAYS read their own profile.
-     * 2. The system bootstrap email (admin@hadrico.ph) can create its own profile.
+     * 2. The system bootstrap email (admin@hadrico.ph) can create/update its own profile.
      * 3. Admins can manage all staff.
      */
     match /staffMembers/{staffMemberId} {
@@ -53,7 +53,8 @@ service cloud.firestore {
       allow read: if isAdmin();
       
       // Bootstrap permission for the initial admin setup
-      allow create: if isSignedIn() && (request.auth.uid == staffMemberId && request.auth.token.email == "admin@hadrico.ph");
+      // Allows the bootstrap email to create and update its own document to set the initial Admin role.
+      allow create, update: if isSignedIn() && (request.auth.uid == staffMemberId && request.auth.token.email == "admin@hadrico.ph");
       allow write: if isAdmin();
     }
 

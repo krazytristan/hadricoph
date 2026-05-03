@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Shell } from '@/components/layout/Shell';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
@@ -46,6 +46,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function StaffManagementPage() {
   const db = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
@@ -59,7 +60,12 @@ export default function StaffManagementPage() {
     role: 'Sales Associate' as UserRole,
   });
 
-  const staffQuery = useMemoFirebase(() => collection(db, 'staffMembers'), [db]);
+  // Guard the query with authentication state
+  const staffQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'staffMembers');
+  }, [db, user]);
+  
   const { data: staff, isLoading } = useCollection<StaffMember>(staffQuery);
 
   const filteredStaff = staff?.filter(s => 

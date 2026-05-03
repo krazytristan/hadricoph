@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -32,7 +31,7 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Plus, Edit, Trash2, Search, Filter, Download, Loader2 } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Product, ProductCategory } from '../types';
@@ -41,6 +40,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function InventoryPage() {
   const db = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
@@ -55,7 +55,12 @@ export default function InventoryPage() {
     imageUrl: 'https://picsum.photos/seed/hadr-new/400/400'
   });
 
-  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  // Guard the query with authentication state
+  const productsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'products');
+  }, [db, user]);
+  
   const { data: products, isLoading } = useCollection<Product>(productsQuery);
 
   const filteredProducts = products?.filter(p => 

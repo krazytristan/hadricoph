@@ -17,29 +17,35 @@ import {
 } from 'recharts';
 import { TrendingUp, Users, ShoppingCart, DollarSign, ArrowUpRight, ArrowDownRight, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { SalesTransaction, Product } from '../types';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
 
 export default function ReportsPage() {
   const db = useFirestore();
+  const { user } = useUser();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
   
-  // Fetch Sales Transactions
-  const salesQuery = useMemoFirebase(() => query(
-    collection(db, 'salesTransactions'),
-    orderBy('transactionDateTime', 'desc'),
-    limit(100)
-  ), [db]);
+  // Guard the queries with authentication state
+  const salesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(db, 'salesTransactions'),
+      orderBy('transactionDateTime', 'desc'),
+      limit(100)
+    );
+  }, [db, user]);
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
-  // Fetch Products for Inventory distribution
-  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  const productsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'products');
+  }, [db, user]);
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   // Aggregated Stats
@@ -51,7 +57,7 @@ export default function ReportsPage() {
     return { totalRevenue, totalSales, avgOrderValue };
   }, [sales]);
 
-  // Daily Revenue Data (Real data from Sales)
+  // Daily Revenue Data
   const chartData = useMemo(() => {
     if (!sales || !mounted) return [];
     
@@ -69,7 +75,7 @@ export default function ReportsPage() {
     });
   }, [sales, mounted]);
 
-  // Inventory Distribution Data (Real data from Products)
+  // Inventory Distribution Data
   const categoryStats = useMemo(() => {
     if (!products) return [];
     const counts: Record<string, number> = {};

@@ -9,21 +9,19 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Check if the current user is an admin or manager based on their email-indexed profile
+    // Safely check if the current user is an admin or manager
     function isAdmin() {
-      let email = request.auth.token.email;
       return isSignedIn() && (
-        email == 'admin@hadrico.ph' ||
-        get(/databases/$(database)/documents/staffMembers/$(email)).data.role == 'Admin'
+        request.auth.token.email == 'admin@hadrico.ph' ||
+        get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email)).data.role == 'Admin'
       );
     }
 
     function isManager() {
-      let email = request.auth.token.email;
       return isSignedIn() && (
-        email == 'admin@hadrico.ph' ||
-        get(/databases/$(database)/documents/staffMembers/$(email)).data.role == 'Admin' ||
-        get(/databases/$(database)/documents/staffMembers/$(email)).data.role == 'Manager'
+        request.auth.token.email == 'admin@hadrico.ph' ||
+        get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email)).data.role == 'Admin' ||
+        get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email)).data.role == 'Manager'
       );
     }
 

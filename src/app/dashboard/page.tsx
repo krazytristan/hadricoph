@@ -34,7 +34,13 @@ const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerw
 export default function DashboardPage() {
   const db = useFirestore();
   const { user } = useUser();
-  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  
+  // Guard the query with authentication state to prevent "auth: null" errors
+  const productsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'products');
+  }, [db, user]);
+  
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   const [cart, setCart] = useState<CartItem[]>([]);

@@ -14,18 +14,23 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Eye, Calendar, Printer, Loader2, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { SalesTransaction } from '../types';
 
 export default function HistoryPage() {
   const [mounted, setMounted] = useState(false);
   const db = useFirestore();
+  const { user } = useUser();
 
-  const salesQuery = useMemoFirebase(() => query(
-    collection(db, 'salesTransactions'),
-    orderBy('transactionDateTime', 'desc')
-  ), [db]);
+  // Guard the query with authentication state
+  const salesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(db, 'salesTransactions'),
+      orderBy('transactionDateTime', 'desc')
+    );
+  }, [db, user]);
 
   const { data: sales, isLoading } = useCollection<SalesTransaction>(salesQuery);
 

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -10,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { 
-  Search, 
   Plus, 
   Minus, 
   Trash2, 
@@ -29,13 +27,15 @@ import {
 import { Product, CartItem, ProductCategory } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
 export default function DashboardPage() {
   const db = useFirestore();
+  const { user } = useUser();
   const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
@@ -44,7 +44,7 @@ export default function DashboardPage() {
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<{name: string, email: string} | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<{id: string, name: string, email: string} | null>(null);
   const [discountCode, setDiscountCode] = useState('');
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const { toast } = useToast();
@@ -115,11 +115,55 @@ export default function DashboardPage() {
   };
 
   const handleCheckout = (method: 'Cash' | 'Card') => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || !user) return;
+
+    const transactionId = `TX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+    const txRef = doc(db, 'salesTransactions', transactionId);
+
+    const transactionData = {
+      id: transactionId,
+      transactionDateTime: new Date().toISOString(),
+      staffMemberId: user.uid,
+      customerId: selectedCustomer?.id || null,
+      subtotalAmount: subtotal,
+      discountAmount: appliedDiscount,
+      totalAmount: total,
+      paymentType: method,
+      status: 'Completed'
+    };
+
+    // 1. Save Transaction
+    setDocumentNonBlocking(txRef, transactionData, { merge: true });
+
+    // 2. Save Items and Update Stock
+    cart.forEach(item => {
+      const itemRef = doc(collection(txRef, 'salesItems'));
+      setDocumentNonBlocking(itemRef, {
+        id: itemRef.id,
+        salesTransactionId: transactionId,
+        productVariantId: item.id,
+        productName: item.name,
+        variantDetails: `Size ${item.size}`,
+        quantity: item.quantity,
+        unitPrice: item.price,
+        itemDiscountAmount: 0,
+        itemTotal: item.price * item.quantity,
+        staffMemberId: user.uid,
+        customerId: selectedCustomer?.id || null,
+      }, { merge: true });
+
+      // Update Stock (Non-blocking)
+      const productRef = doc(db, 'products', item.id);
+      updateDocumentNonBlocking(productRef, {
+        stock: Math.max(0, item.stock - item.quantity)
+      });
+    });
+
     toast({
       title: "Transaction Successful",
-      description: `Order total ₱${total.toLocaleString()} paid via ${method}.`,
+      description: `Order ${transactionId} total ₱${total.toLocaleString()} paid via ${method}.`,
     });
+
     setCart([]);
     setSelectedCustomer(null);
     setAppliedDiscount(0);
@@ -129,47 +173,10 @@ export default function DashboardPage() {
   return (
     <Shell>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full items-start">
-        
         <div className="lg:col-span-8 flex flex-col gap-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="bg-card border-none shadow-sm">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                  <TrendingUp className="size-5" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Today's Revenue</p>
-                  <p className="text-lg font-bold">₱42,850</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card border-none shadow-sm">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="size-10 rounded-full bg-accent/10 flex items-center justify-center text-accent">
-                  <ShoppingBag className="size-5" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Total Orders</p>
-                  <p className="text-lg font-bold">18</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card border-none shadow-sm">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="size-10 rounded-full bg-secondary flex items-center justify-center text-secondary-foreground">
-                  <Users className="size-5" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">New Customers</p>
-                  <p className="text-lg font-bold">5</p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
             <div className="relative w-full md:w-96">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input 
                 placeholder="Search products..." 
                 className="pl-10 bg-card border-none shadow-sm h-11"
@@ -211,7 +218,7 @@ export default function DashboardPage() {
                 <Card 
                   key={product.id} 
                   className="group overflow-hidden border-none shadow-sm hover:shadow-md transition-all cursor-pointer bg-card"
-                  onClick={() => addToCart(product)}
+                  onClick={() => product.stock > 0 && addToCart(product)}
                 >
                   <div className="aspect-square relative overflow-hidden bg-secondary">
                     <img 
@@ -220,10 +227,15 @@ export default function DashboardPage() {
                       className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                      <Button size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity" disabled={product.stock === 0}>
                         <Plus className="size-5" />
                       </Button>
                     </div>
+                    {product.stock === 0 && (
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                        <Badge variant="destructive" className="uppercase tracking-widest">Out of Stock</Badge>
+                      </div>
+                    )}
                     <Badge className="absolute top-2 right-2 bg-primary/90">₱{product.price}</Badge>
                   </div>
                   <CardContent className="p-3">
@@ -231,7 +243,9 @@ export default function DashboardPage() {
                     <h3 className="font-semibold text-sm line-clamp-1 leading-tight">{product.name}</h3>
                     <div className="flex items-center justify-between mt-2">
                       <span className="text-[10px] font-bold text-muted-foreground">SIZE {product.size}</span>
-                      <span className="text-[10px] text-primary font-bold">{product.stock} IN STOCK</span>
+                      <span className={`text-[10px] font-bold ${product.stock < 10 ? 'text-destructive' : 'text-primary'}`}>
+                        {product.stock} IN STOCK
+                      </span>
                     </div>
                   </CardContent>
                 </Card>
@@ -279,7 +293,7 @@ export default function DashboardPage() {
                       placeholder="Find or add customer..." 
                       className="pl-9 h-9 text-xs bg-white"
                       readOnly
-                      onClick={() => setSelectedCustomer({ name: 'Juan Dela Cruz', email: 'juan@example.ph' })}
+                      onClick={() => setSelectedCustomer({ id: 'CUST-001', name: 'Juan Dela Cruz', email: 'juan@example.ph' })}
                     />
                   </div>
                 )}

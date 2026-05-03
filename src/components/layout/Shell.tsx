@@ -19,14 +19,15 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { Badge } from '@/components/ui/badge';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
+import { doc, collection, query, where } from 'firebase/firestore';
 
 const BASE_NAV_ITEMS = [
   { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Inventory', href: '/inventory', icon: Package },
-  { name: 'Sales History', href: '/history', icon: History },
+  { name: 'Inventory', href: '/inventory', icon: Package, badgeKey: 'lowStock' },
+  { name: 'Sales History', href: '/history', icon: History, badgeKey: 'todaySales' },
   { name: 'Reports', href: '/reports', icon: BarChart3 },
 ];
 
@@ -38,9 +39,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const db = useFirestore();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
+  // Real-time Data for Sidebar Badges
+  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  const { data: products } = useCollection(productsQuery);
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const salesQuery = useMemoFirebase(() => query(
+    collection(db, 'salesTransactions'),
+    where('transactionDateTime', '>=', today.toISOString())
+  ), [db]);
+  const { data: todaySales } = useCollection(salesQuery);
+
+  // Derived Badge Counts
+  const lowStockCount = products?.filter(p => p.stock < 10).length || 0;
+  const todaySalesCount = todaySales?.length || 0;
+
   // Fetch staff profile to check role
   const staffRef = useMemoFirebase(() => user ? doc(db, 'staffMembers', user.uid) : null, [db, user]);
-  const { data: staffProfile, isLoading: isProfileLoading } = useDoc(staffRef);
+  const { data: staffProfile } = useDoc(staffRef);
 
   const isAdmin = staffProfile?.role === 'Admin';
 
@@ -97,19 +114,32 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
+            const badge = item.badgeKey === 'lowStock' && lowStockCount > 0 
+              ? lowStockCount 
+              : item.badgeKey === 'todaySales' && todaySalesCount > 0 
+              ? todaySalesCount 
+              : null;
+
             return (
               <Link 
                 key={item.href} 
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all",
+                  "flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium transition-all",
                   isActive 
                     ? "bg-primary text-primary-foreground shadow-sm" 
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                <Icon className="size-4" />
-                {item.name}
+                <div className="flex items-center gap-3">
+                  <Icon className="size-4" />
+                  {item.name}
+                </div>
+                {badge && (
+                  <Badge variant={item.badgeKey === 'lowStock' ? 'destructive' : 'secondary'} className="h-5 min-w-5 px-1 flex items-center justify-center text-[10px] rounded-full">
+                    {badge}
+                  </Badge>
+                )}
               </Link>
             );
           })}
@@ -125,10 +155,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Avatar>
             <div className="overflow-hidden">
               <p className="text-sm font-semibold truncate leading-none mb-1">
-                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.isAnonymous ? 'Guest' : 'Authenticated')}
+                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.isAnonymous ? 'Guest' : 'Staff')}
               </p>
               <p className="text-[10px] text-muted-foreground truncate italic">
-                {staffProfile?.role || 'Staff Member'}
+                {staffProfile?.role || 'Active Session'}
               </p>
             </div>
           </div>

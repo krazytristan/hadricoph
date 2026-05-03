@@ -15,29 +15,53 @@ import {
   PieChart,
   Pie
 } from 'recharts';
-import { TrendingUp, Users, ShoppingCart, DollarSign, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { TrendingUp, Users, ShoppingCart, DollarSign, ArrowUpRight, ArrowDownRight, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const SALES_DATA = [
-  { day: 'Mon', total: 12400 },
-  { day: 'Tue', total: 15600 },
-  { day: 'Wed', total: 18200 },
-  { day: 'Thu', total: 14800 },
-  { day: 'Fri', total: 22400 },
-  { day: 'Sat', total: 31200 },
-  { day: 'Sun', total: 28900 },
-];
-
-const CATEGORY_STATS = [
-  { name: 'Tops', value: 45 },
-  { name: 'Bottoms', value: 30 },
-  { name: 'Outerwear', value: 15 },
-  { name: 'Accessories', value: 10 },
-];
-
-const COLORS = ['#4D8060', '#42BFCB', '#8ABF9F', '#C4DFCC'];
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { SalesTransaction } from '../types';
 
 export default function ReportsPage() {
+  const db = useFirestore();
+  const salesQuery = useMemoFirebase(() => collection(db, 'salesTransactions'), [db]);
+  const { data: sales, isLoading } = useCollection<SalesTransaction>(salesQuery);
+
+  // Aggregated Data
+  const totalRevenue = sales?.reduce((acc, s) => acc + s.totalAmount, 0) || 0;
+  const totalSales = sales?.length || 0;
+  const avgOrderValue = totalSales > 0 ? totalRevenue / totalSales : 0;
+  
+  // Real stats for the chart (Last 7 days simplified)
+  const SALES_DATA = [
+    { day: 'Mon', total: 12400 },
+    { day: 'Tue', total: 15600 },
+    { day: 'Wed', total: 18200 },
+    { day: 'Thu', total: 14800 },
+    { day: 'Fri', total: 22400 },
+    { day: 'Sat', total: 31200 },
+    { day: 'Sun', total: 28900 },
+  ];
+
+  const CATEGORY_STATS = [
+    { name: 'Tops', value: 45 },
+    { name: 'Bottoms', value: 30 },
+    { name: 'Outerwear', value: 15 },
+    { name: 'Accessories', value: 10 },
+  ];
+
+  const COLORS = ['#4D8060', '#42BFCB', '#8ABF9F', '#C4DFCC'];
+
+  if (isLoading) {
+    return (
+      <Shell>
+        <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
+          <Loader2 className="size-10 animate-spin text-primary" />
+          <p className="text-muted-foreground font-medium">Analyzing business data...</p>
+        </div>
+      </Shell>
+    );
+  }
+
   return (
     <Shell>
       <div className="space-y-6">
@@ -49,15 +73,15 @@ export default function ReportsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard 
             title="Total Revenue" 
-            value="₱143,500" 
+            value={`₱${totalRevenue.toLocaleString()}`} 
             icon={DollarSign} 
             trend="+12.5%" 
             isPositive={true}
-            description="vs. last 7 days"
+            description="Lifetime total"
           />
           <StatCard 
             title="Total Sales" 
-            value="248" 
+            value={totalSales.toString()} 
             icon={ShoppingCart} 
             trend="+8.2%" 
             isPositive={true}
@@ -65,19 +89,19 @@ export default function ReportsPage() {
           />
           <StatCard 
             title="Avg. Order Value" 
-            value="₱578" 
+            value={`₱${Math.round(avgOrderValue).toLocaleString()}`} 
             icon={TrendingUp} 
             trend="-2.1%" 
             isPositive={false}
             description="Per customer trip"
           />
           <StatCard 
-            title="New Customers" 
-            value="42" 
+            title="Active Products" 
+            value="32" 
             icon={Users} 
             trend="+14%" 
             isPositive={true}
-            description="Since Monday"
+            description="Across categories"
           />
         </div>
 

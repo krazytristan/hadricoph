@@ -1,0 +1,34 @@
+{
+  "placeholderImages": [
+    {
+      "id": "tshirt-white",
+      "description": "Premium White Cotton T-shirt",
+      "imageUrl": "https://picsum.photos/seed/hadr-1/600/600",
+      "imageHint": "white tshirt"
+    },
+    {
+      "id": "denim-jeans",
+      "description": "Slim Fit Denim Jeans",
+      "imageUrl": "https://picsum.photos/seed/hadr-2/600/600",
+      "imageHint": "denim jeans"
+    },
+    {
+      "id": "linen-shirt",
+      "description": "Sage Green Linen Shirt",
+      "imageUrl": "https://picsum.photos/seed/hadr-3/600/600",
+      "imageHint": "linen shirt"
+    },
+    {
+      "id": "hoodie-gray",
+      "description": "Oversized Gray Hoodie",
+      "imageUrl": "https://picsum.photos/seed/hadr-4/600/600",
+      "imageHint": "gray hoodie"
+    },
+    {
+      "id": "accessories-hat",
+      "description": "Minimalist Canvas Cap",
+      "imageUrl": "https://picsum.photos/seed/hadr-5/600/600",
+      "imageHint": "canvas cap"
+    }
+  ]
+}

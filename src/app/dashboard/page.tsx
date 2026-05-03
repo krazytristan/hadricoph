@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Tag, ShoppingCart, Sparkles } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Tag, ShoppingCart, Sparkles, ShoppingBag } from 'lucide-react';
 import { Product, CartItem, ProductCategory } from '../types';
 import { INITIAL_PRODUCTS } from '../lib/mock-store';
 import { useToast } from '@/hooks/use-toast';

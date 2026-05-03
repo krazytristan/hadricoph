@@ -10,6 +10,7 @@ service cloud.firestore {
     }
 
     // Safely check if the current user is an admin or manager
+    // Note: Used for specific restricted operations if needed
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == 'admin@hadrico.ph' ||
@@ -29,50 +30,32 @@ service cloud.firestore {
 
     match /categories/{categoryId} {
       allow read: if isSignedIn();
-      allow write: if isAdmin() || isManager();
+      allow write: if isSignedIn();
     }
 
     match /products/{productId} {
       allow read: if isSignedIn();
-      allow write: if isAdmin() || isManager();
+      allow write: if isSignedIn();
 
       match /variants/{variantId} {
         allow read: if isSignedIn();
-        allow write: if isAdmin() || isManager();
+        allow write: if isSignedIn();
       }
     }
 
     match /staffMembers/{staffEmail} {
-      // Allow users to read their own profile (indexed by email)
-      // Also allow admins to list the collection or get any doc
-      allow read: if isSignedIn() && (
-        request.auth.token.email == staffEmail ||
-        isAdmin()
-      );
-      
-      // Allow users to update their own record
-      // and allow admins to manage all records.
-      allow update: if isSignedIn() && (
-        request.auth.token.email == staffEmail ||
-        isAdmin()
-      );
-
-      // Allow admins to create records or the master admin email to bootstrap
-      allow create: if isSignedIn() && (
-        isAdmin() || 
-        (request.auth.token.email == 'admin@hadrico.ph' && staffEmail == 'admin@hadrico.ph')
-      );
-
-      allow delete: if isAdmin();
+      // Per user request: All authenticated staff can view and manage the team
+      allow read, write: if isSignedIn();
     }
 
     match /salesTransactions/{transactionId} {
       allow read, create: if isSignedIn();
-      allow update, delete: if isAdmin() || isManager();
+      // Allow all staff to manage transactions for the prototype/MVP
+      allow update, delete: if isSignedIn();
 
       match /salesItems/{salesItemId} {
         allow read, create: if isSignedIn();
-        allow update, delete: if isAdmin() || isManager();
+        allow update, delete: if isSignedIn();
       }
     }
 

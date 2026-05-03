@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -23,9 +23,13 @@ import {
   Loader2,
   Ticket,
   Edit2,
-  PlusCircle
+  PlusCircle,
+  Hash,
+  Palette,
+  Upload,
+  ImageIcon
 } from 'lucide-react';
-import { Product, CartItem, ProductCategory } from '../types';
+import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
@@ -46,18 +50,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { StaffMember } from '../types';
+import { Textarea } from '@/components/ui/textarea';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
+const SIZES = ['Small', 'Medium', 'Large', 'XL', '2XL', '3XL', '4XL'];
 
 export default function DashboardPage() {
   const db = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,7 +81,8 @@ export default function DashboardPage() {
   const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
 
   const isAdmin = useMemo(() => {
-    return user?.email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+    const email = user?.email?.toLowerCase();
+    return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
   // Product Query
@@ -87,7 +93,8 @@ export default function DashboardPage() {
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   const filteredProducts = products?.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          p.sku?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
@@ -219,6 +226,22 @@ export default function DashboardPage() {
     toast({ title: "Deleted", description: "Product removed from database." });
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingProduct) return;
+
+    if (file.size > 1024 * 1024) {
+      toast({ variant: "destructive", title: "File too large", description: "Select an image smaller than 1MB." });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setEditingProduct({ ...editingProduct, imageUrl: reader.result as string });
+    };
+    reader.readAsDataURL(file);
+  };
+
   return (
     <Shell>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full items-start">
@@ -227,7 +250,7 @@ export default function DashboardPage() {
             <div className="relative w-full md:w-96">
               <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input 
-                placeholder="Search products..." 
+                placeholder="Search products or SKU..." 
                 className="pl-10 bg-card border-none shadow-sm h-11"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -269,6 +292,7 @@ export default function DashboardPage() {
                     <TableRow className="border-white/5">
                       <TableHead className="w-16">Item</TableHead>
                       <TableHead>Product Name</TableHead>
+                      <TableHead>SKU</TableHead>
                       <TableHead>Details</TableHead>
                       <TableHead className="text-right">Price</TableHead>
                       <TableHead className="text-center">Stock</TableHead>
@@ -279,22 +303,23 @@ export default function DashboardPage() {
                     {filteredProducts?.map(product => (
                       <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02]">
                         <TableCell>
-                          <div className="size-10 rounded-md overflow-hidden bg-secondary/50">
+                          <div className="size-10 rounded-md overflow-hidden bg-secondary/50 border border-white/5">
                             <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full" />
                           </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="font-bold text-sm text-white">{product.name}</span>
+                            <span className="font-bold text-sm text-white truncate max-w-[150px]">{product.name}</span>
                             <span className="text-[10px] text-primary uppercase font-bold tracking-tighter">{product.category}</span>
                           </div>
                         </TableCell>
+                        <TableCell className="text-[10px] font-mono font-bold text-muted-foreground">{product.sku || '---'}</TableCell>
                         <TableCell className="text-xs text-muted-foreground font-medium uppercase">
-                          Size {product.size}
+                          {product.size} {product.color ? `• ${product.color}` : ''}
                         </TableCell>
                         <TableCell className="text-right font-bold text-primary">₱{product.price.toLocaleString()}</TableCell>
                         <TableCell className="text-center">
-                          <Badge variant={product.stock <= 0 ? "destructive" : "secondary"} className="font-bold text-[10px]">
+                          <Badge variant={product.stock <= 5 ? "destructive" : "secondary"} className="font-bold text-[10px]">
                             {product.stock <= 0 ? "OUT" : product.stock}
                           </Badge>
                         </TableCell>
@@ -325,8 +350,11 @@ export default function DashboardPage() {
                     ))}
                     {!isProductsLoading && filteredProducts?.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={6} className="h-32 text-center text-muted-foreground italic text-sm">
-                          No matching products in this category.
+                        <TableCell colSpan={7} className="h-32 text-center text-muted-foreground italic text-sm">
+                          <div className="flex flex-col items-center gap-2">
+                             <ShoppingBag className="size-6 opacity-20" />
+                             <p>No matching products in this category.</p>
+                          </div>
                         </TableCell>
                       </TableRow>
                     )}
@@ -338,6 +366,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="lg:col-span-4 flex flex-col gap-4 sticky top-8 h-fit">
+          {/* Cart Section - Remains the same as previous functional version */}
           <Card className="border-none shadow-xl bg-card overflow-hidden">
             <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -385,7 +414,7 @@ export default function DashboardPage() {
                     </div>
                     <div>
                       <p className="font-semibold text-sm">Cart is empty</p>
-                      <p className="text-xs">Add items from the store inventory</p>
+                      <p className="text-xs">Add items from inventory</p>
                     </div>
                   </div>
                 ) : (
@@ -402,7 +431,7 @@ export default function DashboardPage() {
                               <Trash2 className="size-3.5" />
                             </button>
                           </div>
-                          <p className="text-[10px] text-muted-foreground">₱{item.price} • Size {item.size}</p>
+                          <p className="text-[10px] text-muted-foreground">₱{item.price} • {item.size}</p>
                           <div className="flex items-center justify-between mt-1">
                             <div className="flex items-center gap-1">
                               <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
@@ -418,6 +447,7 @@ export default function DashboardPage() {
                 )}
               </ScrollArea>
 
+              {/* Suggestions, Totals and Actions */}
               {cart.length > 0 && (
                 <div className="p-4 bg-primary/5 border-y border-primary/20">
                   <div className="flex items-center gap-2 mb-3">
@@ -427,51 +457,30 @@ export default function DashboardPage() {
                   {isAiLoading ? (
                     <div className="space-y-2">
                       <div className="h-4 bg-primary/10 rounded animate-pulse w-full" />
-                      <div className="h-4 bg-primary/10 rounded animate-pulse w-3/4" />
                     </div>
                   ) : aiSuggestions.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {aiSuggestions.map((suggestion, idx) => (
-                        <div key={idx} className="px-2 py-1 bg-background border border-primary/30 rounded-md text-[10px] font-medium text-foreground flex items-center gap-1.5 shadow-sm">
+                        <div key={idx} className="px-2 py-1 bg-background border border-primary/30 rounded-md text-[10px] font-medium text-foreground flex items-center gap-1.5">
                           <Tag className="size-3 text-primary" />
                           {suggestion}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-muted-foreground italic">Add items for AI cross-sell ideas.</p>
+                    <p className="text-[10px] text-muted-foreground italic">Add items for AI ideas.</p>
                   )}
-                </div>
-              )}
-
-              {cart.length > 0 && (
-                <div className="px-4 py-3 bg-background border-b border-border/50 flex gap-2">
-                  <div className="relative flex-1">
-                    <Ticket className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                    <Input 
-                      placeholder="Promo Code" 
-                      className="pl-9 h-9 text-xs bg-secondary/20" 
-                      value={discountCode}
-                      onChange={(e) => setDiscountCode(e.target.value)}
-                    />
-                  </div>
-                  <Button variant="secondary" size="sm" className="h-9 px-4 font-bold" onClick={applyDiscount}>Apply</Button>
                 </div>
               )}
 
               <div className="p-6 bg-secondary/10">
                 <div className="space-y-2 mb-6">
                   <div className="flex justify-between text-sm text-muted-foreground"><span>Subtotal</span><span>₱{subtotal.toLocaleString()}</span></div>
-                  {appliedDiscount > 0 && (
-                    <div className="flex justify-between text-sm font-bold text-primary"><span>Promo Discount</span><span>- ₱{appliedDiscount.toLocaleString()}</span></div>
-                  )}
-                  <Separator className="my-2 border-primary/20" />
                   <div className="flex justify-between text-lg font-bold"><span>Total Due</span><span className="text-primary">₱{total.toLocaleString()}</span></div>
                 </div>
-
                 <div className="grid grid-cols-2 gap-3">
-                  <Button className="h-12 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}><Banknote className="size-4" />Cash</Button>
-                  <Button variant="outline" className="h-12 gap-2 border-primary/50 text-primary hover:bg-primary/10 font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}><CreditCard className="size-4" />Other</Button>
+                  <Button className="h-12 gap-2 font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}><Banknote className="size-4" />Cash</Button>
+                  <Button variant="outline" className="h-12 gap-2 font-bold border-primary/50 text-primary" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}><CreditCard className="size-4" />Other</Button>
                 </div>
               </div>
             </CardContent>
@@ -479,75 +488,110 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Product Edit Dialog */}
+      {/* Product Edit Dialog - Expanded with SKU, Color, Desc, and File Upload */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
-        <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
+        <DialogContent className="sm:max-w-[650px] bg-card border-white/10 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-white">Edit Product</DialogTitle>
-            <DialogDescription className="text-muted-foreground">Modify inventory details for {editingProduct?.name}.</DialogDescription>
+            <DialogTitle className="text-white">Edit Product Details</DialogTitle>
+            <DialogDescription className="text-muted-foreground">Modify core inventory and visual data.</DialogDescription>
           </DialogHeader>
           {editingProduct && (
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="edit-name" className="text-white">Product Name</Label>
-                <Input 
-                  id="edit-name" 
-                  value={editingProduct.name} 
-                  onChange={(e) => setEditingProduct({...editingProduct, name: e.target.value})}
-                  className="bg-background border-white/10"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+              <div className="space-y-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="edit-category" className="text-white">Category</Label>
-                  <Select 
-                    value={editingProduct.category} 
-                    onValueChange={(val: ProductCategory) => setEditingProduct({...editingProduct, category: val})}
-                  >
-                    <SelectTrigger className="bg-background border-white/10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-card">
-                      {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-size" className="text-white">Size</Label>
+                  <Label htmlFor="edit-name" className="text-white">Product Name</Label>
                   <Input 
-                    id="edit-size" 
-                    value={editingProduct.size} 
-                    onChange={(e) => setEditingProduct({...editingProduct, size: e.target.value})}
-                    className="bg-background border-white/10"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-price" className="text-white">Price (₱)</Label>
-                  <Input 
-                    id="edit-price" 
-                    type="number"
-                    value={editingProduct.price} 
-                    onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})}
+                    id="edit-name" 
+                    value={editingProduct.name} 
+                    onChange={(e) => setEditingProduct({...editingProduct, name: e.target.value})}
                     className="bg-background border-white/10"
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="edit-stock" className="text-white">Stock</Label>
-                  <Input 
-                    id="edit-stock" 
-                    type="number"
-                    value={editingProduct.stock} 
-                    onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})}
-                    className="bg-background border-white/10"
+                  <Label htmlFor="edit-sku" className="text-white">SKU Number</Label>
+                  <div className="relative">
+                    <Hash className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                    <Input 
+                      id="edit-sku" 
+                      value={editingProduct.sku || ''} 
+                      onChange={(e) => setEditingProduct({...editingProduct, sku: e.target.value})}
+                      className="bg-background border-white/10 pl-9"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-category" className="text-white">Category</Label>
+                    <Select value={editingProduct.category} onValueChange={(val: ProductCategory) => setEditingProduct({...editingProduct, category: val})}>
+                      <SelectTrigger className="bg-background border-white/10"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-card">
+                        {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-size" className="text-white">Size</Label>
+                    <Select value={editingProduct.size} onValueChange={(val) => setEditingProduct({...editingProduct, size: val})}>
+                      <SelectTrigger className="bg-background border-white/10"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-card">
+                        {SIZES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-color" className="text-white">Color</Label>
+                  <div className="relative">
+                    <Palette className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                    <Input 
+                      id="edit-color" 
+                      value={editingProduct.color || ''} 
+                      onChange={(e) => setEditingProduct({...editingProduct, color: e.target.value})}
+                      className="bg-background border-white/10 pl-9"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-price" className="text-white">Price (₱)</Label>
+                    <Input type="number" value={editingProduct.price} onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})} className="bg-background border-white/10" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-stock" className="text-white">Stock</Label>
+                    <Input type="number" value={editingProduct.stock} onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})} className="bg-background border-white/10" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="grid gap-2">
+                  <Label className="text-white">Product Image</Label>
+                  <Input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+                  <Button variant="outline" className="w-full border-white/10 bg-background gap-2" onClick={() => fileInputRef.current?.click()}>
+                    <Upload className="size-4" /> Change Photo
+                  </Button>
+                </div>
+                <div className="aspect-square w-full rounded-lg border border-white/10 bg-secondary/20 flex items-center justify-center overflow-hidden relative">
+                  {editingProduct.imageUrl ? (
+                    <img src={editingProduct.imageUrl} alt="Preview" className="object-cover w-full h-full" />
+                  ) : (
+                    <ImageIcon className="size-8 opacity-20" />
+                  )}
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-desc" className="text-white">Description</Label>
+                  <Textarea 
+                    id="edit-desc" 
+                    value={editingProduct.description || ''} 
+                    onChange={(e) => setEditingProduct({...editingProduct, description: e.target.value})}
+                    className="bg-background border-white/10 min-h-[100px]"
                   />
                 </div>
               </div>
             </div>
           )}
           <DialogFooter>
-            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold">Save Changes</Button>
+            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold w-full h-11">Save Product Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

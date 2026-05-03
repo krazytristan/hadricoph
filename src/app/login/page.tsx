@@ -6,19 +6,17 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useFirestore } from '@/firebase';
-import { initiateEmailSignIn, initiateAdminSetup } from '@/firebase/non-blocking-login';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, Sparkles } from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
 export default function LoginPage() {
   const auth = useAuth();
-  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -42,28 +40,6 @@ export default function LoginPage() {
       });
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleBootstrapAdmin = async () => {
-    setIsBootstrapping(true);
-    try {
-      // Convention for prototype: admin@hadrico.ph / password123
-      await initiateAdminSetup(auth, db, 'admin@hadrico.ph', 'password123');
-      toast({
-        title: "Admin Initialized",
-        description: "Account admin@hadrico.ph is now an Admin. Log in with password123.",
-      });
-      setEmail('admin@hadrico.ph');
-      setPassword('password123');
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Setup Failed",
-        description: error.message,
-      });
-    } finally {
-      setIsBootstrapping(false);
     }
   };
 
@@ -138,7 +114,7 @@ export default function LoginPage() {
                     id="email" 
                     type="email" 
                     placeholder="name@hadrico.ph" 
-                    className="pl-10 h-11 bg-card border-none text-white"
+                    className="pl-10 h-11 bg-card border-none text-white focus:ring-1 focus:ring-primary/50 transition-all"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -154,7 +130,7 @@ export default function LoginPage() {
                   <Input 
                     id="password" 
                     type="password" 
-                    className="pl-10 h-11 bg-card border-none text-white"
+                    className="pl-10 h-11 bg-card border-none text-white focus:ring-1 focus:ring-primary/50 transition-all"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -163,7 +139,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <Button className="w-full h-11 text-base font-bold bg-primary text-black hover:bg-primary/90" type="submit" disabled={isLoading}>
+            <Button className="w-full h-11 text-base font-bold bg-primary text-black hover:bg-primary/90 shadow-[0_4px_15px_rgba(212,175,55,0.2)]" type="submit" disabled={isLoading}>
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -178,24 +154,9 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="pt-8 border-t border-white/10 text-center space-y-4">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="w-full h-11 gap-2 border-primary/20 hover:bg-primary/5 text-primary font-bold"
-              onClick={handleBootstrapAdmin}
-              disabled={isBootstrapping}
-            >
-              {isBootstrapping ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Sparkles className="size-4" />
-              )}
-              Bootstrap System Admin
-            </Button>
-            
+          <div className="pt-8 border-t border-white/10 text-center">
             <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
-              New staff member? Use the UID linking flow in the dashboard.
+              Premium POS System • Lipa City HQ
             </p>
           </div>
         </div>

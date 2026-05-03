@@ -1,4 +1,5 @@
 export type ProductCategory = 'Tops' | 'Bottoms' | 'Accessories' | 'Outerwear' | 'Footwear';
+export type UserRole = 'Admin' | 'Manager' | 'Sales Associate';
 
 export interface Product {
   id: string;
@@ -13,6 +14,17 @@ export interface Product {
 
 export interface CartItem extends Product {
   quantity: number;
+}
+
+export interface StaffMember {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+  status: 'Active' | 'Inactive';
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SalesTransaction {
@@ -37,10 +49,10 @@ export interface SalesItem {
   unitPrice: number;
   itemDiscountAmount: number;
   itemTotal: number;
-  staffMemberId: string; // Denormalized for security rules
-  customerId?: string;   // Denormalized for security rules
+  staffMemberId: string;
+  customerId?: string;
 }
 
 export interface Sale extends SalesTransaction {
-  items: CartItem[]; // For UI convenience
+  items: CartItem[];
 }

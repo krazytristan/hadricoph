@@ -6,9 +6,8 @@ service cloud.firestore {
      * HadriCo Clothing Shop POS - Security Rules
      * 
      * CORE PHILOSOPHY:
-     * This ruleset implements a Database-Backed Access Control (DBAC) model combined with 
-     * strict ownership for sensitive records. It distinguishes between Staff (Admins, Managers, 
-     * Sales Associates) and Customers.
+     * This ruleset implements a Database-Backed Access Control (DBAC) model.
+     * Roles are stored in the /staffMembers collection.
      */
 
     // --- Helper Functions ---
@@ -33,71 +32,57 @@ service cloud.firestore {
       return isStaff() && getStaffData().role == role;
     }
 
-    function isAdminOrManager() {
-      return hasRole('Admin') || hasRole('Manager');
+    function isAdmin() {
+      return hasRole('Admin');
+    }
+
+    function isManager() {
+      return hasRole('Manager');
     }
 
     // --- Collection Rules ---
 
     /**
-     * @description Rules for Product Categories. Any signed-in user can browse.
+     * @description Inventory is readable by all signed-in users (Staff), 
+     * but only Admins/Managers can edit.
      */
     match /categories/{categoryId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isAdminOrManager();
+      allow write: if isAdmin() || isManager();
     }
 
-    /**
-     * @description Rules for core Products. Any signed-in user can browse.
-     */
     match /products/{productId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isAdminOrManager();
+      allow write: if isAdmin() || isManager();
 
-      /**
-       * @description Rules for specific Product Variants.
-       */
       match /variants/{variantId} {
         allow read: if isSignedIn();
-        allow create, update, delete: if isAdminOrManager();
+        allow write: if isAdmin() || isManager();
       }
     }
 
     /**
-     * @description Rules for Staff Profiles. UID-based documents.
+     * @description Staff Profiles. 
+     * Admins can manage all. 
+     * Staff can read their own profile.
      */
     match /staffMembers/{staffMemberId} {
-      allow get: if isOwner(staffMemberId) || isAdminOrManager();
-      allow list: if isAdminOrManager();
-      allow create: if (isAdminOrManager() || isOwner(staffMemberId)) && request.resource.data.id == staffMemberId;
-      allow update: if (resource != null && isOwner(staffMemberId)) || isAdminOrManager();
-      allow delete: if resource != null && isAdminOrManager();
+      allow read: if isStaff();
+      allow write: if isAdmin() || isOwner(staffMemberId);
     }
 
     /**
-     * @description Rules for Customer Profiles. UID-based documents.
-     */
-    match /customers/{customerId} {
-      allow get: if isOwner(customerId) || isStaff();
-      allow list: if isStaff();
-      allow create: if (isOwner(customerId) && request.resource.data.id == customerId) || isStaff();
-      allow update: if (resource != null && isOwner(customerId)) || isStaff();
-      allow delete: if resource != null && isStaff();
-    }
-
-    /**
-     * @description Rules for Sales Transactions.
+     * @description Sales Transactions.
+     * Staff can create transactions and read history.
+     * Admins can manage/delete.
      */
     match /salesTransactions/{transactionId} {
-      allow get: if isOwner(resource.data.staffMemberId) || isOwner(resource.data.customerId) || isAdminOrManager();
-      allow list: if isSignedIn();
-      allow create: if isSignedIn(); 
-      allow update, delete: if resource != null && isAdminOrManager();
+      allow read, create: if isStaff();
+      allow update, delete: if isAdmin() || isManager();
 
       match /salesItems/{salesItemId} {
-        allow read: if isOwner(resource.data.staffMemberId) || isOwner(resource.data.customerId) || isAdminOrManager();
-        allow create: if isSignedIn();
-        allow update, delete: if resource != null && isAdminOrManager();
+        allow read, create: if isStaff();
+        allow update, delete: if isAdmin() || isManager();
       }
     }
   }

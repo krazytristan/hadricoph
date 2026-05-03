@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { Shell } from '@/components/layout/Shell';
-import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   Table, 
@@ -28,8 +28,9 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Mail, Shield, UserCog, Loader2, Search } from 'lucide-react';
+import { Users, UserPlus, Shield, UserCog, Loader2, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { StaffMember, UserRole } from '../types';
 
 export default function StaffManagementPage() {
   const db = useFirestore();
@@ -37,17 +38,17 @@ export default function StaffManagementPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
 
-  // Form State
+  // Form State for creating a profile
   const [newStaff, setNewStaff] = useState({
     firstName: '',
     lastName: '',
     email: '',
-    role: 'Sales Associate',
-    uid: '', // In a real app, you'd create the Auth account or use an invite
+    role: 'Sales Associate' as UserRole,
+    uid: '', // Admin must provide the UID from the Firebase Console for now
   });
 
   const staffQuery = useMemoFirebase(() => collection(db, 'staffMembers'), [db]);
-  const { data: staff, isLoading } = useCollection(staffQuery);
+  const { data: staff, isLoading } = useCollection<StaffMember>(staffQuery);
 
   const filteredStaff = staff?.filter(s => 
     `${s.firstName} ${s.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -59,7 +60,7 @@ export default function StaffManagementPage() {
       toast({
         variant: "destructive",
         title: "Validation Error",
-        description: "Please fill in all required fields including the temporary UID.",
+        description: "Please fill in all fields including the User UID.",
       });
       return;
     }
@@ -78,7 +79,7 @@ export default function StaffManagementPage() {
 
     toast({
       title: "Staff Created",
-      description: `${newStaff.firstName} has been added to the system.`,
+      description: `${newStaff.firstName} has been assigned as ${newStaff.role}.`,
     });
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate', uid: '' });
@@ -91,21 +92,21 @@ export default function StaffManagementPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold">Staff Management</h1>
-            <p className="text-sm text-muted-foreground">Manage roles and permissions for your team</p>
+            <p className="text-sm text-muted-foreground">Admins only: manage your team and access levels</p>
           </div>
           
           <Dialog open={isAdding} onOpenChange={setIsAdding}>
             <DialogTrigger asChild>
-              <Button className="gap-2">
+              <Button className="gap-2 bg-primary">
                 <UserPlus className="size-4" />
-                Add Staff Member
+                Add Staff Profile
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-[425px] bg-card text-card-foreground">
               <DialogHeader>
-                <DialogTitle>Add New Staff</DialogTitle>
+                <DialogTitle>Create Staff Profile</DialogTitle>
                 <DialogDescription>
-                  Create a profile for a new team member. Note: You must provide their Auth UID.
+                  Link a Firebase User UID to a role in the system.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -137,7 +138,7 @@ export default function StaffManagementPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="uid">Firebase Auth UID</Label>
+                  <Label htmlFor="uid">User UID</Label>
                   <Input 
                     id="uid" 
                     placeholder="Copy from Auth console"
@@ -146,10 +147,10 @@ export default function StaffManagementPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="role">System Role</Label>
+                  <Label htmlFor="role">Role</Label>
                   <Select 
                     value={newStaff.role} 
-                    onValueChange={(val) => setNewStaff({...newStaff, role: val})}
+                    onValueChange={(val: UserRole) => setNewStaff({...newStaff, role: val})}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select a role" />
@@ -164,7 +165,7 @@ export default function StaffManagementPage() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsAdding(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff}>Create Member</Button>
+                <Button onClick={handleAddStaff} className="bg-primary">Create Profile</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -175,40 +176,42 @@ export default function StaffManagementPage() {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
                 <Users className="size-4 text-primary" />
-                Total Staff
+                Total Team
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{staff?.length || 0}</div>
-              <p className="text-xs text-muted-foreground mt-1">Active team members</p>
+              <p className="text-xs text-muted-foreground mt-1 text-gold">Active members</p>
             </CardContent>
           </Card>
           
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Shield className="size-4 text-accent" />
-                Admins
+                <Shield className="size-4 text-primary" />
+                Administrators
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
                 {staff?.filter(s => s.role === 'Admin').length || 0}
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Full system access</p>
+              <p className="text-xs text-muted-foreground mt-1">Full access</p>
             </CardContent>
           </Card>
 
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <UserCog className="size-4 text-muted-foreground" />
-                Pending Invites
+                <UserCog className="size-4 text-primary" />
+                Associates
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">0</div>
-              <p className="text-xs text-muted-foreground mt-1">Waiting for signup</p>
+              <div className="text-2xl font-bold">
+                {staff?.filter(s => s.role === 'Sales Associate').length || 0}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">POS Only</p>
             </CardContent>
           </Card>
         </div>
@@ -217,13 +220,13 @@ export default function StaffManagementPage() {
           <CardHeader className="pb-3 border-b">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">Employee Roster</CardTitle>
-                <CardDescription>View and manage all registered staff</CardDescription>
+                <CardTitle className="text-lg">Staff Roster</CardTitle>
+                <CardDescription>View and manage team access levels</CardDescription>
               </div>
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search by name or email..." 
+                  placeholder="Filter by name..." 
                   className="pl-10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -235,17 +238,17 @@ export default function StaffManagementPage() {
             {isLoading ? (
               <div className="flex flex-col items-center justify-center p-12 gap-4">
                 <Loader2 className="size-8 animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground">Loading roster...</p>
+                <p className="text-sm text-muted-foreground">Syncing roster...</p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
+                    <TableHead>Full Name</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
+                    <TableHead>System Role</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -262,19 +265,19 @@ export default function StaffManagementPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <div className="size-2 rounded-full bg-emerald-500" />
-                          <span className="text-xs">{member.status || 'Active'}</span>
+                          <div className={cn("size-2 rounded-full", member.status === 'Active' ? 'bg-emerald-500' : 'bg-destructive')} />
+                          <span className="text-xs font-bold">{member.status}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm">Edit</Button>
+                        <Button variant="ghost" size="sm" className="hover:text-primary">Manage</Button>
                       </TableCell>
                     </TableRow>
                   ))}
                   {filteredStaff?.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                        No staff members found.
+                        No team members found.
                       </TableCell>
                     </TableRow>
                   )}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -23,13 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc, collection, query, where } from 'firebase/firestore';
-
-const BASE_NAV_ITEMS = [
-  { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Inventory', href: '/inventory', icon: Package, badgeKey: 'lowStock' },
-  { name: 'Sales History', href: '/history', icon: History, badgeKey: 'todaySales' },
-  { name: 'Reports', href: '/reports', icon: BarChart3 },
-];
+import { StaffMember } from '@/app/types';
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -44,36 +38,47 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // Real-time Data for Sidebar Badges
-  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  // Fetch staff profile to check role
+  const staffRef = useMemoFirebase(() => user ? doc(db, 'staffMembers', user.uid) : null, [db, user]);
+  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffRef);
+
+  const isAdmin = staffProfile?.role === 'Admin';
+
+  // Navigation Items based on role
+  const NAV_ITEMS = useMemo(() => {
+    const items = [
+      { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
+    ];
+
+    if (isAdmin) {
+      items.push(
+        { name: 'Inventory', href: '/inventory', icon: Package, badgeKey: 'lowStock' },
+        { name: 'Sales History', href: '/history', icon: History, badgeKey: 'todaySales' },
+        { name: 'Reports', href: '/reports', icon: BarChart3 },
+        { name: 'Staff Management', href: '/staff', icon: Users }
+      );
+    }
+    return items;
+  }, [isAdmin]);
+
+  // Real-time Data for Sidebar Badges (Admin only usually)
+  const productsQuery = useMemoFirebase(() => isAdmin ? collection(db, 'products') : null, [db, isAdmin]);
   const { data: products } = useCollection(productsQuery);
   
-  const todayStart = useMemoFirebase(() => {
+  const todayStart = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d.toISOString();
   }, []);
 
-  const salesQuery = useMemoFirebase(() => query(
+  const salesQuery = useMemoFirebase(() => isAdmin ? query(
     collection(db, 'salesTransactions'),
     where('transactionDateTime', '>=', todayStart)
-  ), [db, todayStart]);
+  ) : null, [db, todayStart, isAdmin]);
   const { data: todaySales } = useCollection(salesQuery);
 
-  // Derived Badge Counts
   const lowStockCount = products?.filter(p => p.stock < 10).length || 0;
   const todaySalesCount = todaySales?.length || 0;
-
-  // Fetch staff profile to check role
-  const staffRef = useMemoFirebase(() => user ? doc(db, 'staffMembers', user.uid) : null, [db, user]);
-  const { data: staffProfile } = useDoc(staffRef);
-
-  const isAdmin = staffProfile?.role === 'Admin';
-
-  const NAV_ITEMS = [...BASE_NAV_ITEMS];
-  if (isAdmin) {
-    NAV_ITEMS.push({ name: 'Staff Management', href: '/staff', icon: Users });
-  }
 
   useEffect(() => {
     if (!isUserLoading && !user && pathname !== '/' && pathname !== '/login') {
@@ -86,7 +91,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     router.push('/');
   };
 
-  if (isUserLoading || !mounted) {
+  if (isUserLoading || isProfileLoading || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
@@ -158,7 +163,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3 p-2 bg-secondary/50 rounded-lg">
             <Avatar className="size-8 border border-primary/20">
               <AvatarImage src={user?.photoURL || undefined} />
-              <AvatarFallback className="bg-primary/10 text-primary">
+              <AvatarFallback className="bg-primary/10 text-primary font-bold">
                 {user?.email?.[0].toUpperCase() || <UserIcon className="size-4" />}
               </AvatarFallback>
             </Avatar>

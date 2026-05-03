@@ -1,0 +1,463 @@
+{
+  "entities": {
+    "Category": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Category",
+      "type": "object",
+      "description": "Represents a classification for products (e.g., 'Tops', 'Bottoms', 'Accessories').",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Category entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product category."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the category."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a distinct clothing item, independent of its specific variants (like color or size).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The main name of the product (e.g., 'Classic T-Shirt')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the product."
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "An array of URLs pointing to images of the product.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference to the Category this product belongs to. (Relationship: Category 1:N Product)"
+        },
+        "brand": {
+          "type": "string",
+          "description": "The brand name of the product."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "categoryId",
+        "brand"
+      ]
+    },
+    "ProductVariant": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProductVariant",
+      "type": "object",
+      "description": "Represents a specific version of a product, defined by attributes like color and size, with its own stock and price.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProductVariant entity."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the parent Product. (Relationship: Product 1:N ProductVariant)"
+        },
+        "skuCode": {
+          "type": "string",
+          "description": "Stock Keeping Unit code, a unique identifier for this specific product variant."
+        },
+        "color": {
+          "type": "string",
+          "description": "The color of this product variant (e.g., 'Red', 'Blue')."
+        },
+        "size": {
+          "type": "string",
+          "description": "The size of this product variant (e.g., 'S', 'M', 'L', 'XL')."
+        },
+        "price": {
+          "type": "number",
+          "description": "The current selling price of this product variant."
+        },
+        "stockQuantity": {
+          "type": "number",
+          "description": "The current number of units of this variant in stock."
+        },
+        "barcode": {
+          "type": "string",
+          "description": "The barcode (e.g., EAN, UPC) associated with this product variant for scanning purposes."
+        }
+      },
+      "required": [
+        "id",
+        "productId",
+        "skuCode",
+        "color",
+        "size",
+        "price",
+        "stockQuantity"
+      ]
+    },
+    "StaffMember": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StaffMember",
+      "type": "object",
+      "description": "Represents an employee of the HadriCo Clothing Shop with access to the POS system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StaffMember entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the staff member."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the staff member."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the staff member, used for login and identification.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role or permission level of the staff member (e.g., 'Admin', 'Sales Associate', 'Manager')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The employment status of the staff member (e.g., 'Active', 'Inactive', 'On Leave')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the staff member record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating the last time the staff member record was updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
+      "type": "object",
+      "description": "Represents a customer who may interact with the HadriCo Checkout system, potentially for loyalty or online services.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Customer entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the customer."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the customer."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the customer.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The phone number of the customer."
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the customer."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the customer record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating the last time the customer record was updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SalesTransaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SalesTransaction",
+      "type": "object",
+      "description": "Records a complete sales transaction, encompassing all items sold and payment details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SalesTransaction entity."
+        },
+        "transactionDateTime": {
+          "type": "string",
+          "description": "The date and time when the sales transaction occurred.",
+          "format": "date-time"
+        },
+        "staffMemberId": {
+          "type": "string",
+          "description": "Reference to the StaffMember who processed this transaction. (Relationship: StaffMember 1:N SalesTransaction)"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Optional reference to the Customer involved in this transaction. (Relationship: Customer 0..1:N SalesTransaction)"
+        },
+        "subtotalAmount": {
+          "type": "number",
+          "description": "The total sum of all items' prices before any transaction-level discounts."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "The total amount of discount applied to the entire transaction."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The final amount paid by the customer after all discounts."
+        },
+        "paymentType": {
+          "type": "string",
+          "description": "The method of payment used for the transaction (e.g., 'Cash', 'Card', 'Mobile Pay')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the transaction (e.g., 'Completed', 'Pending', 'Refunded', 'Voided')."
+        }
+      },
+      "required": [
+        "id",
+        "transactionDateTime",
+        "staffMemberId",
+        "subtotalAmount",
+        "discountAmount",
+        "totalAmount",
+        "paymentType",
+        "status"
+      ]
+    },
+    "SalesItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SalesItem",
+      "type": "object",
+      "description": "Represents an individual product variant sold as part of a SalesTransaction.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SalesItem entity."
+        },
+        "salesTransactionId": {
+          "type": "string",
+          "description": "Reference to the SalesTransaction this item belongs to. (Relationship: SalesTransaction 1:N SalesItem)"
+        },
+        "productVariantId": {
+          "type": "string",
+          "description": "Reference to the specific ProductVariant that was sold. (Relationship: ProductVariant 1:N SalesItem)"
+        },
+        "productName": {
+          "type": "string",
+          "description": "The name of the product at the time of sale (denormalized from Product)."
+        },
+        "variantDetails": {
+          "type": "string",
+          "description": "Details of the variant (e.g., 'Red, M') at the time of sale (denormalized from ProductVariant)."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of this specific product variant sold."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The price of a single unit of this product variant at the time of sale."
+        },
+        "itemDiscountAmount": {
+          "type": "number",
+          "description": "The amount of discount applied specifically to this line item."
+        },
+        "itemTotal": {
+          "type": "number",
+          "description": "The total amount for this line item (quantity * unitPrice - itemDiscountAmount)."
+        }
+      },
+      "required": [
+        "id",
+        "salesTransactionId",
+        "productVariantId",
+        "productName",
+        "variantDetails",
+        "quantity",
+        "unitPrice",
+        "itemTotal"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Stores product categories. Accessible by all staff for viewing, and by admins/managers for management. Supports efficient listing for category selection.",
+          "params": [
+            {
+              "name": "categoryId",
+              "description": "Unique identifier for a product category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Contains core product details, linked to categories. Accessible by all staff for viewing, and by admins/managers for management. Supports efficient listing for product browsing.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "Unique identifier for a product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}/variants/{variantId}",
+        "definition": {
+          "entityName": "ProductVariant",
+          "schema": {
+            "$ref": "#/backend/entities/ProductVariant"
+          },
+          "description": "Stores specific product variants (color, size, stock, price) for a given product. Accessible by all staff for viewing and inventory updates, and by admins/managers for variant management. Supports efficient listing of variants for a product.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "Unique identifier of the parent product."
+            },
+            {
+              "name": "variantId",
+              "description": "Unique identifier for a product variant."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/staffMembers/{staffMemberId}",
+        "definition": {
+          "entityName": "StaffMember",
+          "schema": {
+            "$ref": "#/backend/entities/StaffMember"
+          },
+          "description": "Stores profiles for POS staff members, with the document ID (`staffMemberId`) being the Firebase Auth UID. Includes a 'role' field for DBAC (e.g., 'Admin', 'Sales Associate'). Admins can manage all staff; staff can read/update their own (limited) profile.",
+          "params": [
+            {
+              "name": "staffMemberId",
+              "description": "The Firebase Authentication UID of the staff member."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}",
+        "definition": {
+          "entityName": "Customer",
+          "schema": {
+            "$ref": "#/backend/entities/Customer"
+          },
+          "description": "Stores customer profiles, with the document ID (`customerId`) being the Firebase Auth UID if the customer is logged in. Accessible by all staff for management, and by customers for their own profile.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "The Firebase Authentication UID of the customer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/salesTransactions/{transactionId}",
+        "definition": {
+          "entityName": "SalesTransaction",
+          "schema": {
+            "$ref": "#/backend/entities/SalesTransaction"
+          },
+          "description": "Records complete sales transactions. Includes `staffMemberId` and `customerId` (denormalized) for authorization independence. Accessible by the creating staff member, related customer, and all admin/manager staff. Supports efficient listing by staff or by customer (for their own transactions).",
+          "params": [
+            {
+              "name": "transactionId",
+              "description": "Unique identifier for the sales transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/salesTransactions/{transactionId}/salesItems/{salesItemId}",
+        "definition": {
+          "entityName": "SalesItem",
+          "schema": {
+            "$ref": "#/backend/entities/SalesItem"
+          },
+          "description": "Represents individual product variants sold within a specific sales transaction. Includes denormalized 'staffMemberId' and 'customerId' from the parent transaction for authorization independence. Access mirrors the parent transaction's access rules, enabling atomic operations and simplifying rules.",
+          "params": [
+            {
+              "name": "transactionId",
+              "description": "Unique identifier of the parent sales transaction."
+            },
+            {
+              "name": "salesItemId",
+              "description": "Unique identifier for an individual item within the transaction."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure for the HadriCo Checkout POS system is meticulously designed to ensure security, scalability, and debuggability, adhering to all specified core design principles and mandates. The structure prioritizes Authorization Independence and facilitates robust Query as a Principal (QAP) rules, making security rules simple and efficient.\n\n**Authorization Independence (CRITICAL DENORMALIZATION):**\n1.  **StaffMember & Customer Authentication:** For `StaffMember` and `Customer` entities, the document `id` directly corresponds to the Firebase Authentication `uid` (`request.auth.uid`). This allows for immediate, path-based authorization checks (e.g., `request.auth.uid == staffMemberId`), eliminating `get()` calls for self-access and supporting atomic user profile operations.\n2.  **SalesTransaction Authorization:** Each `SalesTransaction` document explicitly includes `staffMemberId` (the staff member who processed the sale) and an optional `customerId`. These fields serve as denormalized authorization context, enabling rules to verify permissions (e.g., `resource.data.staffMemberId == request.auth.uid` or checking `get(/staffMembers/$(request.auth.uid)).data.role`) without requiring a `get()` to separate `StaffMember` or `Customer` profiles for the transaction's inherent ownership.\n3.  **SalesItem Authorization (Mandate A Enforcement):** To achieve absolute authorization independence for `SalesItem` documents, the `staffMemberId` and `customerId` from their parent `SalesTransaction` **MUST be denormalized and copied** into each `SalesItem` document. This is critical. It allows security rules for `SalesItem`s to directly evaluate ownership and access permissions (e.g., `resource.data.staffMemberId == request.auth.uid` or `resource.data.customerId == request.auth.uid`) without executing an expensive and non-atomic `get()` operation on the parent `SalesTransaction` document. This design choice dramatically simplifies rules and enhances debuggability for nested data.\n\n**Query as a Principal (QAP) for Secure List Operations:**\n-   **Structural Segregation (Mandate B):** Collections such as `/categories`, `/products`, and `/products/{productId}/variants` are designed with a homogeneous security posture. All documents within these collections share the same access requirements (e.g., read-only for all authenticated staff, write access for 'Admin' or 'Manager' roles). This enables the use of simple, efficient `list` rules that do not act as filters, such as `allow list: if exists(/staffMembers/$(request.auth.uid));`.\n-   **Role-Based Listing:** The `staffMembers` collection allows listing only by 'Admin' roles. The `customers` collection is listable by all authenticated staff.\n-   **Owner-Based Listing:** The denormalized `customerId` within `SalesTransaction` and `SalesItem` documents enables secure listing by customers to retrieve their own transaction history (e.g., `allow list: if resource.data.customerId == request.auth.uid;`). Combined with staff access, this provides comprehensive and secure data retrieval.\n\n**DBAC (Database-Backed Access Control):**\n-   Staff roles (e.g., 'Admin', 'Sales Associate', 'Manager') are explicitly stored as a `role` field within each `StaffMember` document in the `/staffMembers` collection. This adheres to the DBAC principle, allowing Firebase security rules to directly query this field for authorization decisions without relying on custom claims, making roles transparent and manageable within the database."
+  }
+}

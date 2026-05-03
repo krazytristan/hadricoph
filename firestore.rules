@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * HadriCo Clothing Shop POS - Security Rules
+     * 
+     * CORE PHILOSOPHY:
+     * This ruleset implements a Database-Backed Access Control (DBAC) model combined with 
+     * strict ownership for sensitive records. It distinguishes between Staff (Admins, Managers, 
+     * Sales Associates) and Customers.
+     * 
+     * DATA STRUCTURE:
+     * - /categories, /products, /products/{id}/variants: Inventory data managed by Admins/Managers.
+     * - /staffMembers/{uid}: Profiles for staff, where document ID matches Auth UID.
+     * - /customers/{uid}: Profiles for customers, where document ID matches Auth UID.
+     * - /salesTransactions: Root collection for sales, linked via staffMemberId and customerId.
+     * - /salesTransactions/{id}/salesItems: Subcollection of transactions.
+     * 
+     * KEY SECURITY DECISIONS:
+     * 1. Authorization Independence: Critical IDs (staffMemberId, customerId) are denormalized 
+     *    directly into transactions and items to avoid expensive get() calls and ensure 
+     *    atomic security checks.
+     * 2. DBAC: Staff roles are looked up from the /staffMembers collection using the auth UID.
+     * 3. Prototyping Mode: Schema validation is omitted to allow rapid data shape iteration, 
+     *    but relational integrity for ownership (e.g., creator UID matches data UID) is strictly enforced.
+     * 4. State Safety: Update and Delete operations require verification that the document exists.
+     */
+
+    // --- Helper Functions ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getStaffData() {
+      // Note: This relies on the 'exists' check in isStaff() to prevent null dereference if staffMembers/$(request.auth.uid) doesn't exist.
+      // For performance, consider combining getStaffData and isStaff logic where possible, or ensuring getStaffData is only called after exists().
+      return get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staffMembers/$(request.auth.uid));
+    }
+
+    function hasRole(role) {
+      // Only call getStaffData() if isStaff() is true to avoid unnecessary reads and potential errors.
+      return isStaff() && getStaffData().role == role;
+    }
+
+    function isAdminOrManager() {
+      return hasRole('Admin') || hasRole('Manager');
+    }
+
+    // The 'isExistingOwner' function was removed as it was unused and contained an invalid 'resource' variable scope.
+    // Existing rules directly handle `resource != null && isOwner(...)` where needed.
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for Product Categories. Staff can browse; Admins/Managers manage.
+     * @path /categories/{categoryId}
+     * @allow (get/list) If user is any authenticated staff member.
+     * @allow (create/update/delete) If user has 'Admin' or 'Manager' role.
+     * @deny Any write from a standard 'Sales Associate' or Customer.
+     * @principle Role-Based Access Control (RBAC).
+     */
+    match /categories/{categoryId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdminOrManager();
+    }
+
+    /**
+     * @description Rules for core Products. Staff can browse; Admins/Managers manage.
+     * @path /products/{productId}
+     * @allow (get/list) If user is authenticated staff.
+     * @allow (create/update/delete) If user has 'Admin' or 'Manager' role.
+     * @deny Unauthorized or non-staff access.
+     * @principle Structural Segregation for inventory management.
+     */
+    match /products/{productId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdminOrManager();
+
+      /**
+       * @description Rules for specific Product Variants (size, color, stock).
+       * @path /products/{productId}/variants/{variantId}
+       * @allow (get/list) If user is authenticated staff.
+       * @allow (create/update/delete) If user has 'Admin' or 'Manager' role.
+       * @deny Modification by non-management staff.
+       * @principle Nested resource protection mirroring parent authority.
+       */
+      match /variants/{variantId} {
+        allow read: if isStaff();
+        allow create, update, delete: if isAdminOrManager();
+      }
+    }
+
+    /**
+     * @description Rules for Staff Profiles. UID-based documents.
+     * @path /staffMembers/{staffMemberId}
+     * @allow (get) If owner of profile or Admin/Manager.
+     * @allow (list) If Admin or Manager.
+     * @allow (create) If Admin or Manager; validates UID matches path.
+     * @allow (update) If Admin/Manager or owner (for limited profile updates).
+     * @deny Deletion by the staff member themselves.
+     * @principle Verified Identity and self-service ownership.
+     */
+    match /staffMembers/{staffMemberId} {
+      allow get: if isOwner(staffMemberId) || isAdminOrManager();
+      allow list: if isAdminOrManager();
+      // Ensure the 'id' field in the new document matches the path ID.
+      allow create: if isAdminOrManager() && request.resource.data.id == staffMemberId;
+      // For updates, either the owner can modify their profile (if it exists) OR an Admin/Manager can.
+      allow update: if (resource != null && isOwner(staffMemberId)) || isAdminOrManager();
+      // Only Admins/Managers can delete a staff profile.
+      allow delete: if resource != null && isAdminOrManager();
+    }
+
+    /**
+     * @description Rules for Customer Profiles. UID-based documents.
+     * @path /customers/{customerId}
+     * @allow (get/list) If user is staff or the customer themselves.
+     * @allow (create) If user is the customer (self-reg) or staff.
+     * @allow (update) If owner or any staff member (for POS updates).
+     * @deny Non-staff listing of other customers.
+     * @principle Ownership with shared staff management.
+     */
+    match /customers/{customerId} {
+      allow get: if isOwner(customerId) || isStaff();
+      allow list: if isStaff();
+      // Customers can create their own profile (self-reg) if ID matches, or any staff can create one.
+      allow create: if (isOwner(customerId) && request.resource.data.id == customerId) || isStaff();
+      // Owner can update their profile (if it exists) or any staff member can.
+      allow update: if (resource != null && isOwner(customerId)) || isStaff();
+      // Only staff can delete customer profiles.
+      allow delete: if resource != null && isStaff();
+    }
+
+    /**
+     * @description Rules for Sales Transactions. Uses denormalized IDs for auth.
+     * @path /salesTransactions/{transactionId}
+     * @allow (get) If user is the involved staff, the customer, or Admin.
+     * @allow (list) If user is authenticated (queries must filter by ownership or roles).
+     * @allow (create) If user is staff and matches staffMemberId in data.
+     * @allow (update/delete) Restricted to Admins/Managers for record correction.
+     * @deny Standard associates from deleting transaction history.
+     * @principle Authorization Independence via denormalization.
+     */
+    match /salesTransactions/{transactionId} {
+      // Allow read if user is the staff who processed it, the customer involved, or an Admin/Manager.
+      allow get: if isOwner(resource.data.staffMemberId) || isOwner(resource.data.customerId) || isAdminOrManager();
+      // Any signed-in user can list, but practical usage will require client-side filtering by staff/customer ID.
+      allow list: if isSignedIn();
+      // Only staff can create transactions, and the staffMemberId in the data must match the authenticated user.
+      allow create: if isStaff() && request.resource.data.staffMemberId == request.auth.uid;
+      // Updates and deletes are restricted to Admins/Managers.
+      allow update, delete: if resource != null && isAdminOrManager();
+
+      /**
+       * @description Rules for items within a transaction. Inherits parent logic via denormalized fields.
+       * @path /salesTransactions/{transactionId}/salesItems/{salesItemId}
+       * @allow (read) Access if user is the involved staff, customer, or management.
+       * @allow (create) If user is the processing staff member.
+       * @deny Creation where staffMemberId doesn't match the authenticated user.
+       * @principle Relational Integrity for atomic transaction items.
+       */
+      match /salesItems/{salesItemId} {
+        // Allow read if user is the staff who processed the transaction, the customer involved, or an Admin/Manager.
+        allow read: if isOwner(resource.data.staffMemberId) || isOwner(resource.data.customerId) || isAdminOrManager();
+        // Only staff can create sales items, and the staffMemberId in the data must match the authenticated user.
+        allow create: if isStaff() && request.resource.data.staffMemberId == request.auth.uid;
+        // Updates and deletes are restricted to Admins/Managers for record correction.
+        allow update, delete: if resource != null && isAdminOrManager();
+      }
+    }
+  }
+}

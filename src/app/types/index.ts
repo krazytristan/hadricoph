@@ -4,10 +4,13 @@ export type UserRole = 'Admin' | 'Manager' | 'Sales Associate';
 export interface Product {
   id: string;
   name: string;
+  sku?: string;
   category: ProductCategory;
   price: number;
   stock: number;
   size: string;
+  color?: string;
+  description?: string;
   imageUrl: string;
   createdAt?: string;
 }

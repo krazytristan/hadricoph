@@ -1,18 +1,37 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Tag, ShoppingCart, Sparkles, ShoppingBag } from 'lucide-react';
+import { 
+  Search, 
+  Plus, 
+  Minus, 
+  Trash2, 
+  CreditCard, 
+  Banknote, 
+  Tag, 
+  ShoppingCart, 
+  Sparkles, 
+  ShoppingBag, 
+  User, 
+  TrendingUp, 
+  Users, 
+  Ticket,
+  ChevronRight,
+  SearchIcon
+} from 'lucide-react';
 import { Product, CartItem, ProductCategory } from '../types';
 import { INITIAL_PRODUCTS } from '../lib/mock-store';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
+import { cn } from '@/lib/utils';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
@@ -23,6 +42,9 @@ export default function DashboardPage() {
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<{name: string, email: string} | null>(null);
+  const [discountCode, setDiscountCode] = useState('');
+  const [appliedDiscount, setAppliedDiscount] = useState(0);
   const { toast } = useToast();
 
   const filteredProducts = products.filter(p => {
@@ -56,8 +78,7 @@ export default function DashboardPage() {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const tax = subtotal * 0; // Simplified for this POS
-  const total = subtotal + tax;
+  const total = subtotal - appliedDiscount;
 
   // AI Suggestions Effect
   useEffect(() => {
@@ -73,23 +94,35 @@ export default function DashboardPage() {
         });
         setAiSuggestions(result.suggestions);
       } catch (err) {
-        // AI failure is handled gracefully by clearing suggestions
         setAiSuggestions([]);
       } finally {
         setIsAiLoading(false);
       }
     }
-    const timeout = setTimeout(fetchAiSuggestions, 1000);
+    const timeout = setTimeout(fetchAiSuggestions, 1500);
     return () => clearTimeout(timeout);
   }, [cart]);
+
+  const applyDiscount = () => {
+    if (discountCode.toUpperCase() === 'HADRI10') {
+      const discount = subtotal * 0.1;
+      setAppliedDiscount(discount);
+      toast({ title: "Discount Applied", description: "10% VIP discount added to transaction." });
+    } else {
+      toast({ variant: "destructive", title: "Invalid Code", description: "This discount code is not active." });
+    }
+  };
 
   const handleCheckout = (method: 'Cash' | 'Card') => {
     if (cart.length === 0) return;
     toast({
       title: "Transaction Successful",
-      description: `Order total ₱${total.toLocaleString()} paid via ${method}. Inventory updated.`,
+      description: `Order total ₱${total.toLocaleString()} paid via ${method}. ${selectedCustomer ? `Linked to ${selectedCustomer.name}` : ''}`,
     });
     setCart([]);
+    setSelectedCustomer(null);
+    setAppliedDiscount(0);
+    setDiscountCode('');
   };
 
   return (
@@ -98,6 +131,44 @@ export default function DashboardPage() {
         
         {/* Products Section */}
         <div className="lg:col-span-8 flex flex-col gap-6">
+          
+          {/* Stats Bar */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="bg-card border-none shadow-sm">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                  <TrendingUp className="size-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Today's Revenue</p>
+                  <p className="text-lg font-bold">₱42,850</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-card border-none shadow-sm">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="size-10 rounded-full bg-accent/10 flex items-center justify-center text-accent">
+                  <ShoppingBag className="size-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Total Orders</p>
+                  <p className="text-lg font-bold">18</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-card border-none shadow-sm">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="size-10 rounded-full bg-secondary flex items-center justify-center text-secondary-foreground">
+                  <Users className="size-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">New Customers</p>
+                  <p className="text-lg font-bold">5</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
             <div className="relative w-full md:w-96">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -152,7 +223,7 @@ export default function DashboardPage() {
                   <Badge className="absolute top-2 right-2 bg-primary/90">₱{product.price}</Badge>
                 </div>
                 <CardContent className="p-3">
-                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-tighter mb-1">{product.category}</p>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter mb-1">{product.category}</p>
                   <h3 className="font-semibold text-sm line-clamp-1 leading-tight">{product.name}</h3>
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-[10px] font-bold text-muted-foreground">SIZE {product.size}</span>
@@ -165,7 +236,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Cart Section */}
-        <div className="lg:col-span-4 flex flex-col gap-6 sticky top-0 lg:top-8 h-fit">
+        <div className="lg:col-span-4 flex flex-col gap-4 sticky top-0 lg:top-8 h-fit">
           <Card className="border-none shadow-lg bg-card overflow-hidden">
             <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -176,15 +247,45 @@ export default function DashboardPage() {
             </div>
             
             <CardContent className="p-0">
-              <ScrollArea className="h-[400px]">
+              {/* Customer Selector */}
+              <div className="p-4 bg-secondary/20 border-b">
+                {selectedCustomer ? (
+                  <div className="flex items-center justify-between bg-white p-2 rounded-lg border shadow-sm animate-in fade-in slide-in-from-top-1">
+                    <div className="flex items-center gap-3">
+                      <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                        {selectedCustomer.name[0]}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold leading-none">{selectedCustomer.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{selectedCustomer.email}</p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="icon" className="size-6" onClick={() => setSelectedCustomer(null)}>
+                      <Minus className="size-3" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                    <Input 
+                      placeholder="Find or add customer..." 
+                      className="pl-9 h-9 text-xs bg-white"
+                      readOnly
+                      onClick={() => setSelectedCustomer({ name: 'Juan Dela Cruz', email: 'juan@example.ph' })}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <ScrollArea className="h-[300px]">
                 {cart.length === 0 ? (
                   <div className="p-12 text-center flex flex-col items-center gap-4 text-muted-foreground">
                     <div className="size-16 rounded-full bg-secondary flex items-center justify-center">
                       <ShoppingBag className="size-8" />
                     </div>
                     <div>
-                      <p className="font-semibold">Cart is empty</p>
-                      <p className="text-sm">Start by adding some products</p>
+                      <p className="font-semibold text-sm">Cart is empty</p>
+                      <p className="text-xs">Add items from the store to begin</p>
                     </div>
                   </div>
                 ) : (
@@ -233,7 +334,7 @@ export default function DashboardPage() {
 
               {/* AI Upsell Tool */}
               {cart.length > 0 && (
-                <div className="p-4 bg-accent/5 border-t border-accent/20">
+                <div className="p-4 bg-accent/5 border-y border-accent/20">
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles className="size-4 text-accent animate-pulse" />
                     <h3 className="text-xs font-bold uppercase tracking-wider text-accent-foreground">Stylist Suggestions</h3>
@@ -248,7 +349,7 @@ export default function DashboardPage() {
                       {aiSuggestions.map((suggestion, idx) => (
                         <div 
                           key={idx} 
-                          className="px-2 py-1 bg-white border border-accent/30 rounded-md text-[10px] font-medium text-accent-foreground flex items-center gap-1.5"
+                          className="px-2 py-1 bg-white border border-accent/30 rounded-md text-[10px] font-medium text-accent-foreground flex items-center gap-1.5 shadow-sm"
                         >
                           <Tag className="size-3" />
                           {suggestion}
@@ -261,16 +362,34 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              <div className="p-6 border-t bg-secondary/30">
+              {/* Discount Input */}
+              {cart.length > 0 && (
+                <div className="px-4 py-3 bg-white border-b flex gap-2">
+                  <div className="relative flex-1">
+                    <Ticket className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                    <Input 
+                      placeholder="Promo Code" 
+                      className="pl-9 h-9 text-xs" 
+                      value={discountCode}
+                      onChange={(e) => setDiscountCode(e.target.value)}
+                    />
+                  </div>
+                  <Button variant="secondary" size="sm" className="h-9 px-4" onClick={applyDiscount}>Apply</Button>
+                </div>
+              )}
+
+              <div className="p-6 bg-secondary/30">
                 <div className="space-y-2 mb-6">
                   <div className="flex justify-between text-sm text-muted-foreground">
                     <span>Subtotal</span>
                     <span>₱{subtotal.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Discount</span>
-                    <span className="text-primary">- ₱0</span>
-                  </div>
+                  {appliedDiscount > 0 && (
+                    <div className="flex justify-between text-sm font-medium text-primary">
+                      <span>Promo Discount</span>
+                      <span>- ₱{appliedDiscount.toLocaleString()}</span>
+                    </div>
+                  )}
                   <Separator className="my-2" />
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total Due</span>

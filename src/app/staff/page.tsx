@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -38,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2, Mail, Key } from 'lucide-react';
+import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2, Mail, Key, UserCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,6 @@ export default function StaffManagementPage() {
   const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
   const [staffToDelete, setStaffToDelete] = useState<StaffMember | null>(null);
 
-  // Form State for creating a profile
   const [newStaff, setNewStaff] = useState({
     firstName: '',
     lastName: '',
@@ -85,14 +85,13 @@ export default function StaffManagementPage() {
       email: newStaff.email.toLowerCase(),
       role: newStaff.role,
       status: 'Active',
-      requiresPasswordReset: true, // Force new staff to change password on first login
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
 
     toast({
       title: "Staff Profile Created",
-      description: `${newStaff.firstName} is now a ${newStaff.role}. They will be asked to change their password on first login.`,
+      description: `Access granted for ${newStaff.firstName}. They can now register their account using their email.`,
     });
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate' });
@@ -150,7 +149,7 @@ export default function StaffManagementPage() {
               <DialogHeader>
                 <DialogTitle className="text-white">Create Staff Profile</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-xs">
-                  Add a new staff member. They will use their email to log in with a default password (e.g., HadriCo123!) and then be forced to change it.
+                  After adding them here, they must go to the login page and click "Register" using their professional email.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -177,7 +176,7 @@ export default function StaffManagementPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-white">Email Address</Label>
+                  <Label htmlFor="email" className="text-white">Professional Email</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <Input 
@@ -209,7 +208,7 @@ export default function StaffManagementPage() {
               </div>
               <DialogFooter className="flex-col sm:flex-row gap-2">
                 <Button variant="ghost" className="text-white hover:bg-white/5 order-2 sm:order-1" onClick={() => setIsAdding(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Create Profile</Button>
+                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Grant Access</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -217,78 +216,33 @@ export default function StaffManagementPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Alert className="bg-primary/5 border-primary/20 border-dashed">
-            <Info className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold">Email Matching</AlertTitle>
+            <UserCheck className="size-4 text-primary" />
+            <AlertTitle className="text-primary font-bold">Registration Flow</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              Staff roles are linked automatically by <b>Email Address</b>. Ensure this matches their login email.
+              Once added here, tell your staff to use the <b>Registration</b> link on the login page to set up their own password.
             </AlertDescription>
           </Alert>
 
           <Alert className="bg-accent/5 border-accent/20 border-dashed">
-            <Key className="size-4 text-accent-foreground" />
-            <AlertTitle className="text-accent-foreground font-bold">First-Login Policy</AlertTitle>
+            <Shield className="size-4 text-accent-foreground" />
+            <AlertTitle className="text-accent-foreground font-bold">Secure Access</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              All new staff are forced to change their password upon their very first login for security.
+              Access is automatically tied to their professional email. If an email isn't in this list, they cannot log in.
             </AlertDescription>
           </Alert>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="border-white/5 bg-card/50 shadow-none">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2 text-primary">
-                <Users className="size-4" />
-                Team Size
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-white">{staff?.length || 0}</div>
-              <p className="text-xs text-muted-foreground mt-1 uppercase tracking-widest font-semibold">Active Staff</p>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-white/5 bg-card/50 shadow-none">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2 text-primary">
-                <Shield className="size-4" />
-                Administrators
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-white">
-                {staff?.filter(s => s.role === 'Admin').length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 uppercase tracking-widest font-semibold">Full Access</p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-white/5 bg-card/50 shadow-none">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2 text-primary">
-                <UserCog className="size-4" />
-                Associates
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-white">
-                {staff?.filter(s => s.role === 'Sales Associate').length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 uppercase tracking-widest font-semibold">POS Only</p>
-            </CardContent>
-          </Card>
         </div>
 
         <Card className="border-white/5 bg-card shadow-xl overflow-hidden">
           <CardHeader className="pb-3 border-b border-white/5 bg-white/[0.02]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-lg text-white font-headline">Staff Roster</CardTitle>
-                <CardDescription>Managed access control for the HadriCo portal.</CardDescription>
+                <CardTitle className="text-lg text-white font-headline">Authorized Staff</CardTitle>
+                <CardDescription>Members authorized to access the HadriCo Luxe Portal.</CardDescription>
               </div>
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Filter by name or email..." 
+                  placeholder="Search by name or email..." 
                   className="pl-10 bg-background border-white/10 text-white h-10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -370,7 +324,7 @@ export default function StaffManagementPage() {
             <DialogHeader>
               <DialogTitle className="text-white">Edit Staff Profile</DialogTitle>
               <DialogDescription className="text-muted-foreground text-xs">
-                Update the details for {editingStaff?.firstName}.
+                Update details for {editingStaff?.firstName}.
               </DialogDescription>
             </DialogHeader>
             {editingStaff && (
@@ -426,16 +380,6 @@ export default function StaffManagementPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="flex items-center gap-2 pt-2">
-                  <input 
-                    type="checkbox" 
-                    id="force-reset" 
-                    checked={editingStaff.requiresPasswordReset} 
-                    onChange={(e) => setEditingStaff({...editingStaff, requiresPasswordReset: e.target.checked})}
-                    className="accent-primary"
-                  />
-                  <Label htmlFor="force-reset" className="text-xs text-muted-foreground">Force password change on next login</Label>
-                </div>
               </div>
             )}
             <DialogFooter>
@@ -448,14 +392,14 @@ export default function StaffManagementPage() {
         <AlertDialog open={!!staffToDelete} onOpenChange={(open) => !open && setStaffToDelete(null)}>
           <AlertDialogContent className="bg-card border-white/10">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-white">Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogTitle className="text-white">Remove Authority?</AlertDialogTitle>
               <AlertDialogDescription className="text-muted-foreground">
-                This will permanently delete the staff profile for <b>{staffToDelete?.firstName} {staffToDelete?.lastName}</b>. This action cannot be undone.
+                This will permanently remove <b>{staffToDelete?.firstName} {staffToDelete?.lastName}</b>'s access to the portal.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="bg-transparent text-white hover:bg-white/5 border-white/10">Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90">Delete Profile</AlertDialogAction>
+              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90">Revoke Access</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -16,7 +17,8 @@ import {
   Loader2,
   Users,
   ShieldAlert,
-  KeyRound
+  KeyRound,
+  ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -59,6 +61,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { data: staffDocs, isLoading: isProfileLoading } = useCollection<StaffMember>(staffQueryByEmail);
   const staffProfile = staffDocs?.[0] || null;
 
+  // Security Check: If user is logged in but has NO profile in staffMembers, log them out.
+  // Exception for the master admin email which is defined in rules but might not have a doc yet.
+  useEffect(() => {
+    if (mounted && !isUserLoading && !isProfileLoading && user) {
+      if (!staffProfile && user.email !== 'admin@hadrico.ph') {
+        toast({
+          variant: "destructive",
+          title: "Access Denied",
+          description: "Your account is not authorized. Please contact an Administrator.",
+        });
+        signOut(auth);
+        router.push('/login');
+      }
+    }
+  }, [mounted, isUserLoading, isProfileLoading, user, staffProfile, auth, router, toast]);
+
   // Determine admin status based on role or master admin email
   const isAdmin = useMemo(() => {
     if (user?.email === 'admin@hadrico.ph') return true;
@@ -81,32 +99,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }
     return items;
   }, [isAdmin]);
-
-  // Real-time Data for Sidebar Badges (Admin only)
-  const productsQuery = useMemoFirebase(() => isAdmin ? collection(db, 'products') : null, [db, isAdmin]);
-  const { data: products } = useCollection(productsQuery);
-  
-  const todayStart = useMemo(() => {
-    if (!mounted) return new Date().toISOString();
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d.toISOString();
-  }, [mounted]);
-
-  const salesQuery = useMemoFirebase(() => isAdmin ? query(
-    collection(db, 'salesTransactions'),
-    where('transactionDateTime', '>=', todayStart)
-  ) : null, [db, todayStart, isAdmin]);
-  const { data: todaySales } = useCollection(salesQuery);
-
-  const lowStockCount = products?.filter(p => (p as any).stock < 10).length || 0;
-  const todaySalesCount = todaySales?.length || 0;
-
-  useEffect(() => {
-    if (!isUserLoading && !user && pathname !== '/' && pathname !== '/login') {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, pathname, router]);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -131,7 +123,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     try {
       await updatePassword(user, newPassword);
       
-      // Update database flag
       const staffRef = doc(db, 'staffMembers', staffProfile.id);
       updateDocumentNonBlocking(staffRef, {
         requiresPasswordReset: false,
@@ -155,11 +146,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user && pathname !== '/' && pathname !== '/login') {
+  // Redirect to login if unauthenticated
+  if (!user && pathname !== '/' && pathname !== '/login' && pathname !== '/register') {
     return null; 
   }
 
-  // Force Password Reset Modal
+  // Force Password Reset Modal (for existing accounts flagged by admin)
   if (user && staffProfile?.requiresPasswordReset) {
     return (
       <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex items-center justify-center p-6">
@@ -170,7 +162,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="space-y-1">
               <h1 className="text-2xl font-headline font-bold text-white">Secure Your Account</h1>
-              <p className="text-sm text-muted-foreground">This is your first login. Please set a new password to continue accessing the portal.</p>
+              <p className="text-sm text-muted-foreground">Please set a new password to continue accessing the portal.</p>
             </div>
           </div>
 
@@ -211,7 +203,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar Desktop */}
       <aside className="hidden md:flex w-64 flex-col bg-card border-r border-white/5 shadow-xl">
         <div className="p-6 flex flex-col gap-1">
           <Link href="/" className="flex items-center gap-3 mb-4 group">
@@ -233,11 +224,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
-            const badge = item.badgeKey === 'lowStock' && lowStockCount > 0 
-              ? lowStockCount 
-              : item.badgeKey === 'todaySales' && todaySalesCount > 0 
-              ? todaySalesCount 
-              : null;
 
             return (
               <Link 
@@ -254,11 +240,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <Icon className={cn("size-4", isActive ? "text-black" : "text-primary")} />
                   {item.name}
                 </div>
-                {badge && (
-                  <Badge variant={item.badgeKey === 'lowStock' ? 'destructive' : 'default'} className="h-5 min-w-5 px-1 flex items-center justify-center text-[10px] rounded-full font-bold">
-                    {badge}
-                  </Badge>
-                )}
               </Link>
             );
           })}
@@ -293,47 +274,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile Top Nav */}
-      <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-white/5 z-50 flex items-center justify-between px-4">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-lg">
-            H
-          </div>
-          <span className="font-headline font-bold text-white">HadriCo</span>
-        </div>
-        <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-          {mobileMenuOpen ? <X className="text-white" /> : <Menu className="text-white" />}
-        </Button>
-      </div>
-
-      {/* Mobile Menu Overlay */}
-      {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 bg-background z-40 pt-20 px-4 animate-in fade-in slide-in-from-top-4">
-          <nav className="space-y-2">
-            {NAV_ITEMS.map((item) => (
-              <Link 
-                key={item.href} 
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-4 rounded-lg text-sm font-bold uppercase tracking-widest",
-                  pathname === item.href ? "bg-primary text-black" : "text-muted-foreground"
-                )}
-              >
-                <item.icon className="size-5" />
-                {item.name}
-              </Link>
-            ))}
-            <div className="pt-6 mt-6 border-t border-white/5">
-              <Button variant="ghost" className="w-full justify-start text-destructive text-sm font-bold" onClick={handleLogout}>
-                <LogOut className="mr-3 size-5" /> Logout Session
-              </Button>
-            </div>
-          </nav>
-        </div>
-      )}
-
-      {/* Main Content Area */}
       <main className="flex-1 overflow-auto pt-16 md:pt-0">
         <div className="p-4 md:p-8 max-w-[1600px] mx-auto">
           {children}

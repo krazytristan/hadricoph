@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/firebase';
 import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
@@ -29,7 +29,7 @@ export default function LoginPage() {
       await initiateEmailSignIn(auth, email, password);
       toast({
         title: "Success",
-        description: "Welcome back!",
+        description: "Welcome back to HadriCo!",
       });
       router.push('/dashboard');
     } catch (error: any) {
@@ -154,10 +154,17 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="pt-8 border-t border-white/10 text-center">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
-              Premium POS System • Lipa City HQ
-            </p>
+          <div className="pt-6 text-center space-y-4">
+            <Link href="/register" className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:text-primary/80 transition-colors uppercase tracking-widest">
+              <UserPlus className="size-3.5" />
+              First Time? Register Staff Account
+            </Link>
+            
+            <div className="pt-6 border-t border-white/10">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
+                Premium POS System • Lipa City HQ
+              </p>
+            </div>
           </div>
         </div>
       </div>

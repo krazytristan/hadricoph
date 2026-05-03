@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
-import { initiateEmailSignIn, initiatePasswordReset } from '@/firebase/non-blocking-login';
+import { initiateEmailSignIn, initiateEmailSignUp, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus, Info } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, Info, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
@@ -39,12 +39,41 @@ export default function LoginPage() {
     e.preventDefault();
     if (!email || !password) return;
     
+    const targetEmail = email.toLowerCase().trim();
     setIsLoading(true);
+
     try {
-      const userCredential = await initiateEmailSignIn(auth, email.toLowerCase().trim(), password);
+      let userCredential;
+      
+      // Auto-Setup Logic for Master Admin
+      if (targetEmail === 'admin@hadrico.ph') {
+        try {
+          // Try sign in first
+          userCredential = await initiateEmailSignIn(auth, targetEmail, password);
+        } catch (error: any) {
+          // If user doesn't exist, automatically register them (bootstrap)
+          if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
+            try {
+              userCredential = await initiateEmailSignUp(auth, targetEmail, password);
+            } catch (signUpError: any) {
+              // If signup fails because email exists, it means password was wrong
+              if (signUpError.code === 'auth/email-already-in-use') {
+                throw error; // Throw original login error
+              }
+              throw signUpError;
+            }
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        // Standard login for other staff
+        userCredential = await initiateEmailSignIn(auth, targetEmail, password);
+      }
+
       const user = userCredential.user;
 
-      // Ensure Admin profile exists for the master email upon every successful login
+      // Ensure Firestore profile exists/is correct
       if (user.email === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', user.email);
         setDocumentNonBlocking(staffRef, {
@@ -67,8 +96,8 @@ export default function LoginPage() {
       console.error('Login Error:', error);
       let message = "Invalid email or password. Please try again.";
       
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        message = "Login failed. If you forgot your password, use the 'Forgot Password' link.";
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
+        message = "Login failed. Please check your credentials or reset your password.";
       }
       
       toast({
@@ -129,7 +158,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-center p-6 md:p-12">
+      <div className="flex flex-col items-center justify-center p-6 md:p-12 relative">
         <div className="w-full max-w-[400px] space-y-8">
           <div className="space-y-2 text-center lg:text-left">
             <h1 className="text-3xl font-bold tracking-tight text-white flex items-center justify-center lg:justify-start gap-2">
@@ -217,18 +246,22 @@ export default function LoginPage() {
 
           <Alert className="bg-primary/5 border-primary/20 border-dashed">
             <Info className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">System Credentials</AlertTitle>
+            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">Master Admin</AlertTitle>
             <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
-              Default Admin: <b>admin@hadrico.ph</b> / <b>password123</b>. If you haven't created this account yet, please use the <b>Registration</b> link below.
+              If this is your first time, logging in as <b>admin@hadrico.ph</b> will automatically set up your management profile.
             </AlertDescription>
           </Alert>
+        </div>
 
-          <div className="pt-2 text-center space-y-4">
-            <Link href="/register" className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:text-primary/80 transition-colors uppercase tracking-widest">
-              <UserPlus className="size-3.5" />
-              First Time? Register Staff Account
-            </Link>
+        {/* Footer in Right Pane */}
+        <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+             <MapPin className="size-3 text-primary" />
+             <span className="text-[10px] font-bold uppercase tracking-widest">Lipa City • Philippines</span>
           </div>
+          <p className="text-[10px] text-muted-foreground/60 uppercase tracking-tighter font-medium">
+            Authorized Personnel Only © 2024 HadriCo Ph
+          </p>
         </div>
       </div>
     </div>

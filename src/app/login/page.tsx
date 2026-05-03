@@ -5,17 +5,19 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/firebase';
-import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
-import { Mail, Lock, Loader2, LogIn, ChevronLeft, ShieldCheck } from 'lucide-react';
+import { useAuth, useFirestore } from '@/firebase';
+import { initiateEmailSignIn, initiateAdminSetup } from '@/firebase/non-blocking-login';
+import { Mail, Lock, Loader2, LogIn, ChevronLeft, ShieldCheck, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
 export default function LoginPage() {
   const auth = useAuth();
+  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -30,7 +32,6 @@ export default function LoginPage() {
         title: "Authenticating...",
         description: "Checking your credentials.",
       });
-      // Navigation is handled by the Shell's useEffect monitoring auth state
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -38,6 +39,26 @@ export default function LoginPage() {
         description: error.message,
       });
       setIsLoading(false);
+    }
+  };
+
+  const handleSeedAdmin = async () => {
+    setIsSeeding(true);
+    try {
+      await initiateAdminSetup(auth, db, 'admin@hadrico.ph', 'password123');
+      toast({
+        title: "Admin seeded!",
+        description: "Credentials: admin@hadrico.ph / password123",
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Setup failed",
+        description: error.message,
+      });
+    } finally {
+      setIsSeeding(false);
     }
   };
 
@@ -146,7 +167,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <Button className="w-full h-11 text-base font-semibold" type="submit" disabled={isLoading}>
+            <Button className="w-full h-11 text-base font-semibold" type="submit" disabled={isLoading || isSeeding}>
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -160,6 +181,26 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          {/* Development Helper: Seed Admin */}
+          <div className="bg-secondary/50 p-4 rounded-xl border border-dashed border-primary/30 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <Sparkles className="size-3 text-primary" />
+              Developer Helper
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Don't have an admin account? Click below to create a demo admin.
+            </p>
+            <Button 
+              variant="outline" 
+              className="w-full text-xs h-8 border-primary/30 hover:bg-primary/5" 
+              onClick={handleSeedAdmin}
+              disabled={isSeeding}
+            >
+              {isSeeding ? <Loader2 className="size-3 animate-spin mr-2" /> : null}
+              Initialize admin@hadrico.ph
+            </Button>
+          </div>
 
           <div className="pt-8 border-t text-center space-y-4">
             <p className="text-sm text-muted-foreground">

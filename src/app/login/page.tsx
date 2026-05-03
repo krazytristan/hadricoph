@@ -49,7 +49,7 @@ export default function LoginPage() {
         userCredential = await initiateEmailSignIn(auth, targetEmail, password);
       } catch (signInError: any) {
         // Auto-Setup/Auto-Signup Logic
-        // If login fails with invalid credentials/not found, we attempt signup if:
+        // If login fails because user doesn't exist, we attempt signup if:
         // 1. It's the master admin
         // 2. The password is the default 'password123'
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
@@ -60,7 +60,7 @@ export default function LoginPage() {
             userCredential = await initiateEmailSignUp(auth, targetEmail, password);
           } catch (signUpError: any) {
             if (signUpError.code === 'auth/email-already-in-use') {
-              throw signInError; // If email exists, the original login error (wrong pass) was correct
+              throw signInError; // If email exists in Auth, the original login error (wrong pass) was correct
             }
             throw signUpError;
           }

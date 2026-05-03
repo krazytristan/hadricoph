@@ -9,11 +9,10 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn, initiateEmailSignUp, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, Info, MapPin } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -97,7 +96,7 @@ export default function LoginPage() {
       let message = "Invalid email or password. Please try again.";
       
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
-        message = "Sign in failed. For first-time Admin setup, use admin@hadrico.ph and password123.";
+        message = "Authentication failed. Please verify your credentials.";
       }
       
       toast({
@@ -243,14 +242,6 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
-
-          <Alert className="bg-primary/5 border-primary/20 border-dashed">
-            <Info className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest text-center">Master Admin Bootstrap</AlertTitle>
-            <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed text-center">
-              Sign in with <b>admin@hadrico.ph</b> and <b>password123</b> to automatically setup the system.
-            </AlertDescription>
-          </Alert>
         </div>
 
         <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">

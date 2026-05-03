@@ -8,22 +8,22 @@ import {
   Package, 
   History, 
   BarChart3, 
-  Settings, 
   LogOut,
-  ShoppingBag,
   MapPin,
   Menu,
   X,
   User as UserIcon,
-  Loader2
+  Loader2,
+  Users
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Inventory', href: '/inventory', icon: Package },
   { name: 'Sales History', href: '/history', icon: History },
@@ -35,7 +35,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const db = useFirestore();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+
+  // Fetch staff profile to check role
+  const staffRef = useMemoFirebase(() => user ? doc(db, 'staffMembers', user.uid) : null, [db, user]);
+  const { data: staffProfile, isLoading: isProfileLoading } = useDoc(staffRef);
+
+  const isAdmin = staffProfile?.role === 'Admin';
+
+  const NAV_ITEMS = [...BASE_NAV_ITEMS];
+  if (isAdmin) {
+    NAV_ITEMS.push({ name: 'Staff Management', href: '/staff', icon: Users });
+  }
 
   useEffect(() => {
     if (!isUserLoading && !user && pathname !== '/' && pathname !== '/login') {
@@ -58,7 +70,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
 
   if (!user && pathname !== '/' && pathname !== '/login') {
-    return null; // Redirecting in useEffect
+    return null; 
   }
 
   return (
@@ -72,7 +84,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <h1 className="font-headline font-bold text-lg leading-tight">HadriCo</h1>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">Checkout</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">Portal</p>
             </div>
           </Link>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -113,10 +125,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Avatar>
             <div className="overflow-hidden">
               <p className="text-sm font-semibold truncate leading-none mb-1">
-                {user?.displayName || (user?.isAnonymous ? 'Guest Customer' : 'Staff Member')}
+                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.isAnonymous ? 'Guest' : 'Authenticated')}
               </p>
               <p className="text-[10px] text-muted-foreground truncate italic">
-                {user?.email || 'Authenticated Portal'}
+                {staffProfile?.role || 'Staff Member'}
               </p>
             </div>
           </div>

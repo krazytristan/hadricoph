@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2, Mail } from 'lucide-react';
+import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2, Mail, Key } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -85,13 +85,14 @@ export default function StaffManagementPage() {
       email: newStaff.email.toLowerCase(),
       role: newStaff.role,
       status: 'Active',
+      requiresPasswordReset: true, // Force new staff to change password on first login
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
 
     toast({
       title: "Staff Profile Created",
-      description: `${newStaff.firstName} is now a ${newStaff.role}.`,
+      description: `${newStaff.firstName} is now a ${newStaff.role}. They will be asked to change their password on first login.`,
     });
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate' });
@@ -149,7 +150,7 @@ export default function StaffManagementPage() {
               <DialogHeader>
                 <DialogTitle className="text-white">Create Staff Profile</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-xs">
-                  Add a new staff member to the system. They will be identified by their email address when they log in.
+                  Add a new staff member. They will use their email to log in with a default password (e.g., HadriCo123!) and then be forced to change it.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -214,13 +215,23 @@ export default function StaffManagementPage() {
           </Dialog>
         </div>
 
-        <Alert className="bg-primary/5 border-primary/20 border-dashed">
-          <Info className="size-4 text-primary" />
-          <AlertTitle className="text-primary font-bold">Automatic Email Matching</AlertTitle>
-          <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-            Staff roles are linked automatically based on the <b>Email Address</b>. Make sure the email used here matches the one the staff member uses to log in.
-          </AlertDescription>
-        </Alert>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Alert className="bg-primary/5 border-primary/20 border-dashed">
+            <Info className="size-4 text-primary" />
+            <AlertTitle className="text-primary font-bold">Email Matching</AlertTitle>
+            <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
+              Staff roles are linked automatically by <b>Email Address</b>. Ensure this matches their login email.
+            </AlertDescription>
+          </Alert>
+
+          <Alert className="bg-accent/5 border-accent/20 border-dashed">
+            <Key className="size-4 text-accent-foreground" />
+            <AlertTitle className="text-accent-foreground font-bold">First-Login Policy</AlertTitle>
+            <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
+              All new staff are forced to change their password upon their very first login for security.
+            </AlertDescription>
+          </Alert>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card className="border-white/5 bg-card/50 shadow-none">
@@ -359,7 +370,7 @@ export default function StaffManagementPage() {
             <DialogHeader>
               <DialogTitle className="text-white">Edit Staff Profile</DialogTitle>
               <DialogDescription className="text-muted-foreground text-xs">
-                Update the name, role, or status for {editingStaff?.firstName}.
+                Update the details for {editingStaff?.firstName}.
               </DialogDescription>
             </DialogHeader>
             {editingStaff && (
@@ -414,6 +425,16 @@ export default function StaffManagementPage() {
                       <SelectItem value="Inactive">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="flex items-center gap-2 pt-2">
+                  <input 
+                    type="checkbox" 
+                    id="force-reset" 
+                    checked={editingStaff.requiresPasswordReset} 
+                    onChange={(e) => setEditingStaff({...editingStaff, requiresPasswordReset: e.target.checked})}
+                    className="accent-primary"
+                  />
+                  <Label htmlFor="force-reset" className="text-xs text-muted-foreground">Force password change on next login</Label>
                 </div>
               </div>
             )}

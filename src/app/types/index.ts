@@ -23,6 +23,7 @@ export interface StaffMember {
   email: string;
   role: UserRole;
   status: 'Active' | 'Inactive';
+  requiresPasswordReset?: boolean;
   createdAt: string;
   updatedAt: string;
 }

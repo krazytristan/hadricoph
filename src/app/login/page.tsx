@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -7,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn, initiateAdminSetup } from '@/firebase/non-blocking-login';
-import { Mail, Lock, Loader2, LogIn, ChevronLeft, ShieldCheck, Sparkles } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
@@ -47,10 +48,11 @@ export default function LoginPage() {
   const handleBootstrapAdmin = async () => {
     setIsBootstrapping(true);
     try {
+      // Convention for prototype: admin@hadrico.ph / password123
       await initiateAdminSetup(auth, db, 'admin@hadrico.ph', 'password123');
       toast({
         title: "Admin Initialized",
-        description: "The account admin@hadrico.ph is now ready with Admin role.",
+        description: "Account admin@hadrico.ph is now an Admin. Log in with password123.",
       });
       setEmail('admin@hadrico.ph');
       setPassword('password123');
@@ -121,22 +123,22 @@ export default function LoginPage() {
 
           <div className="space-y-2 text-center lg:text-left">
             <h1 className="text-3xl font-bold tracking-tight text-white flex items-center justify-center lg:justify-start gap-2">
-              Sign In <ShieldCheck className="size-6 text-primary" />
+              Portal Sign In <ShieldCheck className="size-6 text-primary" />
             </h1>
-            <p className="text-muted-foreground">Access the staff and inventory systems.</p>
+            <p className="text-muted-foreground">Access your staff account or management dashboard.</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
+                <Label htmlFor="email" className="text-white">Email Address</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
                     id="email" 
                     type="email" 
                     placeholder="name@hadrico.ph" 
-                    className="pl-10 h-11 bg-card border-none"
+                    className="pl-10 h-11 bg-card border-none text-white"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -145,15 +147,14 @@ export default function LoginPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Link href="#" className="text-xs text-primary font-medium hover:underline">Forgot?</Link>
+                  <Label htmlFor="password" title="password123" className="text-white">Password</Label>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
                     id="password" 
                     type="password" 
-                    className="pl-10 h-11 bg-card border-none"
+                    className="pl-10 h-11 bg-card border-none text-white"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -181,20 +182,20 @@ export default function LoginPage() {
             <Button 
               variant="outline" 
               size="sm" 
-              className="w-full h-11 gap-2 border-primary/20 hover:bg-primary/5 text-primary-foreground font-semibold"
+              className="w-full h-11 gap-2 border-primary/20 hover:bg-primary/5 text-primary font-bold"
               onClick={handleBootstrapAdmin}
               disabled={isBootstrapping}
             >
               {isBootstrapping ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                <Sparkles className="size-4 text-primary" />
+                <Sparkles className="size-4" />
               )}
-              Bootstrap Admin (admin@hadrico.ph)
+              Bootstrap System Admin
             </Button>
             
-            <p className="text-xs text-muted-foreground">
-              New staff member? Contact your Administrator for account setup.
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
+              New staff member? Use the UID linking flow in the dashboard.
             </p>
           </div>
         </div>

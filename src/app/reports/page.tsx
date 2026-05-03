@@ -17,15 +17,29 @@ import {
   PieChart,
   Pie
 } from 'recharts';
-import { TrendingUp, Users, ShoppingCart, DollarSign, Loader2, Trash2, ReceiptText, ArrowRight } from 'lucide-react';
+import { 
+  TrendingUp, 
+  Users, 
+  ShoppingCart, 
+  DollarSign, 
+  Loader2, 
+  Trash2, 
+  ReceiptText, 
+  ArrowRight,
+  AlertTriangle,
+  Gift,
+  PackageCheck,
+  Zap
+} from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { collection, query, orderBy, limit, doc, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SalesTransaction, Product, StaffMember } from '../types';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 
 export default function ReportsPage() {
   const db = useFirestore();
@@ -52,7 +66,7 @@ export default function ReportsPage() {
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc'),
-      limit(1000) 
+      limit(500) 
     );
   }, [db, user]);
   
@@ -66,12 +80,17 @@ export default function ReportsPage() {
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   const stats = useMemo(() => {
-    if (!sales) return { totalRevenue: 0, totalSales: 0, avgOrderValue: 0 };
+    if (!sales) return { totalRevenue: 0, totalSales: 0, avgOrderValue: 0, totalDiscounts: 0 };
     const totalRevenue = sales.reduce((acc, s) => acc + s.totalAmount, 0);
+    const totalDiscounts = sales.reduce((acc, s) => acc + (s.discountAmount || 0), 0);
     const totalSales = sales.length;
     const avgOrderValue = totalSales > 0 ? totalRevenue / totalSales : 0;
-    return { totalRevenue, totalSales, avgOrderValue };
+    return { totalRevenue, totalSales, avgOrderValue, totalDiscounts };
   }, [sales]);
+
+  const lowStockItems = useMemo(() => {
+    return products?.filter(p => p.stock > 0 && p.stock <= 5) || [];
+  }, [products]);
 
   const chartData = useMemo(() => {
     if (!sales || !mounted) return [];
@@ -158,20 +177,32 @@ export default function ReportsPage() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Business Insights</h1>
-            <p className="text-sm text-muted-foreground font-medium">Real-time ledger analysis for HadriCo Ph</p>
+            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Business Intelligence</h1>
+            <p className="text-sm text-muted-foreground font-medium">Luxe performance insights for HadriCo Ph</p>
           </div>
           {isAdmin && (
-            <Button 
-              variant="destructive" 
-              size="sm" 
-              className="font-bold text-[10px] uppercase tracking-widest gap-2 h-9"
-              onClick={handleClearLedger}
-              disabled={!sales || sales.length === 0}
-            >
-              <Trash2 className="size-3.5" />
-              Reset Sales Ledger
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="font-bold text-[10px] uppercase border-white/10 text-white tracking-widest gap-2 h-9"
+                asChild
+              >
+                <Link href="/history">
+                  Full Ledger
+                </Link>
+              </Button>
+              <Button 
+                variant="destructive" 
+                size="sm" 
+                className="font-bold text-[10px] uppercase tracking-widest gap-2 h-9"
+                onClick={handleClearLedger}
+                disabled={!sales || sales.length === 0}
+              >
+                <Trash2 className="size-3.5" />
+                Reset Ledger
+              </Button>
+            </div>
           )}
         </div>
 
@@ -180,41 +211,52 @@ export default function ReportsPage() {
             title="Total Revenue" 
             value={`₱${stats.totalRevenue.toLocaleString()}`} 
             icon={DollarSign} 
-            trend="Active Ledger"
-            description="Sum of all completions"
+            trend="Active"
+            description="Lifetime earnings"
           />
           <StatCard 
             title="Total Sales" 
             value={stats.totalSales.toString()} 
             icon={ShoppingCart} 
-            trend="Live Counter"
-            description="Total checkouts processed"
+            trend="Live"
+            description="Processed checkouts"
           />
           <StatCard 
-            title="Avg. Order Value" 
+            title="Total Discounts" 
+            value={`₱${stats.totalDiscounts.toLocaleString()}`} 
+            icon={Gift} 
+            trend="Promo"
+            description="Value of markdowns"
+          />
+          <StatCard 
+            title="Avg Ticket" 
             value={`₱${Math.round(stats.avgOrderValue).toLocaleString()}`} 
             icon={TrendingUp} 
-            trend="Basket Size"
-            description="Revenue per transaction"
-          />
-          <StatCard 
-            title="SKU Count" 
-            value={products?.length.toString() || "0"} 
-            icon={Users} 
-            trend="Inventory"
-            description="Active product lines"
+            trend="Basket"
+            description="Mean order value"
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2 border-white/5 shadow-2xl bg-card overflow-hidden">
             <CardHeader className="bg-white/[0.02] border-b border-white/5">
-              <CardTitle className="text-lg text-white font-headline">Weekly Revenue Flow</CardTitle>
-              <CardDescription className="text-muted-foreground font-medium">Daily performance analysis</CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg text-white font-headline">Weekly Revenue Flow</CardTitle>
+                  <CardDescription className="text-muted-foreground font-medium uppercase text-[10px]">Sales performance by day</CardDescription>
+                </div>
+                <Zap className="size-4 text-primary animate-pulse" />
+              </div>
             </CardHeader>
             <CardContent className="h-[350px] p-6">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
+                  <defs>
+                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                      <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.2}/>
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
                   <XAxis 
                     dataKey="day" 
@@ -235,30 +277,72 @@ export default function ReportsPage() {
                       borderColor: 'rgba(255,255,255,0.1)', 
                       borderRadius: '12px',
                       color: 'white',
-                      fontWeight: 'bold'
+                      fontWeight: 'bold',
+                      fontSize: '10px'
                     }}
-                    formatter={(value: any) => [`₱${value.toLocaleString()}`, 'Revenue']}
+                    formatter={(value: any) => [`₱${value.toLocaleString()}`, 'Daily Revenue']}
                   />
-                  <Bar dataKey="total" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" fill="url(#barGradient)" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
-          <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
-            <CardHeader className="bg-white/[0.02] border-b border-white/5">
-              <CardTitle className="text-lg text-white font-headline">Category Share</CardTitle>
-              <CardDescription className="text-muted-foreground font-medium">Inventory distribution metrics</CardDescription>
-            </CardHeader>
-            <CardContent className="h-[350px] p-6 flex flex-col justify-between">
-              <div className="flex-1">
+          <div className="space-y-6">
+            <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
+              <CardHeader className="bg-white/[0.02] border-b border-white/5">
+                <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Stock Health</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 space-y-4">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">
+                  <span>Product Line</span>
+                  <span>Stock</span>
+                </div>
+                {lowStockItems.length > 0 ? (
+                  <div className="space-y-3">
+                    {lowStockItems.slice(0, 4).map((item, idx) => (
+                      <div key={idx} className="flex items-center justify-between group">
+                        <div className="flex items-center gap-3">
+                          <div className="size-8 rounded bg-secondary/50 overflow-hidden border border-white/5">
+                            <img src={item.imageUrl} className="object-cover w-full h-full" alt={item.name} />
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold text-white truncate max-w-[120px]">{item.name}</span>
+                            <span className="text-[9px] text-destructive font-bold uppercase">Critical Alert</span>
+                          </div>
+                        </div>
+                        <Badge variant="destructive" className="text-[10px] font-bold px-2 h-5">
+                          {item.stock}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-8 flex flex-col items-center justify-center gap-2 text-muted-foreground italic">
+                    <PackageCheck className="size-6 opacity-20" />
+                    <p className="text-[10px] font-bold uppercase">Inventory Optimal</p>
+                  </div>
+                )}
+                {lowStockItems.length > 4 && (
+                  <Button variant="link" asChild className="w-full text-[10px] font-bold uppercase tracking-widest text-primary h-auto p-0 pt-2">
+                    <Link href="/inventory">View All Alerts ({lowStockItems.length})</Link>
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
+              <CardHeader className="bg-white/[0.02] border-b border-white/5">
+                <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Category Share</CardTitle>
+              </CardHeader>
+              <CardContent className="h-[200px] p-4 flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={categoryStats}
-                      innerRadius={70}
-                      outerRadius={90}
-                      paddingAngle={8}
+                      innerRadius={50}
+                      outerRadius={70}
+                      paddingAngle={5}
                       dataKey="value"
                       stroke="none"
                     >
@@ -270,87 +354,103 @@ export default function ReportsPage() {
                       contentStyle={{ 
                         backgroundColor: 'hsl(var(--card))', 
                         borderColor: 'rgba(255,255,255,0.1)', 
-                        borderRadius: '12px' 
+                        borderRadius: '12px',
+                        fontSize: '10px'
                       }} 
                     />
                   </PieChart>
                 </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
+            <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg text-white font-headline">Recent Transactions</CardTitle>
+                <CardDescription className="text-muted-foreground font-medium text-[10px] uppercase">Direct ledger management</CardDescription>
               </div>
-              <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/5">
-                {categoryStats.map((stat, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <div className="size-2 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
-                    <span className="text-[10px] font-bold text-white uppercase tracking-tighter truncate">
-                      {stat.name} ({stat.value})
-                    </span>
+              <Button variant="link" asChild className="text-primary font-bold text-xs uppercase tracking-widest gap-2">
+                <Link href="/history">
+                  All Records <ArrowRight className="size-3" />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="p-0">
+              {sales && sales.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground px-6">ID</TableHead>
+                      <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Time</TableHead>
+                      <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Amount</TableHead>
+                      <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground px-6">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sales.slice(0, 6).map((sale) => (
+                      <TableRow key={sale.id} className="border-white/5 hover:bg-white/[0.01] transition-colors">
+                        <TableCell className="font-mono font-bold text-[10px] text-white px-6">
+                          <div className="flex items-center gap-2">
+                            <ReceiptText className="size-3 text-primary opacity-50" />
+                            {sale.id}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-[10px] text-muted-foreground font-medium">
+                          {format(new Date(sale.transactionDateTime), 'HH:mm')}
+                        </TableCell>
+                        <TableCell className="text-[10px] font-bold text-white">
+                          ₱{sale.totalAmount.toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right px-6">
+                          {isAdmin && (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="size-7 text-destructive hover:bg-destructive/10"
+                              onClick={() => handleDeleteTransaction(sale.id)}
+                            >
+                              <Trash2 className="size-3" />
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="p-12 text-center text-muted-foreground text-xs italic">
+                  No activity recorded today.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
+            <CardHeader className="bg-white/[0.02] border-b border-white/5">
+              <CardTitle className="text-lg text-white font-headline">Staff Overview</CardTitle>
+              <CardDescription className="text-muted-foreground font-medium text-[10px] uppercase">Active session monitoring</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+               <div className="p-6 flex flex-col items-center justify-center text-center gap-4">
+                  <div className="size-16 rounded-full bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-[0_0_20px_rgba(212,175,55,0.1)]">
+                    <Users className="size-8" />
                   </div>
-                ))}
-              </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-white mb-1">Administrative Team Portal</h4>
+                    <p className="text-xs text-muted-foreground max-w-[250px]">
+                      Monitor authorized personnel, manage roles, and review session activity logs.
+                    </p>
+                  </div>
+                  <Button className="bg-primary text-black font-bold text-xs uppercase tracking-widest h-10 px-8" asChild>
+                    <Link href="/staff">Enter Team Management</Link>
+                  </Button>
+               </div>
             </CardContent>
           </Card>
         </div>
-
-        <Card className="border-white/5 shadow-2xl bg-card overflow-hidden mt-6">
-          <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-lg text-white font-headline">Recent Records</CardTitle>
-              <CardDescription className="text-muted-foreground font-medium">Quick ledger management</CardDescription>
-            </div>
-            <Button variant="link" asChild className="text-primary font-bold text-xs uppercase tracking-widest gap-2">
-              <Link href="/history">
-                View Full History <ArrowRight className="size-3" />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="p-0">
-            {sales && sales.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">ID</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Date</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Revenue</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sales.slice(0, 5).map((sale) => (
-                    <TableRow key={sale.id} className="border-white/5 hover:bg-white/[0.01]">
-                      <TableCell className="font-mono font-bold text-[10px] text-white px-6">
-                        <div className="flex items-center gap-2">
-                          <ReceiptText className="size-3 text-primary" />
-                          {sale.id}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-[10px] text-muted-foreground font-medium">
-                        {format(new Date(sale.transactionDateTime), 'MMM dd, HH:mm')}
-                      </TableCell>
-                      <TableCell className="text-[10px] font-bold text-white uppercase tracking-tighter">
-                        ₱{sale.totalAmount.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right px-6">
-                        {isAdmin && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="size-7 text-destructive hover:bg-destructive/10"
-                            onClick={() => handleDeleteTransaction(sale.id)}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="p-12 text-center text-muted-foreground text-xs italic">
-                No transactions recorded yet.
-              </div>
-            )}
-          </CardContent>
-        </Card>
       </div>
     </Shell>
   );
@@ -358,19 +458,21 @@ export default function ReportsPage() {
 
 function StatCard({ title, value, icon: Icon, trend, description }: any) {
   return (
-    <Card className="border-white/5 shadow-xl bg-card group hover:bg-white/[0.02] transition-colors">
+    <Card className="border-white/5 shadow-xl bg-card group hover:bg-white/[0.02] transition-all duration-300">
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-4">
-          <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-[0_0_15px_rgba(212,175,55,0.1)] group-hover:scale-110 transition-transform">
+          <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-[0_0_15px_rgba(212,175,55,0.05)] group-hover:scale-110 transition-transform">
             <Icon className="size-6" />
           </div>
           <div className="text-[9px] font-bold px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 uppercase tracking-widest">
             {trend}
           </div>
         </div>
-        <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">{title}</h3>
+        <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-1">{title}</h3>
         <p className="text-3xl font-headline font-bold text-white tracking-tight">{value}</p>
-        <p className="text-[10px] text-muted-foreground mt-2 font-medium uppercase tracking-tighter">{description}</p>
+        <p className="text-[10px] text-muted-foreground mt-2 font-medium uppercase tracking-tighter opacity-60 group-hover:opacity-100 transition-opacity">
+          {description}
+        </p>
       </CardContent>
     </Card>
   );

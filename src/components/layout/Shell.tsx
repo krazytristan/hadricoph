@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -42,7 +43,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const staffRef = useMemoFirebase(() => user ? doc(db, 'staffMembers', user.uid) : null, [db, user]);
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffRef);
 
-  const isAdmin = staffProfile?.role === 'Admin';
+  const isAdmin = staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
 
   // Navigation Items based on role
   const NAV_ITEMS = useMemo(() => {
@@ -50,6 +51,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
     ];
 
+    // Only Admin/Manager can see management tools
     if (isAdmin) {
       items.push(
         { name: 'Inventory', href: '/inventory', icon: Package, badgeKey: 'lowStock' },
@@ -77,7 +79,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   ) : null, [db, todayStart, isAdmin]);
   const { data: todaySales } = useCollection(salesQuery);
 
-  const lowStockCount = products?.filter(p => p.stock < 10).length || 0;
+  const lowStockCount = products?.filter(p => (p as any).stock < 10).length || 0;
   const todaySalesCount = todaySales?.length || 0;
 
   useEffect(() => {
@@ -95,7 +97,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm font-medium text-muted-foreground">Authenticating session...</p>
+        <p className="text-sm font-medium text-muted-foreground">Syncing credentials...</p>
       </div>
     );
   }
@@ -107,20 +109,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Sidebar Desktop */}
-      <aside className="hidden md:flex w-64 flex-col bg-card border-r shadow-sm">
+      <aside className="hidden md:flex w-64 flex-col bg-card border-r border-white/5 shadow-xl">
         <div className="p-6 flex flex-col gap-1">
-          <Link href="/" className="flex items-center gap-2 mb-2 group">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-xl transition-transform group-hover:scale-105">
+          <Link href="/" className="flex items-center gap-3 mb-4 group">
+            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-xl transition-transform group-hover:scale-105 shadow-[0_0_15px_rgba(212,175,55,0.2)]">
               H
             </div>
             <div>
-              <h1 className="font-headline font-bold text-lg leading-tight">HadriCo</h1>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">Portal</p>
+              <h1 className="font-headline font-bold text-lg leading-tight text-white">HadriCo</h1>
+              <p className="text-[10px] text-primary uppercase tracking-[0.2em] font-bold">Luxe Portal</p>
             </div>
           </Link>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <MapPin className="size-3" />
-            <span>Lipa City, PH</span>
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+            <MapPin className="size-3 text-primary" />
+            <span>HQ • Lipa City</span>
           </div>
         </div>
 
@@ -139,18 +141,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 key={item.href} 
                 href={item.href}
                 className={cn(
-                  "flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium transition-all",
+                  "flex items-center justify-between px-3 py-3 rounded-md text-xs font-bold uppercase tracking-widest transition-all",
                   isActive 
-                    ? "bg-primary text-primary-foreground shadow-sm" 
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    ? "bg-primary text-black shadow-[0_0_15px_rgba(212,175,55,0.2)]" 
+                    : "text-muted-foreground hover:bg-white/5 hover:text-white"
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <Icon className="size-4" />
+                  <Icon className={cn("size-4", isActive ? "text-black" : "text-primary")} />
                   {item.name}
                 </div>
                 {badge && (
-                  <Badge variant={item.badgeKey === 'lowStock' ? 'destructive' : 'secondary'} className="h-5 min-w-5 px-1 flex items-center justify-center text-[10px] rounded-full">
+                  <Badge variant={item.badgeKey === 'lowStock' ? 'destructive' : 'default'} className="h-5 min-w-5 px-1 flex items-center justify-center text-[10px] rounded-full font-bold">
                     {badge}
                   </Badge>
                 )}
@@ -159,45 +161,45 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="p-4 border-t space-y-2">
-          <div className="flex items-center gap-3 p-2 bg-secondary/50 rounded-lg">
-            <Avatar className="size-8 border border-primary/20">
+        <div className="p-4 border-t border-white/5 space-y-2">
+          <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg border border-white/5">
+            <Avatar className="size-9 border-2 border-primary/20">
               <AvatarImage src={user?.photoURL || undefined} />
               <AvatarFallback className="bg-primary/10 text-primary font-bold">
                 {user?.email?.[0].toUpperCase() || <UserIcon className="size-4" />}
               </AvatarFallback>
             </Avatar>
             <div className="overflow-hidden">
-              <p className="text-sm font-semibold truncate leading-none mb-1">
-                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.isAnonymous ? 'Guest' : 'Staff')}
+              <p className="text-xs font-bold text-white truncate leading-none mb-1">
+                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System User'}
               </p>
-              <p className="text-[10px] text-muted-foreground truncate italic">
-                {staffProfile?.role || 'Active Session'}
+              <p className="text-[10px] text-primary font-bold uppercase tracking-tighter truncate opacity-80">
+                {staffProfile?.role || 'Guest'}
               </p>
             </div>
           </div>
           <Button 
             variant="ghost" 
-            className="w-full justify-start text-muted-foreground hover:text-destructive hover:bg-destructive/5" 
+            className="w-full justify-start text-muted-foreground hover:text-destructive hover:bg-destructive/5 text-xs font-bold" 
             size="sm"
             onClick={handleLogout}
           >
             <LogOut className="size-4 mr-2" />
-            Logout
+            Logout Session
           </Button>
         </div>
       </aside>
 
       {/* Mobile Top Nav */}
-      <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b z-50 flex items-center justify-between px-4">
+      <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-white/5 z-50 flex items-center justify-between px-4">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-lg">
             H
           </div>
-          <span className="font-headline font-bold">HadriCo</span>
+          <span className="font-headline font-bold text-white">HadriCo</span>
         </div>
         <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-          {mobileMenuOpen ? <X /> : <Menu />}
+          {mobileMenuOpen ? <X className="text-white" /> : <Menu className="text-white" />}
         </Button>
       </div>
 
@@ -211,17 +213,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-lg text-lg font-medium",
-                  pathname === item.href ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                  "flex items-center gap-3 px-4 py-4 rounded-lg text-sm font-bold uppercase tracking-widest",
+                  pathname === item.href ? "bg-primary text-black" : "text-muted-foreground"
                 )}
               >
                 <item.icon className="size-5" />
                 {item.name}
               </Link>
             ))}
-            <div className="pt-4 mt-4 border-t">
-              <Button variant="ghost" className="w-full justify-start text-destructive" onClick={handleLogout}>
-                <LogOut className="mr-3 size-5" /> Logout
+            <div className="pt-6 mt-6 border-t border-white/5">
+              <Button variant="ghost" className="w-full justify-start text-destructive text-sm font-bold" onClick={handleLogout}>
+                <LogOut className="mr-3 size-5" /> Logout Session
               </Button>
             </div>
           </nav>

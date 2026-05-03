@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, Loader2, Search, Edit2, Trash2, Mail, UserCheck } from 'lucide-react';
+import { Users, UserPlus, Shield, Loader2, Search, Edit2, Trash2, Mail, UserCheck, KeyRound } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -100,7 +100,7 @@ export default function StaffManagementPage() {
 
     toast({
       title: "Staff Profile Created",
-      description: `Access granted for ${newStaff.firstName}.`,
+      description: `Access authorized for ${newStaff.firstName}. They can now login using the default password.`,
     });
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate' });
@@ -151,7 +151,7 @@ export default function StaffManagementPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold text-white">Team Management</h1>
-            <p className="text-sm text-muted-foreground">Collect and manage your staff data in the database.</p>
+            <p className="text-sm text-muted-foreground">Manage authorized personnel and their portal permissions.</p>
           </div>
           
           <Dialog open={isAdding} onOpenChange={setIsAdding}>
@@ -163,9 +163,9 @@ export default function StaffManagementPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
               <DialogHeader>
-                <DialogTitle className="text-white">Create Staff Profile</DialogTitle>
+                <DialogTitle className="text-white">Authorize New Staff</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-xs">
-                  Details will be saved directly to the Firestore database.
+                  Details will be saved to Firestore. New staff use <b>password123</b> to login.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -224,7 +224,7 @@ export default function StaffManagementPage() {
               </div>
               <DialogFooter className="flex-col sm:flex-row gap-2">
                 <Button variant="ghost" className="text-white hover:bg-white/5 order-2 sm:order-1" onClick={() => setIsAdding(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Save Data</Button>
+                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Save Profile</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -232,10 +232,10 @@ export default function StaffManagementPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Alert className="bg-primary/5 border-primary/20 border-dashed">
-            <UserCheck className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold">Authorized Access</AlertTitle>
+            <KeyRound className="size-4 text-primary" />
+            <AlertTitle className="text-primary font-bold">Default Setup</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              Only users listed in this database collection can access the Luxe Portal.
+              When you add staff, they can log in immediately using their email and <b>password123</b>.
             </AlertDescription>
           </Alert>
 
@@ -243,7 +243,7 @@ export default function StaffManagementPage() {
             <Shield className="size-4 text-accent-foreground" />
             <AlertTitle className="text-accent-foreground font-bold">Data Management</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              Updating a role here instantly changes the user's permissions across the portal.
+              Only users listed in this collection can access the Luxe Portal. Updates apply instantly.
             </AlertDescription>
           </Alert>
         </div>

@@ -44,29 +44,29 @@ export default function LoginPage() {
     try {
       let userCredential;
       
-      // Auto-Setup Logic for Master Admin
-      if (targetEmail === 'admin@hadrico.ph') {
-        try {
-          // Try sign in first
-          userCredential = await initiateEmailSignIn(auth, targetEmail, password);
-        } catch (error: any) {
-          // If user doesn't exist or creds invalid, try to bootstrap (signup)
-          if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-            try {
-              userCredential = await initiateEmailSignUp(auth, targetEmail, password);
-            } catch (signUpError: any) {
-              if (signUpError.code === 'auth/email-already-in-use') {
-                throw error; // If email exists, the original login error (wrong pass) was correct
-              }
-              throw signUpError;
-            }
-          } else {
-            throw error;
-          }
-        }
-      } else {
-        // Standard login for other staff
+      try {
+        // Try sign in first
         userCredential = await initiateEmailSignIn(auth, targetEmail, password);
+      } catch (signInError: any) {
+        // Auto-Setup/Auto-Signup Logic
+        // If login fails with invalid credentials/not found, we attempt signup if:
+        // 1. It's the master admin
+        // 2. The password is the default 'password123'
+        const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
+        const isDefaultPassword = password === 'password123';
+
+        if ((signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/user-not-found') && (isMasterAdmin || isDefaultPassword)) {
+          try {
+            userCredential = await initiateEmailSignUp(auth, targetEmail, password);
+          } catch (signUpError: any) {
+            if (signUpError.code === 'auth/email-already-in-use') {
+              throw signInError; // If email exists, the original login error (wrong pass) was correct
+            }
+            throw signUpError;
+          }
+        } else {
+          throw signInError;
+        }
       }
 
       const user = userCredential.user;
@@ -88,7 +88,7 @@ export default function LoginPage() {
       
       toast({
         title: "Success",
-        description: "Welcome back to HadriCo!",
+        description: "Accessing the HadriCo Luxe Portal...",
       });
       router.push('/dashboard');
     } catch (error: any) {
@@ -96,7 +96,7 @@ export default function LoginPage() {
       let message = "Invalid email or password. Please try again.";
       
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
-        message = "Authentication failed. Please verify your credentials.";
+        message = "Authentication failed. Please verify your credentials or contact an Admin.";
       }
       
       toast({
@@ -163,7 +163,7 @@ export default function LoginPage() {
             <h1 className="text-3xl font-bold tracking-tight text-white flex items-center justify-center lg:justify-start gap-2">
               Portal Sign In <ShieldCheck className="size-6 text-primary" />
             </h1>
-            <p className="text-muted-foreground">Access your staff account or management dashboard.</p>
+            <p className="text-muted-foreground">Authorized personnel only. New staff should use the default password.</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
@@ -247,7 +247,7 @@ export default function LoginPage() {
         <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">
           <div className="flex items-center gap-2 text-muted-foreground">
              <MapPin className="size-3 text-primary" />
-             <span className="text-[10px] font-bold uppercase tracking-widest">Lipa City • Philippines</span>
+             <span className="text-[10px] font-bold uppercase tracking-widest">HQ • Lipa City • Philippines</span>
           </div>
           <p className="text-[10px] text-muted-foreground/60 uppercase tracking-tighter font-medium">
             Authorized Personnel Only © 2024 HadriCo Ph

@@ -55,12 +55,15 @@ export default function HistoryPage() {
   const { data: sales, isLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const handleDeleteTransaction = (id: string) => {
-    if (!isAdmin) return;
-    if (!confirm("Are you sure you want to delete this transaction record?")) return;
+    if (!isAdmin) {
+      toast({ variant: "destructive", title: "Access Denied", description: "Only administrators can delete records." });
+      return;
+    }
+    if (!confirm(`Are you sure you want to delete transaction ${id}?`)) return;
     
     const txRef = doc(db, 'salesTransactions', id);
     deleteDocumentNonBlocking(txRef);
-    toast({ title: "Transaction Deleted", description: `Record ${id} has been removed from the ledger.` });
+    toast({ title: "Transaction Deleted", description: `Record ${id} has been removed from the database.` });
   };
 
   return (

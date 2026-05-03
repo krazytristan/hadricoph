@@ -113,8 +113,11 @@ export default function ReportsPage() {
   }, [products]);
 
   const handleDeleteTransaction = (id: string) => {
-    if (!isAdmin) return;
-    if (!confirm("Are you sure you want to delete this transaction record?")) return;
+    if (!isAdmin) {
+      toast({ variant: "destructive", title: "Access Denied", description: "Only administrators can delete records." });
+      return;
+    }
+    if (!confirm(`Are you sure you want to delete transaction record ${id}?`)) return;
     
     const txRef = doc(db, 'salesTransactions', id);
     deleteDocumentNonBlocking(txRef);
@@ -122,16 +125,17 @@ export default function ReportsPage() {
   };
 
   const handleClearLedger = () => {
-    if (!isAdmin || !sales || sales.length === 0) {
-      toast({
-        variant: "destructive",
-        title: "Action Denied",
-        description: !isAdmin ? "Only administrators can reset the ledger." : "No records to delete.",
-      });
+    if (!isAdmin) {
+      toast({ variant: "destructive", title: "Action Denied", description: "Only administrators can reset the ledger." });
       return;
     }
 
-    if (!confirm("Are you sure you want to PERMANENTLY delete all sales records? This will reset all reports to zero.")) return;
+    if (!sales || sales.length === 0) {
+      toast({ title: "No Records", description: "There are no sales records to delete." });
+      return;
+    }
+
+    if (!confirm("Are you sure you want to PERMANENTLY delete all sales records? This action cannot be undone.")) return;
 
     // Delete all sales transactions (UI will update automatically via useCollection)
     sales.forEach(sale => {

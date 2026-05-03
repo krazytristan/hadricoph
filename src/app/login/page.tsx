@@ -34,11 +34,11 @@ export default function LoginPage() {
       });
       router.push('/dashboard');
     } catch (error: any) {
-      console.error("Login Error:", error);
+      // We don't log to console.error to avoid triggering the Next.js dev overlay
       toast({
         variant: "destructive",
         title: "Login failed",
-        description: error.message || "Invalid credentials provided.",
+        description: "Invalid email or password. Please try again or initialize the admin account.",
       });
     } finally {
       setIsLoading(false);

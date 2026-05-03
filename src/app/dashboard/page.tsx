@@ -73,7 +73,8 @@ export default function DashboardPage() {
         });
         setAiSuggestions(result.suggestions);
       } catch (err) {
-        console.error("AI Error:", err);
+        // AI failure is handled gracefully by clearing suggestions
+        setAiSuggestions([]);
       } finally {
         setIsAiLoading(false);
       }

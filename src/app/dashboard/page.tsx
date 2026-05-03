@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -20,23 +20,25 @@ import {
   ShoppingCart, 
   Sparkles, 
   ShoppingBag, 
-  User, 
   TrendingUp, 
   Users, 
   Ticket,
-  ChevronRight,
-  SearchIcon
+  SearchIcon,
+  Loader2
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory } from '../types';
-import { INITIAL_PRODUCTS } from '../lib/mock-store';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
-import { cn } from '@/lib/utils';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
 export default function DashboardPage() {
-  const [products] = useState<Product[]>(INITIAL_PRODUCTS);
+  const db = useFirestore();
+  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
@@ -47,7 +49,7 @@ export default function DashboardPage() {
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const { toast } = useToast();
 
-  const filteredProducts = products.filter(p => {
+  const filteredProducts = products?.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
     return matchesSearch && matchesCategory;
@@ -80,7 +82,6 @@ export default function DashboardPage() {
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   const total = subtotal - appliedDiscount;
 
-  // AI Suggestions Effect
   useEffect(() => {
     async function fetchAiSuggestions() {
       if (cart.length === 0) {
@@ -117,7 +118,7 @@ export default function DashboardPage() {
     if (cart.length === 0) return;
     toast({
       title: "Transaction Successful",
-      description: `Order total ₱${total.toLocaleString()} paid via ${method}. ${selectedCustomer ? `Linked to ${selectedCustomer.name}` : ''}`,
+      description: `Order total ₱${total.toLocaleString()} paid via ${method}.`,
     });
     setCart([]);
     setSelectedCustomer(null);
@@ -129,10 +130,7 @@ export default function DashboardPage() {
     <Shell>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full items-start">
         
-        {/* Products Section */}
         <div className="lg:col-span-8 flex flex-col gap-6">
-          
-          {/* Stats Bar */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card className="bg-card border-none shadow-sm">
               <CardContent className="p-4 flex items-center gap-4">
@@ -179,7 +177,7 @@ export default function DashboardPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
+            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
               <Button 
                 variant={activeCategory === 'All' ? 'default' : 'secondary'} 
                 size="sm"
@@ -202,41 +200,52 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredProducts.map(product => (
-              <Card 
-                key={product.id} 
-                className="group overflow-hidden border-none shadow-sm hover:shadow-md transition-all cursor-pointer bg-card"
-                onClick={() => addToCart(product)}
-              >
-                <div className="aspect-square relative overflow-hidden bg-secondary">
-                  <img 
-                    src={product.imageUrl} 
-                    alt={product.name}
-                    className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                    <Button size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Plus className="size-5" />
-                    </Button>
+          {isProductsLoading ? (
+            <div className="flex flex-col items-center justify-center py-24 gap-4">
+              <Loader2 className="size-10 animate-spin text-primary" />
+              <p className="text-muted-foreground font-medium">Loading store inventory...</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredProducts?.map(product => (
+                <Card 
+                  key={product.id} 
+                  className="group overflow-hidden border-none shadow-sm hover:shadow-md transition-all cursor-pointer bg-card"
+                  onClick={() => addToCart(product)}
+                >
+                  <div className="aspect-square relative overflow-hidden bg-secondary">
+                    <img 
+                      src={product.imageUrl} 
+                      alt={product.name}
+                      className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                      <Button size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Plus className="size-5" />
+                      </Button>
+                    </div>
+                    <Badge className="absolute top-2 right-2 bg-primary/90">₱{product.price}</Badge>
                   </div>
-                  <Badge className="absolute top-2 right-2 bg-primary/90">₱{product.price}</Badge>
+                  <CardContent className="p-3">
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter mb-1">{product.category}</p>
+                    <h3 className="font-semibold text-sm line-clamp-1 leading-tight">{product.name}</h3>
+                    <div className="flex items-center justify-between mt-2">
+                      <span className="text-[10px] font-bold text-muted-foreground">SIZE {product.size}</span>
+                      <span className="text-[10px] text-primary font-bold">{product.stock} IN STOCK</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {!isProductsLoading && filteredProducts?.length === 0 && (
+                <div className="col-span-full py-12 text-center text-muted-foreground">
+                  No products found in this category.
                 </div>
-                <CardContent className="p-3">
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter mb-1">{product.category}</p>
-                  <h3 className="font-semibold text-sm line-clamp-1 leading-tight">{product.name}</h3>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-[10px] font-bold text-muted-foreground">SIZE {product.size}</span>
-                    <span className="text-[10px] text-primary font-bold">{product.stock} IN STOCK</span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Cart Section */}
-        <div className="lg:col-span-4 flex flex-col gap-4 sticky top-0 lg:top-8 h-fit">
+        <div className="lg:col-span-4 flex flex-col gap-4 sticky top-8 h-fit">
           <Card className="border-none shadow-lg bg-card overflow-hidden">
             <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -247,10 +256,9 @@ export default function DashboardPage() {
             </div>
             
             <CardContent className="p-0">
-              {/* Customer Selector */}
               <div className="p-4 bg-secondary/20 border-b">
                 {selectedCustomer ? (
-                  <div className="flex items-center justify-between bg-white p-2 rounded-lg border shadow-sm animate-in fade-in slide-in-from-top-1">
+                  <div className="flex items-center justify-between bg-white p-2 rounded-lg border shadow-sm">
                     <div className="flex items-center gap-3">
                       <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
                         {selectedCustomer.name[0]}
@@ -291,7 +299,7 @@ export default function DashboardPage() {
                 ) : (
                   <div className="divide-y">
                     {cart.map(item => (
-                      <div key={item.id} className="p-4 flex gap-3 group">
+                      <div key={item.id} className="p-4 flex gap-3">
                         <div className="size-16 rounded-md overflow-hidden bg-secondary shrink-0">
                           <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full" />
                         </div>
@@ -305,23 +313,9 @@ export default function DashboardPage() {
                           <p className="text-[10px] text-muted-foreground">₱{item.price} • Size {item.size}</p>
                           <div className="flex items-center justify-between mt-1">
                             <div className="flex items-center gap-1">
-                              <Button 
-                                variant="outline" 
-                                size="icon" 
-                                className="size-6 rounded-md" 
-                                onClick={() => updateQuantity(item.id, -1)}
-                              >
-                                <Minus className="size-3" />
-                              </Button>
+                              <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
                               <span className="text-sm font-bold w-6 text-center">{item.quantity}</span>
-                              <Button 
-                                variant="outline" 
-                                size="icon" 
-                                className="size-6 rounded-md" 
-                                onClick={() => updateQuantity(item.id, 1)}
-                              >
-                                <Plus className="size-3" />
-                              </Button>
+                              <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, 1)}><Plus className="size-3" /></Button>
                             </div>
                             <span className="text-sm font-bold text-primary">₱{(item.price * item.quantity).toLocaleString()}</span>
                           </div>
@@ -332,7 +326,6 @@ export default function DashboardPage() {
                 )}
               </ScrollArea>
 
-              {/* AI Upsell Tool */}
               {cart.length > 0 && (
                 <div className="p-4 bg-accent/5 border-y border-accent/20">
                   <div className="flex items-center gap-2 mb-3">
@@ -347,10 +340,7 @@ export default function DashboardPage() {
                   ) : aiSuggestions.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {aiSuggestions.map((suggestion, idx) => (
-                        <div 
-                          key={idx} 
-                          className="px-2 py-1 bg-white border border-accent/30 rounded-md text-[10px] font-medium text-accent-foreground flex items-center gap-1.5 shadow-sm"
-                        >
+                        <div key={idx} className="px-2 py-1 bg-white border border-accent/30 rounded-md text-[10px] font-medium text-accent-foreground flex items-center gap-1.5 shadow-sm">
                           <Tag className="size-3" />
                           {suggestion}
                         </div>
@@ -362,7 +352,6 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {/* Discount Input */}
               {cart.length > 0 && (
                 <div className="px-4 py-3 bg-white border-b flex gap-2">
                   <div className="relative flex-1">
@@ -380,47 +369,22 @@ export default function DashboardPage() {
 
               <div className="p-6 bg-secondary/30">
                 <div className="space-y-2 mb-6">
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Subtotal</span>
-                    <span>₱{subtotal.toLocaleString()}</span>
-                  </div>
+                  <div className="flex justify-between text-sm text-muted-foreground"><span>Subtotal</span><span>₱{subtotal.toLocaleString()}</span></div>
                   {appliedDiscount > 0 && (
-                    <div className="flex justify-between text-sm font-medium text-primary">
-                      <span>Promo Discount</span>
-                      <span>- ₱{appliedDiscount.toLocaleString()}</span>
-                    </div>
+                    <div className="flex justify-between text-sm font-medium text-primary"><span>Promo Discount</span><span>- ₱{appliedDiscount.toLocaleString()}</span></div>
                   )}
                   <Separator className="my-2" />
-                  <div className="flex justify-between text-lg font-bold">
-                    <span>Total Due</span>
-                    <span className="text-primary">₱{total.toLocaleString()}</span>
-                  </div>
+                  <div className="flex justify-between text-lg font-bold"><span>Total Due</span><span className="text-primary">₱{total.toLocaleString()}</span></div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <Button 
-                    className="h-12 gap-2 bg-primary hover:bg-primary/90" 
-                    disabled={cart.length === 0}
-                    onClick={() => handleCheckout('Cash')}
-                  >
-                    <Banknote className="size-4" />
-                    Cash
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="h-12 gap-2 border-primary text-primary hover:bg-primary/10" 
-                    disabled={cart.length === 0}
-                    onClick={() => handleCheckout('Card')}
-                  >
-                    <CreditCard className="size-4" />
-                    Other
-                  </Button>
+                  <Button className="h-12 gap-2 bg-primary hover:bg-primary/90" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}><Banknote className="size-4" />Cash</Button>
+                  <Button variant="outline" className="h-12 gap-2 border-primary text-primary hover:bg-primary/10" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}><CreditCard className="size-4" />Other</Button>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
-
       </div>
     </Shell>
   );

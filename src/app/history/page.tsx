@@ -1,8 +1,8 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
   Table, 
   TableBody, 
@@ -17,6 +17,12 @@ import { Eye, Calendar, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function HistoryPage() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
     <Shell>
       <div className="space-y-6">
@@ -48,7 +54,9 @@ export default function HistoryPage() {
                 {MOCK_SALES.map((sale) => (
                   <TableRow key={sale.id}>
                     <TableCell className="font-mono font-medium text-xs">{sale.id}</TableCell>
-                    <TableCell>{new Date(sale.timestamp).toLocaleString()}</TableCell>
+                    <TableCell>
+                      {mounted ? new Date(sale.timestamp).toLocaleString() : 'Loading...'}
+                    </TableCell>
                     <TableCell>
                       <div className="flex -space-x-2">
                         {sale.items.map((item, idx) => (

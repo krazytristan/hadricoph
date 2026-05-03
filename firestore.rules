@@ -9,18 +9,6 @@ service cloud.firestore {
      * This ruleset implements a Database-Backed Access Control (DBAC) model combined with 
      * strict ownership for sensitive records. It distinguishes between Staff (Admins, Managers, 
      * Sales Associates) and Customers.
-     * 
-     * DATA STRUCTURE:
-     * - /categories, /products, /products/{id}/variants: Inventory data.
-     * - /staffMembers/{uid}: Profiles for staff, where document ID matches Auth UID.
-     * - /customers/{uid}: Profiles for customers, where document ID matches Auth UID.
-     * - /salesTransactions: Root collection for sales.
-     * 
-     * KEY SECURITY DECISIONS:
-     * 1. Public-Authenticated Read: Products and categories are readable by any signed-in user
-     *    to allow the POS dashboard to load even before a staff profile is fully provisioned.
-     * 2. DBAC: Staff roles are looked up from the /staffMembers collection using the auth UID.
-     * 3. State Safety: Update and Delete operations require verification that the document exists.
      */
 
     // --- Helper Functions ---
@@ -103,7 +91,7 @@ service cloud.firestore {
     match /salesTransactions/{transactionId} {
       allow get: if isOwner(resource.data.staffMemberId) || isOwner(resource.data.customerId) || isAdminOrManager();
       allow list: if isSignedIn();
-      allow create: if isSignedIn(); // Allow creation, but logic should ensure staffMemberId matches
+      allow create: if isSignedIn(); 
       allow update, delete: if resource != null && isAdminOrManager();
 
       match /salesItems/{salesItemId} {

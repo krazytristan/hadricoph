@@ -11,13 +11,12 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer, 
-  LineChart, 
-  Line,
   Cell,
   PieChart,
   Pie
 } from 'recharts';
 import { TrendingUp, Users, ShoppingCart, DollarSign, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const SALES_DATA = [
   { day: 'Mon', total: 12400 },

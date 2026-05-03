@@ -32,8 +32,6 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -61,7 +59,6 @@ export default function StaffManagementPage() {
     role: 'Sales Associate' as UserRole,
   });
 
-  // Guard the query with authentication state
   const staffQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'staffMembers');
@@ -94,13 +91,14 @@ export default function StaffManagementPage() {
       email: emailKey,
       role: newStaff.role,
       status: 'Active',
+      requiresPasswordReset: true, // Force reset on first login
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }, { merge: true });
 
     toast({
       title: "Staff Profile Created",
-      description: `Access authorized for ${newStaff.firstName}. They can now login using the default password.`,
+      description: `Access authorized for ${newStaff.firstName}. They must set a new password on first login.`,
     });
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate' });
@@ -127,7 +125,6 @@ export default function StaffManagementPage() {
   const handleDeleteStaff = () => {
     if (!staffToDelete) return;
 
-    // Prevent deleting the master admin
     if (staffToDelete.email === 'admin@hadrico.ph') {
       toast({ variant: "destructive", title: "Action Denied", description: "The Master Admin cannot be deleted." });
       setStaffToDelete(null);
@@ -235,7 +232,7 @@ export default function StaffManagementPage() {
             <KeyRound className="size-4 text-primary" />
             <AlertTitle className="text-primary font-bold">Default Setup</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              When you add staff, they can log in immediately using their email and <b>password123</b>.
+              When you add staff, they can log in immediately using their email and <b>password123</b>. They will be forced to change it.
             </AlertDescription>
           </Alert>
 
@@ -338,7 +335,6 @@ export default function StaffManagementPage() {
           </CardContent>
         </Card>
 
-        {/* Edit Dialog */}
         <Dialog open={!!editingStaff} onOpenChange={(open) => !open && setEditingStaff(null)}>
           <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
             <DialogHeader>
@@ -408,7 +404,6 @@ export default function StaffManagementPage() {
           </DialogContent>
         </Dialog>
 
-        {/* Delete Confirmation */}
         <AlertDialog open={!!staffToDelete} onOpenChange={(open) => !open && setStaffToDelete(null)}>
           <AlertDialogContent className="bg-card border-white/10">
             <AlertDialogHeader>

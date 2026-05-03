@@ -16,16 +16,30 @@ import {
   User as UserIcon,
   Loader2,
   Users,
-  ShieldCheck
+  ShieldCheck,
+  Lock,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
-import { signOut } from 'firebase/auth';
+import { signOut, updatePassword } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { StaffMember } from '@/app/types';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -36,6 +50,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
   
   const [mounted, setMounted] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isUpdatingPass, setIsUpdatingPass] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -51,7 +69,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mounted && !isUserLoading && !isProfileLoading && user) {
       const userEmail = user.email?.toLowerCase();
-      // Master Admin (admin@hadrico.ph) is always authorized even if profile is still syncing
       if (!staffProfile && userEmail !== 'admin@hadrico.ph') {
         toast({
           variant: "destructive",
@@ -91,6 +108,35 @@ export function Shell({ children }: { children: React.ReactNode }) {
     router.push('/');
   };
 
+  const handleSetupPassword = async () => {
+    if (!auth.currentUser || !staffProfile) return;
+    if (newPassword.length < 6) {
+      toast({ variant: "destructive", title: "Error", description: "Password must be at least 6 characters." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ variant: "destructive", title: "Error", description: "Passwords do not match." });
+      return;
+    }
+
+    setIsUpdatingPass(true);
+    try {
+      await updatePassword(auth.currentUser, newPassword);
+      
+      const staffRef = doc(db, 'staffMembers', staffProfile.id);
+      setDocumentNonBlocking(staffRef, {
+        requiresPasswordReset: false,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      toast({ title: "Account Secured", description: "Your new password has been saved successfully." });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Setup Failed", description: err.message });
+    } finally {
+      setIsUpdatingPass(false);
+    }
+  };
+
   if (isUserLoading || (user && isProfileLoading) || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
@@ -103,6 +149,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!user && pathname !== '/' && pathname !== '/login' && pathname !== '/register') {
     return null; 
   }
+
+  const requiresReset = staffProfile?.requiresPasswordReset;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
@@ -136,7 +184,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   "flex items-center justify-between px-3 py-3 rounded-md text-xs font-bold uppercase tracking-widest transition-all",
                   isActive 
                     ? "bg-primary text-black shadow-[0_0_15px_rgba(212,175,55,0.2)]" 
-                    : "text-muted-foreground hover:bg-white/5 hover:text-white"
+                    : "text-muted-foreground hover:bg-white/5 hover:text-white",
+                  requiresReset && "opacity-50 pointer-events-none"
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -182,6 +231,58 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+
+      {/* Forced Password Reset Modal */}
+      <Dialog open={!!requiresReset}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-white/10 [&>button]:hidden">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <Lock className="size-5 text-primary" /> Secure Your Account
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              You are using a default password. For security, please set up a new professional password to continue.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-white">New Password</Label>
+              <div className="relative">
+                <Input 
+                  type={showPassword ? "text" : "password"} 
+                  className="bg-background border-white/10 pr-10" 
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min. 6 characters"
+                />
+                <button 
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-white">Confirm Password</Label>
+              <Input 
+                type="password" 
+                className="bg-background border-white/10" 
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              className="w-full bg-primary text-black font-bold h-11 shadow-[0_0_15px_rgba(212,175,55,0.2)]"
+              disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword}
+              onClick={handleSetupPassword}
+            >
+              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Update Password & Enter Portal"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

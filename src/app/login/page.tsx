@@ -20,7 +20,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 
 export default function LoginPage() {
@@ -45,13 +44,8 @@ export default function LoginPage() {
       let userCredential;
       
       try {
-        // Try sign in first
         userCredential = await initiateEmailSignIn(auth, targetEmail, password);
       } catch (signInError: any) {
-        // Auto-Setup/Auto-Signup Logic
-        // If login fails because user doesn't exist, we attempt signup if:
-        // 1. It's the master admin
-        // 2. The password is the default 'password123'
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
@@ -60,7 +54,7 @@ export default function LoginPage() {
             userCredential = await initiateEmailSignUp(auth, targetEmail, password);
           } catch (signUpError: any) {
             if (signUpError.code === 'auth/email-already-in-use') {
-              throw signInError; // If email exists in Auth, the original login error (wrong pass) was correct
+              throw signInError;
             }
             throw signUpError;
           }
@@ -71,8 +65,8 @@ export default function LoginPage() {
 
       const user = userCredential.user;
       const userEmail = user.email?.toLowerCase() || targetEmail;
+      const isDefaultUsed = password === 'password123';
 
-      // Ensure Firestore profile exists/is correct for Master Admin upon every successful login
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -82,6 +76,7 @@ export default function LoginPage() {
           email: userEmail,
           role: 'Admin',
           status: 'Active',
+          requiresPasswordReset: isDefaultUsed, // Trigger setup if default used
           updatedAt: new Date().toISOString(),
         }, { merge: true });
       }

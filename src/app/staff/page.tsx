@@ -31,6 +31,7 @@ import { Badge } from '@/components/ui/badge';
 import { Users, UserPlus, Shield, UserCog, Loader2, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
+import { cn } from '@/lib/utils';
 
 export default function StaffManagementPage() {
   const db = useFirestore();
@@ -181,7 +182,7 @@ export default function StaffManagementPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{staff?.length || 0}</div>
-              <p className="text-xs text-muted-foreground mt-1 text-gold">Active members</p>
+              <p className="text-xs text-muted-foreground mt-1">Active members</p>
             </CardContent>
           </Card>
           
@@ -217,10 +218,10 @@ export default function StaffManagementPage() {
         </div>
 
         <Card className="border-none shadow-sm bg-card">
-          <CardHeader className="pb-3 border-b">
+          <CardHeader className="pb-3 border-b border-white/5">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">Staff Roster</CardTitle>
+                <CardTitle className="text-lg text-white font-headline">Staff Roster</CardTitle>
                 <CardDescription>View and manage team access levels</CardDescription>
               </div>
               <div className="relative w-full max-w-sm">
@@ -243,34 +244,34 @@ export default function StaffManagementPage() {
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Full Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>System Role</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                  <TableRow className="border-white/5 hover:bg-transparent">
+                    <TableHead className="text-muted-foreground">Full Name</TableHead>
+                    <TableHead className="text-muted-foreground">Email</TableHead>
+                    <TableHead className="text-muted-foreground">System Role</TableHead>
+                    <TableHead className="text-muted-foreground">Status</TableHead>
+                    <TableHead className="text-right text-muted-foreground">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredStaff?.map((member) => (
-                    <TableRow key={member.id}>
-                      <TableCell className="font-medium">
+                    <TableRow key={member.id} className="border-white/5 hover:bg-white/5">
+                      <TableCell className="font-medium text-white">
                         {member.firstName} {member.lastName}
                       </TableCell>
-                      <TableCell>{member.email}</TableCell>
+                      <TableCell className="text-muted-foreground">{member.email}</TableCell>
                       <TableCell>
-                        <Badge variant={member.role === 'Admin' ? 'default' : 'secondary'} className="rounded-md">
+                        <Badge variant={member.role === 'Admin' ? 'default' : 'secondary'} className="rounded-md font-bold">
                           {member.role}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <div className={cn("size-2 rounded-full", member.status === 'Active' ? 'bg-emerald-500' : 'bg-destructive')} />
-                          <span className="text-xs font-bold">{member.status}</span>
+                          <div className={cn("size-2 rounded-full", member.status === 'Active' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-destructive')} />
+                          <span className="text-xs font-bold text-white">{member.status}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="hover:text-primary">Manage</Button>
+                        <Button variant="ghost" size="sm" className="text-primary hover:bg-primary/10">Manage</Button>
                       </TableCell>
                     </TableRow>
                   ))}

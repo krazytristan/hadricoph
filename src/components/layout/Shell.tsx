@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -63,11 +62,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return items;
   }, [isAdmin]);
 
-  // Real-time Data for Sidebar Badges (Admin only usually)
+  // Real-time Data for Sidebar Badges (Admin only)
   const productsQuery = useMemoFirebase(() => isAdmin ? collection(db, 'products') : null, [db, isAdmin]);
   const { data: products } = useCollection(productsQuery);
   
   const todayStart = useMemo(() => {
+    if (typeof window === 'undefined') return new Date().toISOString();
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d.toISOString();

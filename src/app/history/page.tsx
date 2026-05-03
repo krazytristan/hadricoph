@@ -32,7 +32,6 @@ export default function HistoryPage() {
     setMounted(true);
   }, []);
 
-  // Auth & Profile Check for Admin permissions
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
@@ -43,7 +42,6 @@ export default function HistoryPage() {
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
-  // Real-time query for sales transactions, ordered by most recent
   const salesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -63,7 +61,7 @@ export default function HistoryPage() {
     
     const txRef = doc(db, 'salesTransactions', id);
     deleteDocumentNonBlocking(txRef);
-    toast({ title: "Transaction Deleted", description: `Record ${id} has been removed from the database.` });
+    toast({ title: "Transaction Deleted", description: `Record ${id} removed.` });
   };
 
   return (
@@ -77,11 +75,11 @@ export default function HistoryPage() {
           <div className="flex gap-2">
             <Button variant="outline" className="gap-2 border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-widest">
               <Calendar className="size-4 text-primary" />
-              Filter Ledger
+              Filter
             </Button>
             <Button className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.2)] text-xs uppercase tracking-widest">
               <Download className="size-4" />
-              Export CSV
+              Export
             </Button>
           </div>
         </div>
@@ -91,27 +89,24 @@ export default function HistoryPage() {
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-32 gap-4">
                 <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="text-muted-foreground font-medium animate-pulse uppercase tracking-widest text-[10px]">Syncing live ledger records...</p>
+                <p className="text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Syncing live ledger...</p>
               </div>
             ) : !sales || sales.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-32 gap-6 text-muted-foreground">
                 <div className="size-20 rounded-full bg-secondary/30 flex items-center justify-center">
                   <ShoppingBag className="size-10 opacity-10" />
                 </div>
-                <div className="text-center space-y-1">
-                   <p className="font-bold text-white">No Sales Records Found</p>
-                   <p className="text-xs">Complete a checkout in the POS to generate a transaction log.</p>
-                </div>
+                <p className="font-bold text-white">No Sales Records Found</p>
               </div>
             ) : (
               <Table>
                 <TableHeader className="bg-white/[0.03]">
                   <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground py-5 px-6">Ref. ID</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground py-5 px-6">ID</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Date / Time</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Associate</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Payment Type</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total Revenue</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Type</TableHead>
+                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Amount</TableHead>
                     <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -125,18 +120,15 @@ export default function HistoryPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-[11px] text-muted-foreground font-medium">
-                        {mounted ? format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • hh:mm a') : 'Loading...'}
+                        {mounted ? format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • hh:mm a') : '...'}
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col">
-                           <span className="text-xs font-bold text-white uppercase tracking-tighter">
-                             {sale.staffMemberId?.includes('@') ? sale.staffMemberId.split('@')[0] : 'System'}
-                           </span>
-                           <span className="text-[9px] text-muted-foreground opacity-50 truncate max-w-[150px]">{sale.staffMemberId}</span>
-                        </div>
+                        <span className="text-xs font-bold text-white uppercase tracking-tighter">
+                          {sale.staffMemberId?.split('@')[0]}
+                        </span>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="bg-white/5 text-white border-none font-bold text-[10px] uppercase tracking-tighter px-2.5">
+                        <Badge variant="secondary" className="bg-white/5 text-white border-none font-bold text-[10px] uppercase px-2.5">
                           {sale.paymentType}
                         </Badge>
                       </TableCell>
@@ -145,11 +137,8 @@ export default function HistoryPage() {
                       </TableCell>
                       <TableCell className="text-right px-6">
                         <div className="flex justify-end gap-1 opacity-50 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" className="size-8 text-white hover:bg-primary/20 hover:text-primary transition-all">
+                          <Button variant="ghost" size="icon" className="size-8 text-white hover:text-primary transition-all">
                             <Eye className="size-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="size-8 text-white hover:bg-primary/20 hover:text-primary transition-all">
-                            <Printer className="size-4" />
                           </Button>
                           {isAdmin && (
                             <Button 

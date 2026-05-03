@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import { TrendingUp, Users, ShoppingCart, DollarSign, Loader2, Trash2, ReceiptText, ArrowRight } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc, getDocs } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SalesTransaction, Product, StaffMember } from '../types';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
@@ -37,7 +37,6 @@ export default function ReportsPage() {
     setMounted(true);
   }, []);
   
-  // Auth & Profile Check for Admin permissions
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
@@ -48,7 +47,6 @@ export default function ReportsPage() {
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
-  // Real-time query for recent sales transactions
   const salesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -60,7 +58,6 @@ export default function ReportsPage() {
   
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
-  // Real-time query for products to analyze inventory
   const productsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'products');
@@ -68,7 +65,6 @@ export default function ReportsPage() {
   
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
-  // Aggregated Key Performance Indicators (KPIs)
   const stats = useMemo(() => {
     if (!sales) return { totalRevenue: 0, totalSales: 0, avgOrderValue: 0 };
     const totalRevenue = sales.reduce((acc, s) => acc + s.totalAmount, 0);
@@ -77,7 +73,6 @@ export default function ReportsPage() {
     return { totalRevenue, totalSales, avgOrderValue };
   }, [sales]);
 
-  // Daily Revenue Distribution for the current week
   const chartData = useMemo(() => {
     if (!sales || !mounted) return [];
     
@@ -102,7 +97,6 @@ export default function ReportsPage() {
     });
   }, [sales, mounted]);
 
-  // Inventory breakdown by Product Category
   const categoryStats = useMemo(() => {
     if (!products) return [];
     const counts: Record<string, number> = {};
@@ -114,17 +108,15 @@ export default function ReportsPage() {
 
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {
-      toast({ variant: "destructive", title: "Access Denied", description: "Only administrators can delete records." });
+      toast({ variant: "destructive", title: "Access Denied", description: "Insufficient permissions." });
       return;
     }
-    if (!confirm(`Are you sure you want to delete transaction record ${id}?`)) return;
-    
     const txRef = doc(db, 'salesTransactions', id);
     deleteDocumentNonBlocking(txRef);
-    toast({ title: "Record Deleted", description: "Transaction removed from database." });
+    toast({ title: "Record Deleted", description: "Transaction removed." });
   };
 
-  const handleClearLedger = () => {
+  const handleClearLedger = async () => {
     if (!isAdmin) {
       toast({ variant: "destructive", title: "Action Denied", description: "Only administrators can reset the ledger." });
       return;
@@ -135,9 +127,8 @@ export default function ReportsPage() {
       return;
     }
 
-    if (!confirm("Are you sure you want to PERMANENTLY delete all sales records? This action cannot be undone.")) return;
+    if (!confirm(`Are you sure you want to PERMANENTLY delete all ${sales.length} transactions? This cannot be undone.`)) return;
 
-    // Delete all sales transactions (UI will update automatically via useCollection)
     sales.forEach(sale => {
       const txRef = doc(db, 'salesTransactions', sale.id);
       deleteDocumentNonBlocking(txRef);
@@ -145,7 +136,7 @@ export default function ReportsPage() {
 
     toast({
       title: "Ledger Reset Initiated",
-      description: "All transaction data is being removed from the system.",
+      description: "Clearing all transaction data...",
     });
   };
 
@@ -156,7 +147,7 @@ export default function ReportsPage() {
       <Shell>
         <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
           <Loader2 className="size-10 animate-spin text-primary" />
-          <p className="text-muted-foreground font-medium uppercase tracking-widest text-xs">Analyzing live business intelligence...</p>
+          <p className="text-muted-foreground font-medium uppercase tracking-widest text-xs">Analyzing live intelligence...</p>
         </div>
       </Shell>
     );
@@ -219,7 +210,7 @@ export default function ReportsPage() {
           <Card className="lg:col-span-2 border-white/5 shadow-2xl bg-card overflow-hidden">
             <CardHeader className="bg-white/[0.02] border-b border-white/5">
               <CardTitle className="text-lg text-white font-headline">Weekly Revenue Flow</CardTitle>
-              <CardDescription className="text-muted-foreground font-medium">Distribution of sales across the current week</CardDescription>
+              <CardDescription className="text-muted-foreground font-medium">Daily performance analysis</CardDescription>
             </CardHeader>
             <CardContent className="h-[350px] p-6">
               <ResponsiveContainer width="100%" height="100%">
@@ -299,16 +290,15 @@ export default function ReportsPage() {
           </Card>
         </div>
 
-        {/* Recent Records Management Section */}
         <Card className="border-white/5 shadow-2xl bg-card overflow-hidden mt-6">
           <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg text-white font-headline">Recent Records</CardTitle>
-              <CardDescription className="text-muted-foreground font-medium">Last 5 transactions processed</CardDescription>
+              <CardDescription className="text-muted-foreground font-medium">Quick ledger management</CardDescription>
             </div>
             <Button variant="link" asChild className="text-primary font-bold text-xs uppercase tracking-widest gap-2">
               <Link href="/history">
-                View Full Ledger <ArrowRight className="size-3" />
+                View Full History <ArrowRight className="size-3" />
               </Link>
             </Button>
           </CardHeader>
@@ -319,7 +309,7 @@ export default function ReportsPage() {
                   <TableRow className="border-white/5 hover:bg-transparent">
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">ID</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Date</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Associate</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Revenue</TableHead>
                     <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">Action</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -336,7 +326,7 @@ export default function ReportsPage() {
                         {format(new Date(sale.transactionDateTime), 'MMM dd, HH:mm')}
                       </TableCell>
                       <TableCell className="text-[10px] font-bold text-white uppercase tracking-tighter">
-                        {sale.staffMemberId?.split('@')[0]}
+                        ₱{sale.totalAmount.toLocaleString()}
                       </TableCell>
                       <TableCell className="text-right px-6">
                         {isAdmin && (

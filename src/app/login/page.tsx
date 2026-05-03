@@ -52,7 +52,7 @@ export default function LoginPage() {
           userCredential = await initiateEmailSignIn(auth, targetEmail, password);
         } catch (error: any) {
           // If user doesn't exist, automatically register them (bootstrap)
-          if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
+          if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
             try {
               userCredential = await initiateEmailSignUp(auth, targetEmail, password);
             } catch (signUpError: any) {
@@ -72,15 +72,16 @@ export default function LoginPage() {
       }
 
       const user = userCredential.user;
+      const userEmail = user.email?.toLowerCase() || targetEmail;
 
-      // Ensure Firestore profile exists/is correct
-      if (user.email === 'admin@hadrico.ph') {
-        const staffRef = doc(db, 'staffMembers', user.email);
+      // Ensure Firestore profile exists/is correct for Master Admin
+      if (userEmail === 'admin@hadrico.ph') {
+        const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
-          id: user.email,
+          id: userEmail,
           firstName: 'System',
           lastName: 'Administrator',
-          email: user.email,
+          email: userEmail,
           role: 'Admin',
           status: 'Active',
           updatedAt: new Date().toISOString(),
@@ -248,7 +249,7 @@ export default function LoginPage() {
             <Info className="size-4 text-primary" />
             <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">Master Admin</AlertTitle>
             <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
-              If this is your first time, logging in as <b>admin@hadrico.ph</b> will automatically set up your management profile.
+              Logging in as <b>admin@hadrico.ph</b> for the first time will automatically set up your management profile.
             </AlertDescription>
           </Alert>
         </div>

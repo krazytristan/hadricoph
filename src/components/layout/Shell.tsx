@@ -41,16 +41,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  const staffDocRef = useMemoFirebase(() => 
-    user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null,
-    [db, user?.email]
-  );
+  const staffDocRef = useMemoFirebase(() => {
+    const email = user?.email?.toLowerCase();
+    return email ? doc(db, 'staffMembers', email) : null;
+  }, [db, user?.email]);
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
   useEffect(() => {
     if (mounted && !isUserLoading && !isProfileLoading && user) {
-      if (!staffProfile && user.email !== 'admin@hadrico.ph') {
+      const userEmail = user.email?.toLowerCase();
+      // Master Admin (admin@hadrico.ph) is always authorized even if profile is still syncing
+      if (!staffProfile && userEmail !== 'admin@hadrico.ph') {
         toast({
           variant: "destructive",
           title: "Access Denied",
@@ -63,7 +65,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [mounted, isUserLoading, isProfileLoading, user, staffProfile, auth, router, toast]);
 
   const isAdmin = useMemo(() => {
-    if (user?.email === 'admin@hadrico.ph') return true;
+    const userEmail = user?.email?.toLowerCase();
+    if (userEmail === 'admin@hadrico.ph') return true;
     return staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
@@ -155,10 +158,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Avatar>
             <div className="overflow-hidden">
               <p className="text-xs font-bold text-white truncate leading-none mb-1">
-                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email === 'admin@hadrico.ph' ? 'Master Admin' : 'System User')}
+                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email?.toLowerCase() === 'admin@hadrico.ph' ? 'Master Admin' : 'System User')}
               </p>
               <p className="text-[10px] text-primary font-bold uppercase tracking-tighter truncate opacity-80">
-                {staffProfile?.role || (user?.email === 'admin@hadrico.ph' ? 'Admin' : 'Guest')}
+                {staffProfile?.role || (user?.email?.toLowerCase() === 'admin@hadrico.ph' ? 'Admin' : 'Guest')}
               </p>
             </div>
           </div>

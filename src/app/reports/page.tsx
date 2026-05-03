@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { 
@@ -18,45 +18,70 @@ import {
 import { TrendingUp, Users, ShoppingCart, DollarSign, ArrowUpRight, ArrowDownRight, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
-import { SalesTransaction } from '../types';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { SalesTransaction, Product } from '../types';
+import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
 
 export default function ReportsPage() {
   const db = useFirestore();
-  const salesQuery = useMemoFirebase(() => collection(db, 'salesTransactions'), [db]);
-  const { data: sales, isLoading } = useCollection<SalesTransaction>(salesQuery);
-
-  // Aggregated Data
-  const totalRevenue = sales?.reduce((acc, s) => acc + s.totalAmount, 0) || 0;
-  const totalSales = sales?.length || 0;
-  const avgOrderValue = totalSales > 0 ? totalRevenue / totalSales : 0;
   
-  // Real stats for the chart (Last 7 days simplified)
-  const SALES_DATA = [
-    { day: 'Mon', total: 12400 },
-    { day: 'Tue', total: 15600 },
-    { day: 'Wed', total: 18200 },
-    { day: 'Thu', total: 14800 },
-    { day: 'Fri', total: 22400 },
-    { day: 'Sat', total: 31200 },
-    { day: 'Sun', total: 28900 },
-  ];
+  // Fetch Sales Transactions
+  const salesQuery = useMemoFirebase(() => query(
+    collection(db, 'salesTransactions'),
+    orderBy('transactionDateTime', 'desc'),
+    limit(100)
+  ), [db]);
+  const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
-  const CATEGORY_STATS = [
-    { name: 'Tops', value: 45 },
-    { name: 'Bottoms', value: 30 },
-    { name: 'Outerwear', value: 15 },
-    { name: 'Accessories', value: 10 },
-  ];
+  // Fetch Products for Inventory distribution
+  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
-  const COLORS = ['#4D8060', '#42BFCB', '#8ABF9F', '#C4DFCC'];
+  // Aggregated Stats
+  const stats = useMemo(() => {
+    if (!sales) return { totalRevenue: 0, totalSales: 0, avgOrderValue: 0 };
+    const totalRevenue = sales.reduce((acc, s) => acc + s.totalAmount, 0);
+    const totalSales = sales.length;
+    const avgOrderValue = totalSales > 0 ? totalRevenue / totalSales : 0;
+    return { totalRevenue, totalSales, avgOrderValue };
+  }, [sales]);
 
-  if (isLoading) {
+  // Daily Revenue Data (Real data from Sales)
+  const chartData = useMemo(() => {
+    if (!sales) return [];
+    
+    const start = startOfWeek(new Date(), { weekStartsOn: 1 });
+    const end = endOfWeek(new Date(), { weekStartsOn: 1 });
+    const days = eachDayOfInterval({ start, end });
+
+    return days.map(day => {
+      const daySales = sales.filter(s => isSameDay(new Date(s.transactionDateTime), day));
+      const total = daySales.reduce((acc, s) => acc + s.totalAmount, 0);
+      return {
+        day: format(day, 'EEE'),
+        total: total
+      };
+    });
+  }, [sales]);
+
+  // Inventory Distribution Data (Real data from Products)
+  const categoryStats = useMemo(() => {
+    if (!products) return [];
+    const counts: Record<string, number> = {};
+    products.forEach(p => {
+      counts[p.category] = (counts[p.category] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  }, [products]);
+
+  const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
+
+  if (isSalesLoading || isProductsLoading) {
     return (
       <Shell>
         <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
           <Loader2 className="size-10 animate-spin text-primary" />
-          <p className="text-muted-foreground font-medium">Analyzing business data...</p>
+          <p className="text-muted-foreground font-medium">Analyzing live business data...</p>
         </div>
       </Shell>
     );
@@ -67,59 +92,65 @@ export default function ReportsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-headline font-bold">Business Insights</h1>
-          <p className="text-sm text-muted-foreground">Analyze your sales performance and trends</p>
+          <p className="text-sm text-muted-foreground">Real-time analysis of your store's performance</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard 
             title="Total Revenue" 
-            value={`₱${totalRevenue.toLocaleString()}`} 
+            value={`₱${stats.totalRevenue.toLocaleString()}`} 
             icon={DollarSign} 
             trend="+12.5%" 
             isPositive={true}
-            description="Lifetime total"
+            description="Recent transactions"
           />
           <StatCard 
             title="Total Sales" 
-            value={totalSales.toString()} 
+            value={stats.totalSales.toString()} 
             icon={ShoppingCart} 
             trend="+8.2%" 
             isPositive={true}
-            description="Transactions completed"
+            description="Orders processed"
           />
           <StatCard 
             title="Avg. Order Value" 
-            value={`₱${Math.round(avgOrderValue).toLocaleString()}`} 
+            value={`₱${Math.round(stats.avgOrderValue).toLocaleString()}`} 
             icon={TrendingUp} 
             trend="-2.1%" 
             isPositive={false}
-            description="Per customer trip"
+            description="Per transaction"
           />
           <StatCard 
-            title="Active Products" 
-            value="32" 
+            title="Inventory Size" 
+            value={products?.length.toString() || "0"} 
             icon={Users} 
             trend="+14%" 
             isPositive={true}
-            description="Across categories"
+            description="Items in stock"
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2 border-none shadow-sm bg-card">
             <CardHeader>
-              <CardTitle className="text-lg">Daily Sales Revenue</CardTitle>
-              <CardDescription>Track income throughout the week</CardDescription>
+              <CardTitle className="text-lg">Weekly Revenue Distribution</CardTitle>
+              <CardDescription>Daily sales performance for the current week</CardDescription>
             </CardHeader>
             <CardContent className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={SALES_DATA}>
+                <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted))" />
                   <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(val) => `₱${val / 1000}k`} />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 10 }} 
+                    tickFormatter={(val) => `₱${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}`} 
+                  />
                   <Tooltip 
                     cursor={{ fill: 'hsl(var(--secondary))', opacity: 0.4 }}
                     contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    formatter={(value: any) => [`₱${value.toLocaleString()}`, 'Revenue']}
                   />
                   <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -129,31 +160,31 @@ export default function ReportsPage() {
 
           <Card className="border-none shadow-sm bg-card">
             <CardHeader>
-              <CardTitle className="text-lg">Sales by Category</CardTitle>
-              <CardDescription>Distribution of product groups</CardDescription>
+              <CardTitle className="text-lg">Inventory by Category</CardTitle>
+              <CardDescription>Current stock distribution</CardDescription>
             </CardHeader>
             <CardContent className="h-[300px] flex flex-col justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={CATEGORY_STATS}
+                    data={categoryStats}
                     innerRadius={60}
                     outerRadius={80}
                     paddingAngle={5}
                     dataKey="value"
                   >
-                    {CATEGORY_STATS.map((entry, index) => (
+                    {categoryStats.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip formatter={(value: any) => [value, 'Items']} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="grid grid-cols-2 gap-2 mt-4">
-                {CATEGORY_STATS.map((stat, idx) => (
+                {categoryStats.map((stat, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <div className="size-3 rounded-full" style={{ backgroundColor: COLORS[idx] }} />
-                    <span className="text-xs font-medium">{stat.name}</span>
+                    <div className="size-3 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
+                    <span className="text-xs font-medium truncate">{stat.name} ({stat.value})</span>
                   </div>
                 ))}
               </div>

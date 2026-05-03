@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info } from 'lucide-react';
+import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -40,6 +40,7 @@ export default function StaffManagementPage() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
 
   // Form State for creating a profile
   const [newStaff, setNewStaff] = useState({
@@ -87,6 +88,23 @@ export default function StaffManagementPage() {
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate', uid: '' });
     setIsAdding(false);
+  };
+
+  const handleUpdateStaff = () => {
+    if (!editingStaff) return;
+
+    const staffRef = doc(db, 'staffMembers', editingStaff.id);
+    setDocumentNonBlocking(staffRef, {
+      ...editingStaff,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+
+    toast({
+      title: "Profile Updated",
+      description: `Changes for ${editingStaff.firstName} have been saved.`,
+    });
+    
+    setEditingStaff(null);
   };
 
   return (
@@ -178,6 +196,75 @@ export default function StaffManagementPage() {
             </DialogContent>
           </Dialog>
         </div>
+
+        {/* Edit Staff Dialog */}
+        <Dialog open={!!editingStaff} onOpenChange={(open) => !open && setEditingStaff(null)}>
+          <DialogContent className="sm:max-w-[425px] bg-card border-white/10">
+            <DialogHeader>
+              <DialogTitle className="text-white">Edit Staff Profile</DialogTitle>
+              <DialogDescription>Update the role or details for this staff member.</DialogDescription>
+            </DialogHeader>
+            {editingStaff && (
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-firstName" className="text-white">First Name</Label>
+                    <Input 
+                      id="edit-firstName" 
+                      className="bg-background border-white/10 text-white"
+                      value={editingStaff.firstName}
+                      onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-lastName" className="text-white">Last Name</Label>
+                    <Input 
+                      id="edit-lastName" 
+                      className="bg-background border-white/10 text-white"
+                      value={editingStaff.lastName}
+                      onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-role" className="text-white">System Role</Label>
+                  <Select 
+                    value={editingStaff.role} 
+                    onValueChange={(val: UserRole) => setEditingStaff({...editingStaff, role: val})}
+                  >
+                    <SelectTrigger className="bg-background border-white/10 text-white">
+                      <SelectValue placeholder="Select a role" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card border-white/10">
+                      <SelectItem value="Admin">Admin</SelectItem>
+                      <SelectItem value="Manager">Manager</SelectItem>
+                      <SelectItem value="Sales Associate">Sales Associate</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-status" className="text-white">Status</Label>
+                  <Select 
+                    value={editingStaff.status} 
+                    onValueChange={(val: 'Active' | 'Inactive') => setEditingStaff({...editingStaff, status: val})}
+                  >
+                    <SelectTrigger className="bg-background border-white/10 text-white">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card border-white/10">
+                      <SelectItem value="Active">Active</SelectItem>
+                      <SelectItem value="Inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="ghost" className="text-white hover:bg-white/5" onClick={() => setEditingStaff(null)}>Cancel</Button>
+              <Button onClick={handleUpdateStaff} className="bg-primary text-black">Save Changes</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Alert className="bg-primary/5 border-primary/20">
           <Info className="size-4 text-primary" />
@@ -289,7 +376,13 @@ export default function StaffManagementPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="text-primary hover:bg-primary/10 font-bold text-xs uppercase tracking-widest">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-primary hover:bg-primary/10 font-bold text-xs uppercase tracking-widest gap-2"
+                          onClick={() => setEditingStaff(member)}
+                        >
+                          <Edit2 className="size-3" />
                           Edit
                         </Button>
                       </TableCell>

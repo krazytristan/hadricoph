@@ -73,13 +73,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const NAV_ITEMS = useMemo(() => {
     const items = [
       { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
-      { name: 'Staff Management', href: '/staff', icon: Users }
+      { name: 'Inventory', href: '/inventory', icon: Package },
+      { name: 'Sales History', href: '/history', icon: History },
     ];
 
     if (isAdmin) {
       items.push(
-        { name: 'Inventory', href: '/inventory', icon: Package },
-        { name: 'Sales History', href: '/history', icon: History },
+        { name: 'Staff Management', href: '/staff', icon: Users },
         { name: 'Reports', href: '/reports', icon: BarChart3 }
       );
     }

@@ -7,13 +7,22 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
-import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
+import { initiateEmailSignIn, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus, Info } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus, Info, KeyRound } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -21,8 +30,10 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isResetLoading, setIsResetLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,9 +68,8 @@ export default function LoginPage() {
       console.error('Login Error:', error);
       let message = "Invalid email or password. Please try again.";
       
-      // auth/invalid-credential is the common error for both user not found and wrong password in Firebase v11
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        message = "Login failed. If this is your first time, please use the Registration link below to set up your account.";
+        message = "Login failed. If you forgot your password, use the 'Forgot Password' link.";
       }
       
       toast({
@@ -69,6 +79,22 @@ export default function LoginPage() {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!resetEmail) {
+      toast({ variant: "destructive", title: "Email required", description: "Please enter your email address." });
+      return;
+    }
+    setIsResetLoading(true);
+    try {
+      await initiatePasswordReset(auth, resetEmail.toLowerCase().trim());
+      toast({ title: "Reset link sent", description: "Check your email for instructions to reset your password." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Error", description: error.message || "Could not send reset link." });
+    } finally {
+      setIsResetLoading(false);
     }
   };
 
@@ -131,7 +157,36 @@ export default function LoginPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password" title="password123" className="text-white">Password</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password" title="password123" className="text-white">Password</Label>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <button type="button" className="text-[10px] font-bold text-primary hover:underline uppercase tracking-widest">
+                        Forgot Password?
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                      <DialogHeader>
+                        <DialogTitle>Reset Password</DialogTitle>
+                        <DialogDescription>
+                          Enter your email address and we'll send you a link to reset your password.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="py-4">
+                        <Input 
+                          placeholder="name@hadrico.ph" 
+                          value={resetEmail} 
+                          onChange={(e) => setResetEmail(e.target.value)}
+                        />
+                      </div>
+                      <DialogFooter>
+                        <Button onClick={handleForgotPassword} disabled={isResetLoading}>
+                          {isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Send Reset Link"}
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
@@ -163,9 +218,9 @@ export default function LoginPage() {
 
           <Alert className="bg-primary/5 border-primary/20 border-dashed">
             <Info className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">First Time Admin?</AlertTitle>
+            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">Login issues?</AlertTitle>
             <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
-              If you haven't set up your <b>admin@hadrico.ph</b> account yet, please use the <b>Registration</b> link below first to bootstrap the portal.
+              If registration says your email is already registered but your password doesn't work, use the <b>Forgot Password</b> link above.
             </AlertDescription>
           </Alert>
 

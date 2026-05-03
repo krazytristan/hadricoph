@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +32,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
-import { Plus, Edit, Trash2, Search, Filter, Download, Loader2, Database, ShoppingBag, Hash, Palette, ImageIcon } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Filter, Download, Loader2, Database, ShoppingBag, Hash, Palette, ImageIcon, Upload } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -51,6 +51,8 @@ export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -62,7 +64,7 @@ export default function InventoryPage() {
     description: '',
     price: '',
     stock: '',
-    imageUrl: 'https://picsum.photos/seed/hadr-new/600/600'
+    imageUrl: ''
   });
 
   // Guard the query with authentication state
@@ -78,6 +80,31 @@ export default function InventoryPage() {
     p.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.sku?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, isEdit = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 1024 * 1024) { // 1MB limit for Base64 in Firestore documents
+      toast({
+        variant: "destructive",
+        title: "File too large",
+        description: "Please select an image smaller than 1MB for optimal performance.",
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64String = reader.result as string;
+      if (isEdit && editingProduct) {
+        setEditingProduct({ ...editingProduct, imageUrl: base64String });
+      } else {
+        setFormData({ ...formData, imageUrl: base64String });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleAddProduct = (productData?: any) => {
     const data = productData || {
@@ -107,7 +134,7 @@ export default function InventoryPage() {
         description: '',
         price: '', 
         stock: '', 
-        imageUrl: `https://picsum.photos/seed/${Math.random()}/600/600` 
+        imageUrl: '' 
       });
     }
   };
@@ -266,17 +293,23 @@ export default function InventoryPage() {
 
                   <div className="space-y-4">
                     <div className="grid gap-2">
-                      <Label htmlFor="imageUrl" className="text-white">Product Image URL</Label>
-                      <div className="relative">
-                        <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                        <Input 
-                          id="imageUrl" 
-                          placeholder="Paste image link here..." 
-                          value={formData.imageUrl}
-                          onChange={(e) => setFormData({...formData, imageUrl: e.target.value})}
-                          className="bg-background border-white/10 pl-9"
-                        />
-                      </div>
+                      <Label className="text-white">Product Image</Label>
+                      <Input 
+                        type="file" 
+                        accept="image/*"
+                        className="hidden"
+                        ref={fileInputRef}
+                        onChange={(e) => handleFileChange(e)}
+                      />
+                      <Button 
+                        variant="outline" 
+                        type="button"
+                        className="w-full border-white/10 bg-background hover:bg-white/5 gap-2"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Upload className="size-4" />
+                        {formData.imageUrl ? 'Change Photo' : 'Select from Device'}
+                      </Button>
                     </div>
 
                     <div className="aspect-square w-full rounded-lg border-2 border-dashed border-white/10 bg-secondary/20 flex flex-col items-center justify-center overflow-hidden relative group">
@@ -285,19 +318,16 @@ export default function InventoryPage() {
                           src={formData.imageUrl} 
                           alt="Preview" 
                           className="object-cover w-full h-full transition-transform group-hover:scale-105"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://placehold.co/600x600?text=Invalid+Image+URL';
-                          }}
                         />
                       ) : (
                         <div className="flex flex-col items-center gap-2 text-muted-foreground p-4 text-center">
                           <ImageIcon className="size-8 opacity-20" />
-                          <p className="text-xs">No image provided. Enter a URL above to see a preview.</p>
+                          <p className="text-xs">No image selected</p>
                         </div>
                       )}
                       {formData.imageUrl && (
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span className="text-white text-[10px] font-bold uppercase tracking-widest bg-black/60 px-2 py-1 rounded">Preview Mode</span>
+                          <span className="text-white text-[10px] font-bold uppercase tracking-widest bg-black/60 px-2 py-1 rounded">Preview</span>
                         </div>
                       )}
                     </div>
@@ -513,15 +543,25 @@ export default function InventoryPage() {
               </div>
               <div className="space-y-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="edit-imageUrl" className="text-white">Product Image URL</Label>
+                  <Label className="text-white">Product Image</Label>
                   <Input 
-                    id="edit-imageUrl" 
-                    value={editingProduct.imageUrl}
-                    onChange={(e) => setEditingProduct({...editingProduct, imageUrl: e.target.value})}
-                    className="bg-background border-white/10"
+                    type="file" 
+                    accept="image/*"
+                    className="hidden"
+                    ref={editFileInputRef}
+                    onChange={(e) => handleFileChange(e, true)}
                   />
+                  <Button 
+                    variant="outline" 
+                    type="button"
+                    className="w-full border-white/10 bg-background hover:bg-white/5 gap-2"
+                    onClick={() => editFileInputRef.current?.click()}
+                  >
+                    <Upload className="size-4" />
+                    Change Photo
+                  </Button>
                 </div>
-                <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/10">
+                <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/10 bg-secondary/20">
                   <img src={editingProduct.imageUrl} alt="Preview" className="object-cover w-full h-full" />
                 </div>
                 <div className="grid gap-2">

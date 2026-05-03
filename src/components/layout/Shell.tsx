@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -62,7 +61,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const staffProfile = staffDocs?.[0] || null;
 
   // Security Check: If user is logged in but has NO profile in staffMembers, log them out.
-  // Exception for the master admin email which is defined in rules but might not have a doc yet.
   useEffect(() => {
     if (mounted && !isUserLoading && !isProfileLoading && user) {
       if (!staffProfile && user.email !== 'admin@hadrico.ph') {
@@ -91,8 +89,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
     if (isAdmin) {
       items.push(
-        { name: 'Inventory', href: '/inventory', icon: Package, badgeKey: 'lowStock' },
-        { name: 'Sales History', href: '/history', icon: History, badgeKey: 'todaySales' },
+        { name: 'Inventory', href: '/inventory', icon: Package },
+        { name: 'Sales History', href: '/history', icon: History },
         { name: 'Reports', href: '/reports', icon: BarChart3 },
         { name: 'Staff Management', href: '/staff', icon: Users }
       );
@@ -151,7 +149,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return null; 
   }
 
-  // Force Password Reset Modal (for existing accounts flagged by admin)
+  // Force Password Reset Modal
   if (user && staffProfile?.requiresPasswordReset) {
     return (
       <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex items-center justify-center p-6">

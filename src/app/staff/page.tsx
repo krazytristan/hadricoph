@@ -1,11 +1,10 @@
-
 "use client";
 
 import React, { useState } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { setDocumentNonBlocking, deleteDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   Table, 
   TableBody, 
@@ -78,16 +77,20 @@ export default function StaffManagementPage() {
       return;
     }
 
-    const colRef = collection(db, 'staffMembers');
-    addDocumentNonBlocking(colRef, {
+    const emailKey = newStaff.email.toLowerCase().trim();
+    const staffRef = doc(db, 'staffMembers', emailKey);
+    
+    setDocumentNonBlocking(staffRef, {
+      id: emailKey,
       firstName: newStaff.firstName,
       lastName: newStaff.lastName,
-      email: newStaff.email.toLowerCase(),
+      email: emailKey,
       role: newStaff.role,
       status: 'Active',
+      requiresPasswordReset: true,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    });
+    }, { merge: true });
 
     toast({
       title: "Staff Profile Created",
@@ -149,7 +152,7 @@ export default function StaffManagementPage() {
               <DialogHeader>
                 <DialogTitle className="text-white">Create Staff Profile</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-xs">
-                  After adding them here, they must go to the login page and click "Register" using their professional email.
+                  The email will serve as the staff member's unique ID. They must register using this exact email.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -227,7 +230,7 @@ export default function StaffManagementPage() {
             <Shield className="size-4 text-accent-foreground" />
             <AlertTitle className="text-accent-foreground font-bold">Secure Access</AlertTitle>
             <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              Access is automatically tied to their professional email. If an email isn't in this list, they cannot log in.
+              Access is indexed by their email. If an email isn't in this list, they cannot log in.
             </AlertDescription>
           </Alert>
         </div>

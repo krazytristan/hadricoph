@@ -8,29 +8,21 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Safely get user role by querying the staffMembers collection for the user's email
-    function getRole() {
-      // Since we can't do a query inside rules easily without knowing the doc ID,
-      // we'll assume the staff member document ID is irrelevant if we check the data email.
-      // However, for rules, it's safer to have the Admin lookup.
-      // We'll allow admins to read everything, and users to read their own by email.
-      return get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role;
-    }
-
-    // Check if the current user is an admin in the database
-    // We try to fetch the document where ID is the UID first for performance
+    // Check if the current user is an admin or manager based on their email-indexed profile
     function isAdmin() {
+      let email = request.auth.token.email;
       return isSignedIn() && (
-        get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role == 'Admin' ||
-        request.auth.token.email == 'admin@hadrico.ph'
+        email == 'admin@hadrico.ph' ||
+        get(/databases/$(database)/documents/staffMembers/$(email)).data.role == 'Admin'
       );
     }
 
     function isManager() {
+      let email = request.auth.token.email;
       return isSignedIn() && (
-        get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role == 'Manager' ||
-        get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role == 'Admin' ||
-        request.auth.token.email == 'admin@hadrico.ph'
+        email == 'admin@hadrico.ph' ||
+        get(/databases/$(database)/documents/staffMembers/$(email)).data.role == 'Admin' ||
+        get(/databases/$(database)/documents/staffMembers/$(email)).data.role == 'Manager'
       );
     }
 
@@ -51,18 +43,24 @@ service cloud.firestore {
       }
     }
 
-    match /staffMembers/{staffMemberId} {
-      // Allow user to read their own profile document (matched by UID or email inside data)
+    match /staffMembers/{staffEmail} {
+      // Allow users to read their own profile (indexed by email)
       allow read: if isSignedIn() && (
-        request.auth.uid == staffMemberId || 
-        resource.data.email == request.auth.token.email ||
+        request.auth.token.email == staffEmail ||
         isAdmin()
       );
       
-      // Allow bootstrap admin
-      allow create, update: if isSignedIn() && (
-        (request.auth.uid == staffMemberId && request.auth.token.email == "admin@hadrico.ph") ||
+      // Allow user to update their own record (specifically for password reset flags)
+      // and allow admins to manage all records.
+      allow update: if isSignedIn() && (
+        request.auth.token.email == staffEmail ||
         isAdmin()
+      );
+
+      // Allow admins to create records or the master admin email to bootstrap
+      allow create: if isSignedIn() && (
+        isAdmin() || 
+        (request.auth.token.email == 'admin@hadrico.ph' && staffEmail == 'admin@hadrico.ph')
       );
 
       allow delete: if isAdmin();

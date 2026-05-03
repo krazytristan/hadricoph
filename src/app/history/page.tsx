@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
@@ -13,21 +13,35 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Eye, Calendar, Printer, Loader2, ShoppingBag, ReceiptText, Download } from 'lucide-react';
+import { Eye, Calendar, Printer, Loader2, ShoppingBag, ReceiptText, Download, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
-import { SalesTransaction } from '../types';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
+import { collection, query, orderBy, doc } from 'firebase/firestore';
+import { SalesTransaction, StaffMember } from '../types';
 import { format } from 'date-fns';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
 
 export default function HistoryPage() {
   const [mounted, setMounted] = useState(false);
   const db = useFirestore();
   const { user } = useUser();
+  const { toast } = useToast();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Auth & Profile Check for Admin permissions
+  const staffDocRef = useMemoFirebase(() => {
+    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+  }, [db, user?.email]);
+  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
+
+  const isAdmin = useMemo(() => {
+    const email = user?.email?.toLowerCase();
+    return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  }, [user?.email, staffProfile?.role]);
 
   // Real-time query for sales transactions, ordered by most recent
   const salesQuery = useMemoFirebase(() => {
@@ -39,6 +53,15 @@ export default function HistoryPage() {
   }, [db, user]);
 
   const { data: sales, isLoading } = useCollection<SalesTransaction>(salesQuery);
+
+  const handleDeleteTransaction = (id: string) => {
+    if (!isAdmin) return;
+    if (!confirm("Are you sure you want to delete this transaction record?")) return;
+    
+    const txRef = doc(db, 'salesTransactions', id);
+    deleteDocumentNonBlocking(txRef);
+    toast({ title: "Transaction Deleted", description: `Record ${id} has been removed from the ledger.` });
+  };
 
   return (
     <Shell>
@@ -125,6 +148,16 @@ export default function HistoryPage() {
                           <Button variant="ghost" size="icon" className="size-8 text-white hover:bg-primary/20 hover:text-primary transition-all">
                             <Printer className="size-4" />
                           </Button>
+                          {isAdmin && (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="size-8 text-destructive hover:bg-destructive/10 transition-all"
+                              onClick={() => handleDeleteTransaction(sale.id)}
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

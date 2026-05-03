@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Shell } from '@/components/layout/Shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { 
@@ -16,7 +17,7 @@ import {
   PieChart,
   Pie
 } from 'recharts';
-import { TrendingUp, Users, ShoppingCart, DollarSign, Loader2, Trash2 } from 'lucide-react';
+import { TrendingUp, Users, ShoppingCart, DollarSign, Loader2, Trash2, ReceiptText, ArrowRight } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -24,6 +25,7 @@ import { SalesTransaction, Product, StaffMember } from '../types';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export default function ReportsPage() {
   const db = useFirestore();
@@ -110,6 +112,15 @@ export default function ReportsPage() {
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [products]);
 
+  const handleDeleteTransaction = (id: string) => {
+    if (!isAdmin) return;
+    if (!confirm("Are you sure you want to delete this transaction record?")) return;
+    
+    const txRef = doc(db, 'salesTransactions', id);
+    deleteDocumentNonBlocking(txRef);
+    toast({ title: "Record Deleted", description: "Transaction removed from database." });
+  };
+
   const handleClearLedger = () => {
     if (!isAdmin || !sales || sales.length === 0) {
       toast({
@@ -122,15 +133,15 @@ export default function ReportsPage() {
 
     if (!confirm("Are you sure you want to PERMANENTLY delete all sales records? This will reset all reports to zero.")) return;
 
-    // Delete all sales items first then the transactions
+    // Delete all sales transactions (UI will update automatically via useCollection)
     sales.forEach(sale => {
       const txRef = doc(db, 'salesTransactions', sale.id);
       deleteDocumentNonBlocking(txRef);
     });
 
     toast({
-      title: "Ledger Reset",
-      description: "All transaction data is being removed from the database.",
+      title: "Ledger Reset Initiated",
+      description: "All transaction data is being removed from the system.",
     });
   };
 
@@ -283,6 +294,69 @@ export default function ReportsPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Recent Records Management Section */}
+        <Card className="border-white/5 shadow-2xl bg-card overflow-hidden mt-6">
+          <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-lg text-white font-headline">Recent Records</CardTitle>
+              <CardDescription className="text-muted-foreground font-medium">Last 5 transactions processed</CardDescription>
+            </div>
+            <Button variant="link" asChild className="text-primary font-bold text-xs uppercase tracking-widest gap-2">
+              <Link href="/history">
+                View Full Ledger <ArrowRight className="size-3" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            {sales && sales.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-white/5 hover:bg-transparent">
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">ID</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Date</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Associate</TableHead>
+                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sales.slice(0, 5).map((sale) => (
+                    <TableRow key={sale.id} className="border-white/5 hover:bg-white/[0.01]">
+                      <TableCell className="font-mono font-bold text-[10px] text-white px-6">
+                        <div className="flex items-center gap-2">
+                          <ReceiptText className="size-3 text-primary" />
+                          {sale.id}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-[10px] text-muted-foreground font-medium">
+                        {format(new Date(sale.transactionDateTime), 'MMM dd, HH:mm')}
+                      </TableCell>
+                      <TableCell className="text-[10px] font-bold text-white uppercase tracking-tighter">
+                        {sale.staffMemberId?.split('@')[0]}
+                      </TableCell>
+                      <TableCell className="text-right px-6">
+                        {isAdmin && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="size-7 text-destructive hover:bg-destructive/10"
+                            onClick={() => handleDeleteTransaction(sale.id)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="p-12 text-center text-muted-foreground text-xs italic">
+                No transactions recorded yet.
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </Shell>
   );

@@ -27,17 +27,20 @@ export default function LoginPage() {
     
     setIsLoading(true);
     try {
-      initiateEmailSignIn(auth, email, password);
+      await initiateEmailSignIn(auth, email, password);
       toast({
-        title: "Authenticating...",
-        description: "Checking your credentials.",
+        title: "Success",
+        description: "Welcome back!",
       });
+      router.push('/dashboard');
     } catch (error: any) {
+      console.error("Login Error:", error);
       toast({
         variant: "destructive",
         title: "Login failed",
-        description: error.message,
+        description: error.message || "Invalid credentials provided.",
       });
+    } finally {
       setIsLoading(false);
     }
   };
@@ -64,7 +67,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
-      {/* Left Pane: Branding & Visuals */}
       <div className="hidden lg:flex relative bg-primary items-center justify-center p-12 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img 
@@ -106,7 +108,6 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Right Pane: Login Form */}
       <div className="flex flex-col items-center justify-center p-6 md:p-12 bg-background">
         <div className="w-full max-w-[400px] space-y-8">
           <div className="lg:hidden flex justify-center mb-8">
@@ -182,7 +183,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {/* Development Helper: Seed Admin */}
           <div className="bg-secondary/50 p-4 rounded-xl border border-dashed border-primary/30 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               <Sparkles className="size-3 text-primary" />

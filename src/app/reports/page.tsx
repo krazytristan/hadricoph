@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -31,24 +32,27 @@ export default function ReportsPage() {
     setMounted(true);
   }, []);
   
-  // Guard the queries with authentication state
+  // Real-time query for recent sales transactions
   const salesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc'),
-      limit(100)
+      limit(500) // Fetch a significant sample for reporting
     );
   }, [db, user]);
+  
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
+  // Real-time query for products to analyze inventory
   const productsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'products');
   }, [db, user]);
+  
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
-  // Aggregated Stats
+  // Aggregated Key Performance Indicators (KPIs)
   const stats = useMemo(() => {
     if (!sales) return { totalRevenue: 0, totalSales: 0, avgOrderValue: 0 };
     const totalRevenue = sales.reduce((acc, s) => acc + s.totalAmount, 0);
@@ -57,16 +61,25 @@ export default function ReportsPage() {
     return { totalRevenue, totalSales, avgOrderValue };
   }, [sales]);
 
-  // Daily Revenue Data
+  // Daily Revenue Distribution for the current week
   const chartData = useMemo(() => {
     if (!sales || !mounted) return [];
     
+    // Calculate the range of the current week
     const start = startOfWeek(new Date(), { weekStartsOn: 1 });
     const end = endOfWeek(new Date(), { weekStartsOn: 1 });
     const days = eachDayOfInterval({ start, end });
 
     return days.map(day => {
-      const daySales = sales.filter(s => isSameDay(new Date(s.transactionDateTime), day));
+      // Filter sales that happened on this specific day
+      const daySales = sales.filter(s => {
+        try {
+          return isSameDay(new Date(s.transactionDateTime), day);
+        } catch (e) {
+          return false;
+        }
+      });
+      
       const total = daySales.reduce((acc, s) => acc + s.totalAmount, 0);
       return {
         day: format(day, 'EEE'),
@@ -75,7 +88,7 @@ export default function ReportsPage() {
     });
   }, [sales, mounted]);
 
-  // Inventory Distribution Data
+  // Inventory breakdown by Product Category
   const categoryStats = useMemo(() => {
     if (!products) return [];
     const counts: Record<string, number> = {};
@@ -92,7 +105,7 @@ export default function ReportsPage() {
       <Shell>
         <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
           <Loader2 className="size-10 animate-spin text-primary" />
-          <p className="text-muted-foreground font-medium">Analyzing live business data...</p>
+          <p className="text-muted-foreground font-medium uppercase tracking-widest text-xs">Analyzing live business intelligence...</p>
         </div>
       </Shell>
     );
@@ -102,8 +115,8 @@ export default function ReportsPage() {
     <Shell>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-headline font-bold">Business Insights</h1>
-          <p className="text-sm text-muted-foreground">Real-time analysis of your store's performance</p>
+          <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Business Insights</h1>
+          <p className="text-sm text-muted-foreground font-medium">Real-time ledger analysis for HadriCo Ph</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -111,91 +124,109 @@ export default function ReportsPage() {
             title="Total Revenue" 
             value={`₱${stats.totalRevenue.toLocaleString()}`} 
             icon={DollarSign} 
-            trend="+12.5%" 
-            isPositive={true}
-            description="Recent transactions"
+            trend="Active Ledger"
+            description="Sum of all completions"
           />
           <StatCard 
             title="Total Sales" 
             value={stats.totalSales.toString()} 
             icon={ShoppingCart} 
-            trend="+8.2%" 
-            isPositive={true}
-            description="Orders processed"
+            trend="Live Counter"
+            description="Total checkouts processed"
           />
           <StatCard 
             title="Avg. Order Value" 
             value={`₱${Math.round(stats.avgOrderValue).toLocaleString()}`} 
             icon={TrendingUp} 
-            trend="-2.1%" 
-            isPositive={false}
-            description="Per transaction"
+            trend="Basket Size"
+            description="Revenue per transaction"
           />
           <StatCard 
-            title="Inventory Size" 
+            title="SKU Count" 
             value={products?.length.toString() || "0"} 
             icon={Users} 
-            trend="+14%" 
-            isPositive={true}
-            description="Items in stock"
+            trend="Inventory"
+            description="Active product lines"
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="lg:col-span-2 border-none shadow-sm bg-card">
-            <CardHeader>
-              <CardTitle className="text-lg">Weekly Revenue Distribution</CardTitle>
-              <CardDescription>Daily sales performance for the current week</CardDescription>
+          <Card className="lg:col-span-2 border-white/5 shadow-2xl bg-card overflow-hidden">
+            <CardHeader className="bg-white/[0.02] border-b border-white/5">
+              <CardTitle className="text-lg text-white font-headline">Weekly Revenue Flow</CardTitle>
+              <CardDescription className="text-muted-foreground font-medium">Distribution of sales across the current week</CardDescription>
             </CardHeader>
-            <CardContent className="h-[300px]">
+            <CardContent className="h-[350px] p-6">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted))" />
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                  <XAxis 
+                    dataKey="day" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)', fontWeight: 'bold' }} 
+                  />
                   <YAxis 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 10 }} 
+                    tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)' }} 
                     tickFormatter={(val) => `₱${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}`} 
                   />
                   <Tooltip 
-                    cursor={{ fill: 'hsl(var(--secondary))', opacity: 0.4 }}
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', color: 'black' }}
+                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                    contentStyle={{ 
+                      backgroundColor: 'hsl(var(--card))', 
+                      borderColor: 'rgba(255,255,255,0.1)', 
+                      borderRadius: '12px',
+                      color: 'white',
+                      fontWeight: 'bold'
+                    }}
                     formatter={(value: any) => [`₱${value.toLocaleString()}`, 'Revenue']}
                   />
-                  <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="total" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-sm bg-card">
-            <CardHeader>
-              <CardTitle className="text-lg">Inventory by Category</CardTitle>
-              <CardDescription>Current stock distribution</CardDescription>
+          <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
+            <CardHeader className="bg-white/[0.02] border-b border-white/5">
+              <CardTitle className="text-lg text-white font-headline">Category Share</CardTitle>
+              <CardDescription className="text-muted-foreground font-medium">Inventory distribution metrics</CardDescription>
             </CardHeader>
-            <CardContent className="h-[300px] flex flex-col justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={categoryStats}
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {categoryStats.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value: any) => [value, 'Items']} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="grid grid-cols-2 gap-2 mt-4">
+            <CardContent className="h-[350px] p-6 flex flex-col justify-between">
+              <div className="flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={categoryStats}
+                      innerRadius={70}
+                      outerRadius={90}
+                      paddingAngle={8}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {categoryStats.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: 'hsl(var(--card))', 
+                        borderColor: 'rgba(255,255,255,0.1)', 
+                        borderRadius: '12px' 
+                      }} 
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/5">
                 {categoryStats.map((stat, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <div className="size-3 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
-                    <span className="text-xs font-medium truncate">{stat.name} ({stat.value})</span>
+                    <div className="size-2 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
+                    <span className="text-[10px] font-bold text-white uppercase tracking-tighter truncate">
+                      {stat.name} ({stat.value})
+                    </span>
                   </div>
                 ))}
               </div>
@@ -207,25 +238,21 @@ export default function ReportsPage() {
   );
 }
 
-function StatCard({ title, value, icon: Icon, trend, isPositive, description }: any) {
+function StatCard({ title, value, icon: Icon, trend, description }: any) {
   return (
-    <Card className="border-none shadow-sm bg-card">
+    <Card className="border-white/5 shadow-xl bg-card group hover:bg-white/[0.02] transition-colors">
       <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-2">
-          <div className="size-10 rounded-lg bg-secondary flex items-center justify-center text-primary">
-            <Icon className="size-5" />
+        <div className="flex items-center justify-between mb-4">
+          <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-[0_0_15px_rgba(212,175,55,0.1)] group-hover:scale-110 transition-transform">
+            <Icon className="size-6" />
           </div>
-          <div className={cn(
-            "flex items-center text-xs font-bold px-2 py-1 rounded-full",
-            isPositive ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"
-          )}>
-            {isPositive ? <ArrowUpRight className="size-3 mr-1" /> : <ArrowDownRight className="size-3 mr-1" />}
+          <div className="text-[9px] font-bold px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 uppercase tracking-widest">
             {trend}
           </div>
         </div>
-        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-        <p className="text-2xl font-headline font-bold mt-1">{value}</p>
-        <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-wider font-semibold">{description}</p>
+        <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">{title}</h3>
+        <p className="text-3xl font-headline font-bold text-white tracking-tight">{value}</p>
+        <p className="text-[10px] text-muted-foreground mt-2 font-medium uppercase tracking-tighter">{description}</p>
       </CardContent>
     </Card>
   );

@@ -16,20 +16,14 @@ import {
   User as UserIcon,
   Loader2,
   Users,
-  ShieldAlert,
-  KeyRound,
   ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
-import { signOut, updatePassword } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { StaffMember } from '@/app/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -41,19 +35,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const db = useFirestore();
   const { toast } = useToast();
   
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  
-  // Password Reset State
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Use direct document reference for the profile to avoid 'list' permission issues
   const staffDocRef = useMemoFirebase(() => 
     user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null,
     [db, user?.email]
@@ -61,7 +48,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // Security Check: If user is logged in but has NO profile in staffMembers, log them out.
   useEffect(() => {
     if (mounted && !isUserLoading && !isProfileLoading && user) {
       if (!staffProfile && user.email !== 'admin@hadrico.ph') {
@@ -76,13 +62,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isUserLoading, isProfileLoading, user, staffProfile, auth, router, toast]);
 
-  // Determine admin status based on role or master admin email
   const isAdmin = useMemo(() => {
     if (user?.email === 'admin@hadrico.ph') return true;
     return staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
-  // Navigation Items based on role
   const NAV_ITEMS = useMemo(() => {
     const items = [
       { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
@@ -104,38 +88,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     router.push('/');
   };
 
-  const handlePasswordReset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !staffProfile) return;
-    
-    if (newPassword !== confirmPassword) {
-      toast({ variant: "destructive", title: "Error", description: "Passwords do not match." });
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      toast({ variant: "destructive", title: "Error", description: "Password must be at least 6 characters." });
-      return;
-    }
-
-    setIsResetting(true);
-    try {
-      await updatePassword(user, newPassword);
-      
-      const staffRef = doc(db, 'staffMembers', staffProfile.id);
-      updateDocumentNonBlocking(staffRef, {
-        requiresPasswordReset: false,
-        updatedAt: new Date().toISOString()
-      });
-
-      toast({ title: "Success", description: "Your password has been updated. Welcome to HadriCo!" });
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Update Failed", description: error.message || "Could not update password. Please re-login and try again." });
-    } finally {
-      setIsResetting(false);
-    }
-  };
-
   if (isUserLoading || (user && isProfileLoading) || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
@@ -145,63 +97,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Redirect to login if unauthenticated
   if (!user && pathname !== '/' && pathname !== '/login' && pathname !== '/register') {
     return null; 
   }
 
-  // Force Password Reset Modal
-  if (user && staffProfile?.requiresPasswordReset) {
-    return (
-      <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-card border border-primary/20 rounded-2xl shadow-2xl overflow-hidden p-8 space-y-6">
-          <div className="flex flex-col items-center text-center gap-4">
-            <div className="size-16 rounded-full bg-primary/10 flex items-center justify-center text-primary shadow-[0_0_20px_rgba(212,175,55,0.2)]">
-              <KeyRound className="size-8" />
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-headline font-bold text-white">Secure Your Account</h1>
-              <p className="text-sm text-muted-foreground">Please set a new password to continue accessing the portal.</p>
-            </div>
-          </div>
-
-          <form onSubmit={handlePasswordReset} className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-white text-xs uppercase tracking-widest font-bold">New Password</Label>
-              <Input 
-                type="password" 
-                className="bg-background border-white/10 h-11"
-                placeholder="••••••••"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-white text-xs uppercase tracking-widest font-bold">Confirm New Password</Label>
-              <Input 
-                type="password" 
-                className="bg-background border-white/10 h-11"
-                placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </div>
-            <Button className="w-full h-12 bg-primary text-black font-bold text-base mt-2" type="submit" disabled={isResetting}>
-              {isResetting ? <Loader2 className="size-5 animate-spin" /> : "Set New Password"}
-            </Button>
-            <Button variant="ghost" className="w-full text-muted-foreground hover:text-white" type="button" onClick={handleLogout}>
-              Cancel and Logout
-            </Button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       <aside className="hidden md:flex w-64 flex-col bg-card border-r border-white/5 shadow-xl">
         <div className="p-6 flex flex-col gap-1">
           <Link href="/" className="flex items-center gap-3 mb-4 group">

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus, Info, KeyRound } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
@@ -54,7 +54,6 @@ export default function LoginPage() {
           email: user.email,
           role: 'Admin',
           status: 'Active',
-          requiresPasswordReset: false,
           updatedAt: new Date().toISOString(),
         }, { merge: true });
       }
@@ -99,7 +98,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-background">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-background text-foreground">
       <div className="hidden lg:flex relative bg-black items-center justify-center p-12 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img 
@@ -218,9 +217,9 @@ export default function LoginPage() {
 
           <Alert className="bg-primary/5 border-primary/20 border-dashed">
             <Info className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">Login issues?</AlertTitle>
+            <AlertTitle className="text-primary font-bold text-xs uppercase tracking-widest">System Credentials</AlertTitle>
             <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
-              If registration says your email is already registered but your password doesn't work, use the <b>Forgot Password</b> link above.
+              Default Admin: <b>admin@hadrico.ph</b> / <b>password123</b>. If you haven't created this account yet, please use the <b>Registration</b> link below.
             </AlertDescription>
           </Alert>
 

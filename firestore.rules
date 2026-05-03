@@ -50,7 +50,7 @@ service cloud.firestore {
         isAdmin()
       );
       
-      // Allow users to update their own record (specifically for password reset flags)
+      // Allow users to update their own record
       // and allow admins to manage all records.
       allow update: if isSignedIn() && (
         request.auth.token.email == staffEmail ||

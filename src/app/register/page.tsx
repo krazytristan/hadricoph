@@ -51,12 +51,11 @@ export default function RegisterPage() {
       const userCredential = await initiateEmailSignUp(auth, email.toLowerCase().trim(), password);
       const user = userCredential.user;
 
-      // Determine if this is the Master Admin
-      const isMasterAdmin = email.toLowerCase().trim() === 'admin@hadrico.ph';
       const staffEmail = email.toLowerCase().trim();
+      const isMasterAdmin = staffEmail === 'admin@hadrico.ph';
       const staffRef = doc(db, 'staffMembers', staffEmail);
 
-      // Create/Update the Firestore profile immediately upon registration
+      // Create the Firestore profile immediately upon registration
       setDocumentNonBlocking(staffRef, {
         id: staffEmail,
         firstName: isMasterAdmin ? 'System' : email.split('@')[0],
@@ -64,16 +63,13 @@ export default function RegisterPage() {
         email: staffEmail,
         role: isMasterAdmin ? 'Admin' : 'Sales Associate', 
         status: 'Active',
-        requiresPasswordReset: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }, { merge: true });
 
       toast({
         title: "Account Created",
-        description: isMasterAdmin 
-          ? "Welcome, Administrator. Your portal is ready." 
-          : "Welcome to the team! Redirecting to dashboard...",
+        description: "Welcome to the team! Redirecting to dashboard...",
       });
       
       router.push('/dashboard');
@@ -95,7 +91,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-background">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-background text-foreground">
       <div className="hidden lg:flex relative bg-black items-center justify-center p-12 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img 

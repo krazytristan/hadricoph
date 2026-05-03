@@ -374,7 +374,6 @@ export default function StaffManagementPage() {
                   <Select 
                     value={editingStaff.role} 
                     onValueChange={(val: UserRole) => setEditingStaff({...editingStaff, role: val})}
-                    disabled={editingStaff.email === 'admin@hadrico.ph'}
                   >
                     <SelectTrigger className="bg-background border-white/10 text-white">
                       <SelectValue />

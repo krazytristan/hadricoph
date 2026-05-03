@@ -1,11 +1,10 @@
-
 "use client";
 
 import React, { useState } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   Table, 
   TableBody, 
@@ -27,9 +26,19 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2 } from 'lucide-react';
+import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -41,6 +50,7 @@ export default function StaffManagementPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
+  const [staffToDelete, setStaffToDelete] = useState<StaffMember | null>(null);
 
   // Form State for creating a profile
   const [newStaff, setNewStaff] = useState({
@@ -105,6 +115,20 @@ export default function StaffManagementPage() {
     });
     
     setEditingStaff(null);
+  };
+
+  const handleDeleteStaff = () => {
+    if (!staffToDelete) return;
+
+    const staffRef = doc(db, 'staffMembers', staffToDelete.id);
+    deleteDocumentNonBlocking(staffRef);
+
+    toast({
+      title: "Profile Deleted",
+      description: `Staff profile for ${staffToDelete.firstName} has been removed.`,
+    });
+
+    setStaffToDelete(null);
   };
 
   return (
@@ -266,6 +290,22 @@ export default function StaffManagementPage() {
           </DialogContent>
         </Dialog>
 
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={!!staffToDelete} onOpenChange={(open) => !open && setStaffToDelete(null)}>
+          <AlertDialogContent className="bg-card border-white/10">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-white">Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will permanently remove the staff profile for <span className="font-bold text-white">{staffToDelete?.firstName} {staffToDelete?.lastName}</span> from the database.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="bg-transparent border-white/10 text-white hover:bg-white/5">Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90">Delete Profile</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <Alert className="bg-primary/5 border-primary/20">
           <Info className="size-4 text-primary" />
           <AlertTitle className="text-primary font-bold">Prototype Tip</AlertTitle>
@@ -376,15 +416,26 @@ export default function StaffManagementPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-primary hover:bg-primary/10 font-bold text-xs uppercase tracking-widest gap-2"
-                          onClick={() => setEditingStaff(member)}
-                        >
-                          <Edit2 className="size-3" />
-                          Edit
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-primary hover:bg-primary/10 font-bold text-xs uppercase tracking-widest gap-2"
+                            onClick={() => setEditingStaff(member)}
+                          >
+                            <Edit2 className="size-3" />
+                            Edit
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive hover:bg-destructive/10 font-bold text-xs uppercase tracking-widest gap-2"
+                            onClick={() => setStaffToDelete(member)}
+                          >
+                            <Trash2 className="size-3" />
+                            Delete
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

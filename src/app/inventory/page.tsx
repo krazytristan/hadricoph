@@ -32,7 +32,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
-import { Plus, Edit, Trash2, Search, Filter, Download, Loader2, Database, ShoppingBag, Hash, Palette } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Filter, Download, Loader2, Database, ShoppingBag, Hash, Palette, ImageIcon } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -62,7 +62,7 @@ export default function InventoryPage() {
     description: '',
     price: '',
     stock: '',
-    imageUrl: 'https://picsum.photos/seed/hadr-new/400/400'
+    imageUrl: 'https://picsum.photos/seed/hadr-new/600/600'
   });
 
   // Guard the query with authentication state
@@ -107,7 +107,7 @@ export default function InventoryPage() {
         description: '',
         price: '', 
         stock: '', 
-        imageUrl: 'https://picsum.photos/seed/hadr-new/400/400' 
+        imageUrl: `https://picsum.photos/seed/${Math.random()}/600/600` 
       });
     }
   };
@@ -161,13 +161,13 @@ export default function InventoryPage() {
                   Add New Product
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px] bg-card border-white/10 max-h-[90vh] overflow-y-auto">
+              <DialogContent className="sm:max-w-[700px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="text-white">Add New Product</DialogTitle>
                   <DialogDescription>Enter detailed product information for your live inventory.</DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+                  <div className="space-y-4">
                     <div className="grid gap-2">
                       <Label htmlFor="name" className="text-white">Product Name</Label>
                       <Input 
@@ -178,6 +178,7 @@ export default function InventoryPage() {
                         className="bg-background border-white/10"
                       />
                     </div>
+                    
                     <div className="grid gap-2">
                       <Label htmlFor="sku" className="text-white">SKU Number</Label>
                       <div className="relative">
@@ -191,40 +192,38 @@ export default function InventoryPage() {
                         />
                       </div>
                     </div>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="category" className="text-white">Category</Label>
-                      <Select 
-                        value={formData.category} 
-                        onValueChange={(val: ProductCategory) => setFormData({...formData, category: val})}
-                      >
-                        <SelectTrigger id="category" className="bg-background border-white/10">
-                          <SelectValue placeholder="Select Category" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-card">
-                          {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="size" className="text-white">Size</Label>
-                      <Select 
-                        value={formData.size} 
-                        onValueChange={(val: string) => setFormData({...formData, size: val})}
-                      >
-                        <SelectTrigger id="size" className="bg-background border-white/10">
-                          <SelectValue placeholder="Select Size" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-card">
-                          {SIZES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="category" className="text-white">Category</Label>
+                        <Select 
+                          value={formData.category} 
+                          onValueChange={(val: ProductCategory) => setFormData({...formData, category: val})}
+                        >
+                          <SelectTrigger id="category" className="bg-background border-white/10">
+                            <SelectValue placeholder="Select Category" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-card">
+                            {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="size" className="text-white">Size</Label>
+                        <Select 
+                          value={formData.size} 
+                          onValueChange={(val: string) => setFormData({...formData, size: val})}
+                        >
+                          <SelectTrigger id="size" className="bg-background border-white/10">
+                            <SelectValue placeholder="Select Size" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-card">
+                            {SIZES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
                     <div className="grid gap-2">
                       <Label htmlFor="color" className="text-white">Color</Label>
                       <div className="relative">
@@ -238,7 +237,8 @@ export default function InventoryPage() {
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+
+                    <div className="grid grid-cols-2 gap-4">
                       <div className="grid gap-2">
                         <Label htmlFor="price" className="text-white">Price (₱)</Label>
                         <Input 
@@ -264,19 +264,58 @@ export default function InventoryPage() {
                     </div>
                   </div>
 
-                  <div className="grid gap-2">
-                    <Label htmlFor="description" className="text-white">Description</Label>
-                    <Textarea 
-                      id="description" 
-                      placeholder="Enter product details, material info, etc." 
-                      value={formData.description}
-                      onChange={(e) => setFormData({...formData, description: e.target.value})}
-                      className="bg-background border-white/10 min-h-[100px]"
-                    />
+                  <div className="space-y-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="imageUrl" className="text-white">Product Image URL</Label>
+                      <div className="relative">
+                        <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                        <Input 
+                          id="imageUrl" 
+                          placeholder="Paste image link here..." 
+                          value={formData.imageUrl}
+                          onChange={(e) => setFormData({...formData, imageUrl: e.target.value})}
+                          className="bg-background border-white/10 pl-9"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="aspect-square w-full rounded-lg border-2 border-dashed border-white/10 bg-secondary/20 flex flex-col items-center justify-center overflow-hidden relative group">
+                      {formData.imageUrl ? (
+                        <img 
+                          src={formData.imageUrl} 
+                          alt="Preview" 
+                          className="object-cover w-full h-full transition-transform group-hover:scale-105"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = 'https://placehold.co/600x600?text=Invalid+Image+URL';
+                          }}
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 text-muted-foreground p-4 text-center">
+                          <ImageIcon className="size-8 opacity-20" />
+                          <p className="text-xs">No image provided. Enter a URL above to see a preview.</p>
+                        </div>
+                      )}
+                      {formData.imageUrl && (
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-white text-[10px] font-bold uppercase tracking-widest bg-black/60 px-2 py-1 rounded">Preview Mode</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid gap-2">
+                      <Label htmlFor="description" className="text-white">Description</Label>
+                      <Textarea 
+                        id="description" 
+                        placeholder="Enter product details, material info, etc." 
+                        value={formData.description}
+                        onChange={(e) => setFormData({...formData, description: e.target.value})}
+                        className="bg-background border-white/10 min-h-[120px]"
+                      />
+                    </div>
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button onClick={() => handleAddProduct()} className="bg-primary text-black font-bold w-full">Save Product to Inventory</Button>
+                  <Button onClick={() => handleAddProduct()} className="bg-primary text-black font-bold w-full h-11">Save Product to Inventory</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -308,43 +347,43 @@ export default function InventoryPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="w-[80px] text-muted-foreground">Image</TableHead>
-                    <TableHead className="text-muted-foreground">Product</TableHead>
-                    <TableHead className="text-muted-foreground">SKU</TableHead>
-                    <TableHead className="text-muted-foreground">Category</TableHead>
-                    <TableHead className="text-muted-foreground">Specs</TableHead>
-                    <TableHead className="text-right text-muted-foreground">Price</TableHead>
-                    <TableHead className="text-center text-muted-foreground">Stock</TableHead>
-                    <TableHead className="text-right text-muted-foreground">Actions</TableHead>
+                    <TableHead className="w-[80px] text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Image</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Product</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">SKU</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Category</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Specs</TableHead>
+                    <TableHead className="text-right text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Price</TableHead>
+                    <TableHead className="text-center text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Stock</TableHead>
+                    <TableHead className="text-right text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredProducts?.map((product) => (
-                    <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02]">
+                    <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02] group">
                       <TableCell>
-                        <div className="size-10 rounded-md bg-secondary overflow-hidden">
+                        <div className="size-12 rounded-md bg-secondary overflow-hidden border border-white/5">
                           <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full" />
                         </div>
                       </TableCell>
                       <TableCell className="font-bold text-white">
                         <div className="flex flex-col">
-                          <span>{product.name}</span>
-                          {product.color && <span className="text-[10px] text-muted-foreground">{product.color}</span>}
+                          <span className="truncate max-w-[200px]">{product.name}</span>
+                          {product.color && <span className="text-[10px] text-primary font-bold uppercase tracking-tighter">{product.color}</span>}
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs font-mono text-muted-foreground">{product.sku || 'N/A'}</TableCell>
-                      <TableCell className="text-muted-foreground">{product.category}</TableCell>
-                      <TableCell className="text-muted-foreground text-[10px] uppercase">
+                      <TableCell className="text-[10px] font-mono font-bold text-muted-foreground">{product.sku || '---'}</TableCell>
+                      <TableCell className="text-muted-foreground text-xs">{product.category}</TableCell>
+                      <TableCell className="text-muted-foreground text-[10px] uppercase font-bold">
                         Size {product.size}
                       </TableCell>
                       <TableCell className="text-right font-bold text-primary">₱{product.price.toLocaleString()}</TableCell>
                       <TableCell className="text-center">
-                        <Badge variant={product.stock < 10 ? "destructive" : "secondary"} className="font-bold">
+                        <Badge variant={product.stock < 10 ? "destructive" : "secondary"} className="font-bold text-[10px]">
                           {product.stock}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-1">
                           <Button 
                             variant="ghost" 
                             size="icon" 
@@ -370,7 +409,7 @@ export default function InventoryPage() {
                       <TableCell colSpan={8} className="h-48 text-center text-muted-foreground">
                         <div className="flex flex-col items-center gap-3">
                           <ShoppingBag className="size-8 opacity-20" />
-                          <p>No products found in inventory.</p>
+                          <p className="text-sm font-medium">No items matched your search criteria.</p>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -384,14 +423,14 @@ export default function InventoryPage() {
 
       {/* Edit Dialog */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
-        <DialogContent className="sm:max-w-[600px] bg-card border-white/10 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[700px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-white">Edit Product</DialogTitle>
             <DialogDescription>Update inventory details for this item.</DialogDescription>
           </DialogHeader>
           {editingProduct && (
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+              <div className="space-y-4">
                 <div className="grid gap-2">
                   <Label htmlFor="edit-name" className="text-white">Product Name</Label>
                   <Input 
@@ -410,38 +449,36 @@ export default function InventoryPage() {
                     className="bg-background border-white/10"
                   />
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-category" className="text-white">Category</Label>
-                  <Select 
-                    value={editingProduct.category} 
-                    onValueChange={(val: ProductCategory) => setEditingProduct({...editingProduct, category: val})}
-                  >
-                    <SelectTrigger className="bg-background border-white/10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-card">
-                      {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-category" className="text-white">Category</Label>
+                    <Select 
+                      value={editingProduct.category} 
+                      onValueChange={(val: ProductCategory) => setEditingProduct({...editingProduct, category: val})}
+                    >
+                      <SelectTrigger className="bg-background border-white/10">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-card">
+                        {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-size" className="text-white">Size</Label>
+                    <Select 
+                      value={editingProduct.size} 
+                      onValueChange={(val: string) => setEditingProduct({...editingProduct, size: val})}
+                    >
+                      <SelectTrigger className="bg-background border-white/10">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-card">
+                        {SIZES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-size" className="text-white">Size</Label>
-                  <Select 
-                    value={editingProduct.size} 
-                    onValueChange={(val: string) => setEditingProduct({...editingProduct, size: val})}
-                  >
-                    <SelectTrigger className="bg-background border-white/10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-card">
-                      {SIZES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="edit-color" className="text-white">Color</Label>
                   <Input 
@@ -451,7 +488,7 @@ export default function InventoryPage() {
                     className="bg-background border-white/10"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
                     <Label htmlFor="edit-price" className="text-white">Price (₱)</Label>
                     <Input 
@@ -474,19 +511,33 @@ export default function InventoryPage() {
                   </div>
                 </div>
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="edit-description" className="text-white">Description</Label>
-                <Textarea 
-                  id="edit-description" 
-                  value={editingProduct.description || ''}
-                  onChange={(e) => setEditingProduct({...editingProduct, description: e.target.value})}
-                  className="bg-background border-white/10 min-h-[100px]"
-                />
+              <div className="space-y-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-imageUrl" className="text-white">Product Image URL</Label>
+                  <Input 
+                    id="edit-imageUrl" 
+                    value={editingProduct.imageUrl}
+                    onChange={(e) => setEditingProduct({...editingProduct, imageUrl: e.target.value})}
+                    className="bg-background border-white/10"
+                  />
+                </div>
+                <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/10">
+                  <img src={editingProduct.imageUrl} alt="Preview" className="object-cover w-full h-full" />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-description" className="text-white">Description</Label>
+                  <Textarea 
+                    id="edit-description" 
+                    value={editingProduct.description || ''}
+                    onChange={(e) => setEditingProduct({...editingProduct, description: e.target.value})}
+                    className="bg-background border-white/10 min-h-[100px]"
+                  />
+                </div>
               </div>
             </div>
           )}
           <DialogFooter>
-            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold">Save Changes</Button>
+            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold w-full h-11">Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

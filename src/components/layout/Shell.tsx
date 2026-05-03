@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -25,9 +26,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useUser, useAuth, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { signOut, updatePassword } from 'firebase/auth';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { StaffMember } from '@/app/types';
 import { useToast } from '@/hooks/use-toast';
@@ -52,13 +53,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // Fetch staff profile by matching authenticated email
-  const staffQueryByEmail = useMemoFirebase(() => 
-    user?.email ? query(collection(db, 'staffMembers'), where('email', '==', user.email.toLowerCase())) : null,
+  // Use direct document reference for the profile to avoid 'list' permission issues
+  const staffDocRef = useMemoFirebase(() => 
+    user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null,
     [db, user?.email]
   );
-  const { data: staffDocs, isLoading: isProfileLoading } = useCollection<StaffMember>(staffQueryByEmail);
-  const staffProfile = staffDocs?.[0] || null;
+  
+  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
   // Security Check: If user is logged in but has NO profile in staffMembers, log them out.
   useEffect(() => {

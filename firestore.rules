@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -45,12 +46,13 @@ service cloud.firestore {
 
     match /staffMembers/{staffEmail} {
       // Allow users to read their own profile (indexed by email)
+      // Also allow admins to list the collection or get any doc
       allow read: if isSignedIn() && (
         request.auth.token.email == staffEmail ||
         isAdmin()
       );
       
-      // Allow user to update their own record (specifically for password reset flags)
+      // Allow users to update their own record (specifically for password reset flags)
       // and allow admins to manage all records.
       allow update: if isSignedIn() && (
         request.auth.token.email == staffEmail ||

@@ -6,14 +6,17 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignUp } from '@/firebase/non-blocking-login';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Mail, Lock, Loader2, UserPlus, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { doc } from 'firebase/firestore';
 
 export default function RegisterPage() {
   const auth = useAuth();
+  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -45,17 +48,46 @@ export default function RegisterPage() {
 
     setIsLoading(true);
     try {
-      await initiateEmailSignUp(auth, email, password);
+      const userCredential = await initiateEmailSignUp(auth, email.toLowerCase().trim(), password);
+      const user = userCredential.user;
+
+      // Determine if this is the Master Admin
+      const isMasterAdmin = email.toLowerCase().trim() === 'admin@hadrico.ph';
+      const staffEmail = email.toLowerCase().trim();
+      const staffRef = doc(db, 'staffMembers', staffEmail);
+
+      // Create/Update the Firestore profile immediately upon registration
+      setDocumentNonBlocking(staffRef, {
+        id: staffEmail,
+        firstName: isMasterAdmin ? 'System' : email.split('@')[0],
+        lastName: isMasterAdmin ? 'Administrator' : 'Staff',
+        email: staffEmail,
+        role: isMasterAdmin ? 'Admin' : 'Sales Associate', // Default for self-reg if not pre-invited
+        status: 'Active',
+        requiresPasswordReset: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
+
       toast({
         title: "Account Created",
-        description: "Welcome to the team! Redirecting to dashboard...",
+        description: isMasterAdmin 
+          ? "Welcome, Administrator. Your portal is ready." 
+          : "Welcome to the team! Redirecting to dashboard...",
       });
+      
       router.push('/dashboard');
     } catch (error: any) {
+      console.error(error);
+      let message = error.message || "An error occurred during sign up.";
+      if (error.code === 'auth/email-already-in-use') {
+        message = "This email is already registered. Please go to the login page.";
+      }
+      
       toast({
         variant: "destructive",
         title: "Registration failed",
-        description: error.message || "An error occurred during sign up. Ensure you are an authorized staff member.",
+        description: message,
       });
     } finally {
       setIsLoading(false);

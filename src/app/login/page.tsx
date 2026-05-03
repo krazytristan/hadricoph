@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
-import { initiateEmailSignIn, setDocumentNonBlocking } from '@/firebase';
+import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Mail, Lock, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -31,7 +32,7 @@ export default function LoginPage() {
       const userCredential = await initiateEmailSignIn(auth, email.toLowerCase().trim(), password);
       const user = userCredential.user;
 
-      // Ensure Admin profile exists for the master email
+      // Ensure Admin profile exists for the master email upon every successful login
       if (user.email === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', user.email);
         setDocumentNonBlocking(staffRef, {
@@ -54,8 +55,9 @@ export default function LoginPage() {
     } catch (error: any) {
       console.error(error);
       let message = "Invalid email or password. Please try again.";
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        message = "Incorrect credentials. Please verify your email and password.";
+      
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        message = "Incorrect credentials. If you haven't registered yet, please use the Registration link below.";
       }
       
       toast({

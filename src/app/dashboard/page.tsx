@@ -18,18 +18,16 @@ import {
   ShoppingCart, 
   Sparkles, 
   ShoppingBag, 
-  TrendingUp, 
-  Users, 
-  Ticket,
   SearchIcon,
-  Loader2
+  Loader2,
+  Ticket
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
-import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, doc } from 'firebase/firestore';
+import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
@@ -132,10 +130,8 @@ export default function DashboardPage() {
       status: 'Completed'
     };
 
-    // 1. Save Transaction
     setDocumentNonBlocking(txRef, transactionData, { merge: true });
 
-    // 2. Save Items and Update Stock
     cart.forEach(item => {
       const itemRef = doc(collection(txRef, 'salesItems'));
       setDocumentNonBlocking(itemRef, {
@@ -152,7 +148,6 @@ export default function DashboardPage() {
         customerId: selectedCustomer?.id || null,
       }, { merge: true });
 
-      // Update Stock (Non-blocking)
       const productRef = doc(db, 'products', item.id);
       updateDocumentNonBlocking(productRef, {
         stock: Math.max(0, item.stock - item.quantity)
@@ -220,7 +215,7 @@ export default function DashboardPage() {
                   className="group overflow-hidden border-none shadow-sm hover:shadow-md transition-all cursor-pointer bg-card"
                   onClick={() => product.stock > 0 && addToCart(product)}
                 >
-                  <div className="aspect-square relative overflow-hidden bg-secondary">
+                  <div className="aspect-square relative overflow-hidden bg-secondary/50">
                     <img 
                       src={product.imageUrl} 
                       alt={product.name}
@@ -232,15 +227,15 @@ export default function DashboardPage() {
                       </Button>
                     </div>
                     {product.stock === 0 && (
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                        <Badge variant="destructive" className="uppercase tracking-widest">Out of Stock</Badge>
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                        <Badge variant="destructive" className="uppercase tracking-widest font-bold">Out of Stock</Badge>
                       </div>
                     )}
-                    <Badge className="absolute top-2 right-2 bg-primary/90">₱{product.price}</Badge>
+                    <Badge className="absolute top-2 right-2 bg-primary text-primary-foreground font-bold">₱{product.price}</Badge>
                   </div>
                   <CardContent className="p-3">
-                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter mb-1">{product.category}</p>
-                    <h3 className="font-semibold text-sm line-clamp-1 leading-tight">{product.name}</h3>
+                    <p className="text-[10px] text-primary font-bold uppercase tracking-tighter mb-1">{product.category}</p>
+                    <h3 className="font-semibold text-sm line-clamp-1 leading-tight text-foreground">{product.name}</h3>
                     <div className="flex items-center justify-between mt-2">
                       <span className="text-[10px] font-bold text-muted-foreground">SIZE {product.size}</span>
                       <span className={`text-[10px] font-bold ${product.stock < 10 ? 'text-destructive' : 'text-primary'}`}>
@@ -260,19 +255,19 @@ export default function DashboardPage() {
         </div>
 
         <div className="lg:col-span-4 flex flex-col gap-4 sticky top-8 h-fit">
-          <Card className="border-none shadow-lg bg-card overflow-hidden">
+          <Card className="border-none shadow-xl bg-card overflow-hidden">
             <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="size-5" />
-                <h2 className="font-headline font-bold">Current Cart</h2>
+                <h2 className="font-headline font-bold">Checkout</h2>
               </div>
-              <Badge variant="secondary" className="bg-white/20 text-white border-none">{cart.length} items</Badge>
+              <Badge variant="secondary" className="bg-black/20 text-white border-none">{cart.length} items</Badge>
             </div>
             
             <CardContent className="p-0">
-              <div className="p-4 bg-secondary/20 border-b">
+              <div className="p-4 bg-secondary/20 border-b border-border/50">
                 {selectedCustomer ? (
-                  <div className="flex items-center justify-between bg-white p-2 rounded-lg border shadow-sm">
+                  <div className="flex items-center justify-between bg-background p-2 rounded-lg border border-primary/20 shadow-sm">
                     <div className="flex items-center gap-3">
                       <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
                         {selectedCustomer.name[0]}
@@ -290,8 +285,8 @@ export default function DashboardPage() {
                   <div className="relative">
                     <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                     <Input 
-                      placeholder="Find or add customer..." 
-                      className="pl-9 h-9 text-xs bg-white"
+                      placeholder="Find customer..." 
+                      className="pl-9 h-9 text-xs bg-background"
                       readOnly
                       onClick={() => setSelectedCustomer({ id: 'CUST-001', name: 'Juan Dela Cruz', email: 'juan@example.ph' })}
                     />
@@ -311,16 +306,16 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="divide-y">
+                  <div className="divide-y divide-border/50">
                     {cart.map(item => (
                       <div key={item.id} className="p-4 flex gap-3">
-                        <div className="size-16 rounded-md overflow-hidden bg-secondary shrink-0">
+                        <div className="size-16 rounded-md overflow-hidden bg-secondary/50 shrink-0">
                           <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full" />
                         </div>
                         <div className="flex-1 min-w-0 flex flex-col justify-between">
                           <div className="flex justify-between items-start gap-2">
                             <h4 className="text-sm font-semibold truncate leading-tight">{item.name}</h4>
-                            <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground hover:text-destructive">
+                            <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                               <Trash2 className="size-3.5" />
                             </button>
                           </div>
@@ -341,59 +336,59 @@ export default function DashboardPage() {
               </ScrollArea>
 
               {cart.length > 0 && (
-                <div className="p-4 bg-accent/5 border-y border-accent/20">
+                <div className="p-4 bg-primary/5 border-y border-primary/20">
                   <div className="flex items-center gap-2 mb-3">
-                    <Sparkles className="size-4 text-accent animate-pulse" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-accent-foreground">Stylist Suggestions</h3>
+                    <Sparkles className="size-4 text-primary animate-pulse" />
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">Stylist Suggestions</h3>
                   </div>
                   {isAiLoading ? (
                     <div className="space-y-2">
-                      <div className="h-4 bg-accent/10 rounded animate-pulse w-full" />
-                      <div className="h-4 bg-accent/10 rounded animate-pulse w-3/4" />
+                      <div className="h-4 bg-primary/10 rounded animate-pulse w-full" />
+                      <div className="h-4 bg-primary/10 rounded animate-pulse w-3/4" />
                     </div>
                   ) : aiSuggestions.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {aiSuggestions.map((suggestion, idx) => (
-                        <div key={idx} className="px-2 py-1 bg-white border border-accent/30 rounded-md text-[10px] font-medium text-accent-foreground flex items-center gap-1.5 shadow-sm">
-                          <Tag className="size-3" />
+                        <div key={idx} className="px-2 py-1 bg-background border border-primary/30 rounded-md text-[10px] font-medium text-foreground flex items-center gap-1.5 shadow-sm">
+                          <Tag className="size-3 text-primary" />
                           {suggestion}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-muted-foreground italic">Add more items for personalized styling tips.</p>
+                    <p className="text-[10px] text-muted-foreground italic">Add items for AI suggestions.</p>
                   )}
                 </div>
               )}
 
               {cart.length > 0 && (
-                <div className="px-4 py-3 bg-white border-b flex gap-2">
+                <div className="px-4 py-3 bg-background border-b border-border/50 flex gap-2">
                   <div className="relative flex-1">
                     <Ticket className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                     <Input 
                       placeholder="Promo Code" 
-                      className="pl-9 h-9 text-xs" 
+                      className="pl-9 h-9 text-xs bg-secondary/20" 
                       value={discountCode}
                       onChange={(e) => setDiscountCode(e.target.value)}
                     />
                   </div>
-                  <Button variant="secondary" size="sm" className="h-9 px-4" onClick={applyDiscount}>Apply</Button>
+                  <Button variant="secondary" size="sm" className="h-9 px-4 font-bold" onClick={applyDiscount}>Apply</Button>
                 </div>
               )}
 
-              <div className="p-6 bg-secondary/30">
+              <div className="p-6 bg-secondary/10">
                 <div className="space-y-2 mb-6">
                   <div className="flex justify-between text-sm text-muted-foreground"><span>Subtotal</span><span>₱{subtotal.toLocaleString()}</span></div>
                   {appliedDiscount > 0 && (
-                    <div className="flex justify-between text-sm font-medium text-primary"><span>Promo Discount</span><span>- ₱{appliedDiscount.toLocaleString()}</span></div>
+                    <div className="flex justify-between text-sm font-bold text-primary"><span>Promo Discount</span><span>- ₱{appliedDiscount.toLocaleString()}</span></div>
                   )}
-                  <Separator className="my-2" />
+                  <Separator className="my-2 border-primary/20" />
                   <div className="flex justify-between text-lg font-bold"><span>Total Due</span><span className="text-primary">₱{total.toLocaleString()}</span></div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <Button className="h-12 gap-2 bg-primary hover:bg-primary/90" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}><Banknote className="size-4" />Cash</Button>
-                  <Button variant="outline" className="h-12 gap-2 border-primary text-primary hover:bg-primary/10" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}><CreditCard className="size-4" />Other</Button>
+                  <Button className="h-12 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}><Banknote className="size-4" />Cash</Button>
+                  <Button variant="outline" className="h-12 gap-2 border-primary/50 text-primary hover:bg-primary/10 font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}><CreditCard className="size-4" />Other</Button>
                 </div>
               </div>
             </CardContent>

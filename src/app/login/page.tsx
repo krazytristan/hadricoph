@@ -5,10 +5,9 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/firebase';
 import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
-import { Mail, Lock, Loader2, LogIn } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ChevronLeft, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
@@ -43,28 +42,76 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-secondary/30 p-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-2xl">
+    <div className="min-h-screen grid lg:grid-cols-2">
+      {/* Left Pane: Branding & Visuals */}
+      <div className="hidden lg:flex relative bg-primary items-center justify-center p-12 overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="https://picsum.photos/seed/hadrico-login/1200/1200" 
+            alt="HadriCo Lifestyle" 
+            className="object-cover w-full h-full opacity-40 mix-blend-overlay"
+            data-ai-hint="fashion lifestyle"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/80 to-transparent" />
+        </div>
+        
+        <div className="relative z-10 max-w-lg text-primary-foreground space-y-8">
+          <Link href="/" className="inline-flex items-center gap-3 group">
+            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-primary font-bold text-3xl shadow-lg transition-transform group-hover:scale-105">
               H
             </div>
-            <span className="font-headline font-bold text-3xl tracking-tight">HadriCo</span>
+            <span className="font-headline font-bold text-4xl tracking-tight">HadriCo</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight">Portal Login</h1>
-          <p className="text-muted-foreground">Enter your credentials to access the system</p>
-        </div>
+          
+          <div className="space-y-4">
+            <h2 className="text-5xl font-bold font-headline leading-tight">
+              Manage your shop <br /> with precision.
+            </h2>
+            <p className="text-xl text-primary-foreground/80 leading-relaxed">
+              The premium POS and inventory management system designed specifically for the HadriCo Ph fashion workflow.
+            </p>
+          </div>
 
-        <Card className="border-none shadow-xl">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-xl">Welcome Back</CardTitle>
-            <CardDescription>
-              Enter your email and password below
-            </CardDescription>
-          </CardHeader>
-          <form onSubmit={handleLogin}>
-            <CardContent className="space-y-4">
+          <div className="flex items-center gap-6 pt-8 border-t border-white/20">
+            <div className="flex flex-col">
+              <span className="text-2xl font-bold">100%</span>
+              <span className="text-xs uppercase tracking-widest font-semibold opacity-70">Secure</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-2xl font-bold">Lipa City</span>
+              <span className="text-xs uppercase tracking-widest font-semibold opacity-70">Headquarters</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Pane: Login Form */}
+      <div className="flex flex-col items-center justify-center p-6 md:p-12 bg-background">
+        <div className="w-full max-w-[400px] space-y-8">
+          <div className="lg:hidden flex justify-center mb-8">
+            <Link href="/" className="inline-flex items-center gap-2">
+              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-2xl">
+                H
+              </div>
+              <span className="font-headline font-bold text-2xl tracking-tight">HadriCo</span>
+            </Link>
+          </div>
+
+          <div className="space-y-2">
+            <Button variant="ghost" size="sm" asChild className="mb-4 -ml-2 text-muted-foreground hover:text-foreground">
+              <Link href="/">
+                <ChevronLeft className="mr-2 h-4 w-4" />
+                Back to Home
+              </Link>
+            </Button>
+            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+              Sign In <ShieldCheck className="size-6 text-primary" />
+            </h1>
+            <p className="text-muted-foreground">Access the staff portal and inventory systems.</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
                 <div className="relative">
@@ -73,7 +120,7 @@ export default function LoginPage() {
                     id="email" 
                     type="email" 
                     placeholder="name@hadrico.ph" 
-                    className="pl-10"
+                    className="pl-10 h-11"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -83,32 +130,48 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <Link href="#" className="text-xs text-primary hover:underline">Forgot password?</Link>
+                  <Link href="#" className="text-xs text-primary font-medium hover:underline">Forgot password?</Link>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
                     id="password" 
                     type="password" 
-                    className="pl-10"
+                    className="pl-10 h-11"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                   />
                 </div>
               </div>
-            </CardContent>
-            <CardFooter className="flex flex-col gap-4">
-              <Button className="w-full" type="submit" disabled={isLoading}>
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
-                Sign In
-              </Button>
-              <p className="text-xs text-center text-muted-foreground">
-                First time? <Link href="#" className="text-primary font-bold hover:underline">Contact your Administrator</Link>
-              </p>
-            </CardFooter>
+            </div>
+
+            <Button className="w-full h-11 text-base font-semibold" type="submit" disabled={isLoading}>
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Authenticating...
+                </>
+              ) : (
+                <>
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Enter Portal
+                </>
+              )}
+            </Button>
           </form>
-        </Card>
+
+          <div className="pt-8 border-t text-center space-y-4">
+            <p className="text-sm text-muted-foreground">
+              New staff member? <span className="font-semibold text-foreground">Contact your Administrator</span> for account setup.
+            </p>
+            <div className="flex justify-center gap-4 text-xs text-muted-foreground font-medium">
+              <Link href="#" className="hover:text-primary transition-colors">Privacy Policy</Link>
+              <span>•</span>
+              <Link href="#" className="hover:text-primary transition-colors">Terms of Service</Link>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

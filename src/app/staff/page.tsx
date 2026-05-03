@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking, deleteDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   Table, 
   TableBody, 
@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2, ExternalLink } from 'lucide-react';
+import { Users, UserPlus, Shield, UserCog, Loader2, Search, Info, Edit2, Trash2, Mail } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -58,7 +58,6 @@ export default function StaffManagementPage() {
     lastName: '',
     email: '',
     role: 'Sales Associate' as UserRole,
-    uid: '', 
   });
 
   const staffQuery = useMemoFirebase(() => collection(db, 'staffMembers'), [db]);
@@ -70,33 +69,32 @@ export default function StaffManagementPage() {
   );
 
   const handleAddStaff = () => {
-    if (!newStaff.firstName || !newStaff.lastName || !newStaff.email || !newStaff.uid) {
+    if (!newStaff.firstName || !newStaff.lastName || !newStaff.email) {
       toast({
         variant: "destructive",
         title: "Validation Error",
-        description: "Please fill in all fields including the User UID from the Firebase Console.",
+        description: "Please fill in all fields.",
       });
       return;
     }
 
-    const staffRef = doc(db, 'staffMembers', newStaff.uid);
-    setDocumentNonBlocking(staffRef, {
-      id: newStaff.uid,
+    const colRef = collection(db, 'staffMembers');
+    addDocumentNonBlocking(colRef, {
       firstName: newStaff.firstName,
       lastName: newStaff.lastName,
-      email: newStaff.email,
+      email: newStaff.email.toLowerCase(),
       role: newStaff.role,
       status: 'Active',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    }, { merge: true });
+    });
 
     toast({
-      title: "Staff Profile Linked",
+      title: "Staff Profile Created",
       description: `${newStaff.firstName} is now a ${newStaff.role}.`,
     });
     
-    setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate', uid: '' });
+    setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate' });
     setIsAdding(false);
   };
 
@@ -149,11 +147,9 @@ export default function StaffManagementPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
               <DialogHeader>
-                <DialogTitle className="text-white">Link Staff Profile</DialogTitle>
-                <DialogDescription className="text-muted-foreground text-xs space-y-2 pt-2">
-                  <p>1. Open your <b>Firebase Console</b> &rarr; <b>Authentication</b> &rarr; <b>Users</b>.</p>
-                  <p>2. Create the user if they don't exist.</p>
-                  <p>3. Copy the string in the <b>User UID</b> column (e.g., <code className="text-primary bg-primary/10 px-1 rounded">Yn3dwX3...</code>).</p>
+                <DialogTitle className="text-white">Create Staff Profile</DialogTitle>
+                <DialogDescription className="text-muted-foreground text-xs">
+                  Add a new staff member to the system. They will be identified by their email address when they log in.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -181,27 +177,17 @@ export default function StaffManagementPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-white">Email Address</Label>
-                  <Input 
-                    id="email" 
-                    type="email"
-                    placeholder="juan@hadrico.ph"
-                    className="bg-background border-white/10 text-white"
-                    value={newStaff.email}
-                    onChange={(e) => setNewStaff({...newStaff, email: e.target.value})}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="uid" className="text-white font-bold flex items-center justify-between">
-                    User UID from Console
-                    <Badge variant="outline" className="text-[9px] h-4 border-primary/30 text-primary">REQUIRED</Badge>
-                  </Label>
-                  <Input 
-                    id="uid" 
-                    placeholder="Paste the 28-character UID here"
-                    className="bg-background border-primary/20 text-white focus:ring-primary/50"
-                    value={newStaff.uid}
-                    onChange={(e) => setNewStaff({...newStaff, uid: e.target.value})}
-                  />
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <Input 
+                      id="email" 
+                      type="email"
+                      placeholder="juan@hadrico.ph"
+                      className="bg-background border-white/10 text-white pl-10"
+                      value={newStaff.email}
+                      onChange={(e) => setNewStaff({...newStaff, email: e.target.value})}
+                    />
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="role" className="text-white">System Role</Label>
@@ -222,7 +208,7 @@ export default function StaffManagementPage() {
               </div>
               <DialogFooter className="flex-col sm:flex-row gap-2">
                 <Button variant="ghost" className="text-white hover:bg-white/5 order-2 sm:order-1" onClick={() => setIsAdding(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Link Profile</Button>
+                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Create Profile</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -230,13 +216,9 @@ export default function StaffManagementPage() {
 
         <Alert className="bg-primary/5 border-primary/20 border-dashed">
           <Info className="size-4 text-primary" />
-          <AlertTitle className="text-primary font-bold flex items-center gap-2">
-            Linking User Accounts
-            <ExternalLink className="size-3 opacity-50" />
-          </AlertTitle>
+          <AlertTitle className="text-primary font-bold">Automatic Email Matching</AlertTitle>
           <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-            The <b>User UID</b> is found in your <span className="text-white font-medium">Firebase Console &gt; Authentication</span> dashboard. 
-            Each staff member needs an account there first. Use their <span className="text-white font-medium">UID</span> here to connect their login to their shop permissions.
+            Staff roles are linked automatically based on the <b>Email Address</b>. Make sure the email used here matches the one the staff member uses to log in.
           </AlertDescription>
         </Alert>
 
@@ -365,18 +347,97 @@ export default function StaffManagementPage() {
                       </TableCell>
                     </TableRow>
                   ))}
-                  {filteredStaff?.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic">
-                        No team members found matching your search.
-                      </TableCell>
-                    </TableRow>
-                  )}
                 </TableBody>
               </Table>
             )}
           </CardContent>
         </Card>
+
+        {/* Edit Dialog */}
+        <Dialog open={!!editingStaff} onOpenChange={(open) => !open && setEditingStaff(null)}>
+          <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
+            <DialogHeader>
+              <DialogTitle className="text-white">Edit Staff Profile</DialogTitle>
+              <DialogDescription className="text-muted-foreground text-xs">
+                Update the name, role, or status for {editingStaff?.firstName}.
+              </DialogDescription>
+            </DialogHeader>
+            {editingStaff && (
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-first" className="text-white">First Name</Label>
+                    <Input 
+                      id="edit-first" 
+                      className="bg-background border-white/10 text-white"
+                      value={editingStaff.firstName}
+                      onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-last" className="text-white">Last Name</Label>
+                    <Input 
+                      id="edit-last" 
+                      className="bg-background border-white/10 text-white"
+                      value={editingStaff.lastName}
+                      onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-role" className="text-white">Role</Label>
+                  <Select 
+                    value={editingStaff.role} 
+                    onValueChange={(val: UserRole) => setEditingStaff({...editingStaff, role: val})}
+                  >
+                    <SelectTrigger className="bg-background border-white/10 text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card border-white/10">
+                      <SelectItem value="Admin">Admin</SelectItem>
+                      <SelectItem value="Manager">Manager</SelectItem>
+                      <SelectItem value="Sales Associate">Sales Associate</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-status" className="text-white">Status</Label>
+                  <Select 
+                    value={editingStaff.status} 
+                    onValueChange={(val: 'Active' | 'Inactive') => setEditingStaff({...editingStaff, status: val})}
+                  >
+                    <SelectTrigger className="bg-background border-white/10 text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card border-white/10">
+                      <SelectItem value="Active">Active</SelectItem>
+                      <SelectItem value="Inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button onClick={handleUpdateStaff} className="bg-primary text-black">Save Changes</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation */}
+        <AlertDialog open={!!staffToDelete} onOpenChange={(open) => !open && setStaffToDelete(null)}>
+          <AlertDialogContent className="bg-card border-white/10">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-white">Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription className="text-muted-foreground">
+                This will permanently delete the staff profile for <b>{staffToDelete?.firstName} {staffToDelete?.lastName}</b>. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="bg-transparent text-white hover:bg-white/5 border-white/10">Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90">Delete Profile</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </Shell>
   );

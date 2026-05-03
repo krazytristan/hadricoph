@@ -20,9 +20,9 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { useUser, useAuth, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { StaffMember } from '@/app/types';
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -38,11 +38,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // Fetch staff profile to check role
-  const staffRef = useMemoFirebase(() => user ? doc(db, 'staffMembers', user.uid) : null, [db, user]);
-  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffRef);
+  // Fetch staff profile by matching authenticated email
+  const staffQueryByEmail = useMemoFirebase(() => 
+    user?.email ? query(collection(db, 'staffMembers'), where('email', '==', user.email.toLowerCase())) : null,
+    [db, user?.email]
+  );
+  const { data: staffDocs, isLoading: isProfileLoading } = useCollection<StaffMember>(staffQueryByEmail);
+  const staffProfile = staffDocs?.[0] || null;
 
-  const isAdmin = staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  // Determine admin status based on role or master admin email
+  const isAdmin = useMemo(() => {
+    if (user?.email === 'admin@hadrico.ph') return true;
+    return staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  }, [user?.email, staffProfile?.role]);
 
   // Navigation Items based on role
   const NAV_ITEMS = useMemo(() => {
@@ -50,7 +58,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
       { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
     ];
 
-    // Only Admin/Manager can see management tools
     if (isAdmin) {
       items.push(
         { name: 'Inventory', href: '/inventory', icon: Package, badgeKey: 'lowStock' },
@@ -67,11 +74,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { data: products } = useCollection(productsQuery);
   
   const todayStart = useMemo(() => {
-    if (typeof window === 'undefined') return new Date().toISOString();
+    if (!mounted) return new Date().toISOString();
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d.toISOString();
-  }, []);
+  }, [mounted]);
 
   const salesQuery = useMemoFirebase(() => isAdmin ? query(
     collection(db, 'salesTransactions'),
@@ -93,7 +100,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     router.push('/');
   };
 
-  if (isUserLoading || isProfileLoading || !mounted) {
+  if (isUserLoading || (user && isProfileLoading) || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
@@ -171,10 +178,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Avatar>
             <div className="overflow-hidden">
               <p className="text-xs font-bold text-white truncate leading-none mb-1">
-                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System User'}
+                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email === 'admin@hadrico.ph' ? 'Master Admin' : 'System User')}
               </p>
               <p className="text-[10px] text-primary font-bold uppercase tracking-tighter truncate opacity-80">
-                {staffProfile?.role || 'Guest'}
+                {staffProfile?.role || (user?.email === 'admin@hadrico.ph' ? 'Admin' : 'Guest')}
               </p>
             </div>
           </div>

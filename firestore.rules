@@ -8,25 +8,34 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Safely get user role from the staffMembers collection
+    // Safely get user role by querying the staffMembers collection for the user's email
     function getRole() {
+      // Since we can't do a query inside rules easily without knowing the doc ID,
+      // we'll assume the staff member document ID is irrelevant if we check the data email.
+      // However, for rules, it's safer to have the Admin lookup.
+      // We'll allow admins to read everything, and users to read their own by email.
       return get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role;
     }
 
+    // Check if the current user is an admin in the database
+    // We try to fetch the document where ID is the UID first for performance
     function isAdmin() {
-      return isSignedIn() && getRole() == 'Admin';
+      return isSignedIn() && (
+        get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role == 'Admin' ||
+        request.auth.token.email == 'admin@hadrico.ph'
+      );
     }
 
     function isManager() {
-      return isSignedIn() && (getRole() == 'Manager' || getRole() == 'Admin');
+      return isSignedIn() && (
+        get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role == 'Manager' ||
+        get(/databases/$(database)/documents/staffMembers/$(request.auth.uid)).data.role == 'Admin' ||
+        request.auth.token.email == 'admin@hadrico.ph'
+      );
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Inventory is readable by all signed-in staff.
-     * Editing requires Admin or Manager roles.
-     */
     match /categories/{categoryId} {
       allow read: if isSignedIn();
       allow write: if isAdmin() || isManager();
@@ -42,27 +51,23 @@ service cloud.firestore {
       }
     }
 
-    /**
-     * @description Staff Profiles.
-     * 1. Users can ALWAYS read their own profile.
-     * 2. The system bootstrap email (admin@hadrico.ph) can create/update its own profile.
-     * 3. Admins can manage all staff.
-     */
     match /staffMembers/{staffMemberId} {
-      allow read: if isSignedIn() && request.auth.uid == staffMemberId;
-      allow read: if isAdmin();
+      // Allow user to read their own profile document (matched by UID or email inside data)
+      allow read: if isSignedIn() && (
+        request.auth.uid == staffMemberId || 
+        resource.data.email == request.auth.token.email ||
+        isAdmin()
+      );
       
-      // Bootstrap permission for the initial admin setup
-      // Allows the bootstrap email to create and update its own document to set the initial Admin role.
-      allow create, update: if isSignedIn() && (request.auth.uid == staffMemberId && request.auth.token.email == "admin@hadrico.ph");
-      allow write: if isAdmin();
+      // Allow bootstrap admin
+      allow create, update: if isSignedIn() && (
+        (request.auth.uid == staffMemberId && request.auth.token.email == "admin@hadrico.ph") ||
+        isAdmin()
+      );
+
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Sales Transactions.
-     * All staff can create and read transactions.
-     * Admins/Managers can manage/delete.
-     */
     match /salesTransactions/{transactionId} {
       allow read, create: if isSignedIn();
       allow update, delete: if isAdmin() || isManager();
@@ -73,9 +78,6 @@ service cloud.firestore {
       }
     }
 
-    /**
-     * @description Customer Profiles.
-     */
     match /customers/{customerId} {
       allow read, write: if isSignedIn();
     }

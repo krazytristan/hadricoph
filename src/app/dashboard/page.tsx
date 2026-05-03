@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -127,7 +128,7 @@ export default function DashboardPage() {
     const transactionData = {
       id: transactionId,
       transactionDateTime: new Date().toISOString(),
-      staffMemberId: user.uid,
+      staffMemberId: user.email || user.uid,
       customerId: selectedCustomer?.id || null,
       subtotalAmount: subtotal,
       discountAmount: appliedDiscount,
@@ -150,7 +151,7 @@ export default function DashboardPage() {
         unitPrice: item.price,
         itemDiscountAmount: 0,
         itemTotal: item.price * item.quantity,
-        staffMemberId: user.uid,
+        staffMemberId: user.email || user.uid,
         customerId: selectedCustomer?.id || null,
       }, { merge: true });
 

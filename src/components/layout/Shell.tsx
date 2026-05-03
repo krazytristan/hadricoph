@@ -1,8 +1,8 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Package, 
@@ -13,11 +13,15 @@ import {
   ShoppingBag,
   MapPin,
   Menu,
-  X
+  X,
+  User as UserIcon,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useUser, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 const NAV_ITEMS = [
   { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
@@ -28,22 +32,49 @@ const NAV_ITEMS = [
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+
+  useEffect(() => {
+    if (!isUserLoading && !user && pathname !== '/' && pathname !== '/login') {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, pathname, router]);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/');
+  };
+
+  if (isUserLoading) {
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
+        <Loader2 className="size-8 animate-spin text-primary" />
+        <p className="text-sm font-medium text-muted-foreground">Authenticating session...</p>
+      </div>
+    );
+  }
+
+  if (!user && pathname !== '/' && pathname !== '/login') {
+    return null; // Redirecting in useEffect
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Sidebar Desktop */}
       <aside className="hidden md:flex w-64 flex-col bg-card border-r shadow-sm">
         <div className="p-6 flex flex-col gap-1">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-xl">
+          <Link href="/" className="flex items-center gap-2 mb-2 group">
+            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-xl transition-transform group-hover:scale-105">
               H
             </div>
             <div>
               <h1 className="font-headline font-bold text-lg leading-tight">HadriCo</h1>
               <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">Checkout</p>
             </div>
-          </div>
+          </Link>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <MapPin className="size-3" />
             <span>Lipa City, PH</span>
@@ -74,16 +105,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
         <div className="p-4 border-t space-y-2">
           <div className="flex items-center gap-3 p-2 bg-secondary/50 rounded-lg">
-            <Avatar className="size-8">
-              <AvatarImage src="https://picsum.photos/seed/staff-1/40" />
-              <AvatarFallback>ST</AvatarFallback>
+            <Avatar className="size-8 border border-primary/20">
+              <AvatarImage src={user?.photoURL || undefined} />
+              <AvatarFallback className="bg-primary/10 text-primary">
+                {user?.email?.[0].toUpperCase() || <UserIcon className="size-4" />}
+              </AvatarFallback>
             </Avatar>
             <div className="overflow-hidden">
-              <p className="text-sm font-semibold truncate">Hadri Staff</p>
-              <p className="text-xs text-muted-foreground truncate italic">Main Branch</p>
+              <p className="text-sm font-semibold truncate leading-none mb-1">
+                {user?.displayName || (user?.isAnonymous ? 'Guest Customer' : 'Staff Member')}
+              </p>
+              <p className="text-[10px] text-muted-foreground truncate italic">
+                {user?.email || 'Authenticated Portal'}
+              </p>
             </div>
           </div>
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive" size="sm">
+          <Button 
+            variant="ghost" 
+            className="w-full justify-start text-muted-foreground hover:text-destructive hover:bg-destructive/5" 
+            size="sm"
+            onClick={handleLogout}
+          >
             <LogOut className="size-4 mr-2" />
             Logout
           </Button>
@@ -121,6 +163,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {item.name}
               </Link>
             ))}
+            <div className="pt-4 mt-4 border-t">
+              <Button variant="ghost" className="w-full justify-start text-destructive" onClick={handleLogout}>
+                <LogOut className="mr-3 size-5" /> Logout
+              </Button>
+            </div>
           </nav>
         </div>
       )}

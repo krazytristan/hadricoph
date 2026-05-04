@@ -21,6 +21,7 @@ import {
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { Product } from './types';
+import { Badge } from '@/components/ui/badge';
 
 export default function LandingPage() {
   const db = useFirestore();
@@ -50,7 +51,7 @@ export default function LandingPage() {
           </div>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-8 items-center">
-          <Link className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block" href="/login">
+          <Link className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block" href="/collections">
             Collections
           </Link>
           <Link className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block" href="/login">
@@ -61,7 +62,7 @@ export default function LandingPage() {
             <Link href="/login">Staff Login</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-            <Link href="/login">Shop Now</Link>
+            <Link href="/collections">Shop Now</Link>
           </Button>
         </nav>
       </header>
@@ -91,12 +92,12 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
               <Button asChild size="lg" className="px-12 rounded-full h-14 text-base font-bold bg-primary text-black hover:bg-primary/90">
-                <Link href="/login">
-                  Enter Portal <ArrowRight className="ml-2 size-5" />
+                <Link href="/collections">
+                  View Collection <ArrowRight className="ml-2 size-5" />
                 </Link>
               </Button>
               <Button variant="outline" size="lg" className="px-12 rounded-full h-14 border-white/10 text-white hover:bg-white/5">
-                <Link href="#featured">Our Collection</Link>
+                <Link href="/collections#all">Shop All Pieces</Link>
               </Button>
             </div>
           </div>
@@ -111,8 +112,8 @@ export default function LandingPage() {
                 <div className="h-1 w-24 bg-primary rounded-full" />
                 <p className="text-muted-foreground text-lg font-medium opacity-60">Hand-selected highlights from our Lipa City studio.</p>
               </div>
-              <Link href="/login" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-4 py-2 rounded-full">
-                Enter Store <ChevronRight className="size-4" />
+              <Link href="/collections" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-4 py-2 rounded-full">
+                Full Collection <ChevronRight className="size-4" />
               </Link>
             </div>
 
@@ -267,10 +268,10 @@ export default function LandingPage() {
           <div className="space-y-6">
             <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Shopping</h4>
             <ul className="space-y-4 text-sm text-muted-foreground font-bold uppercase tracking-widest text-[10px]">
-              <li><Link href="/login" className="hover:text-primary transition-colors">Signature Tops</Link></li>
-              <li><Link href="/login" className="hover:text-primary transition-colors">Tailored Bottoms</Link></li>
-              <li><Link href="/login" className="hover:text-primary transition-colors">Luxe Accessories</Link></li>
-              <li><Link href="/login" className="hover:text-primary transition-colors">New Season</Link></li>
+              <li><Link href="/collections" className="hover:text-primary transition-colors">Signature Tops</Link></li>
+              <li><Link href="/collections" className="hover:text-primary transition-colors">Tailored Bottoms</Link></li>
+              <li><Link href="/collections" className="hover:text-primary transition-colors">Luxe Accessories</Link></li>
+              <li><Link href="/collections" className="hover:text-primary transition-colors">New Season</Link></li>
             </ul>
           </div>
 

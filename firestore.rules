@@ -29,28 +29,30 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /categories/{categoryId} {
-      allow read: if isSignedIn();
+      // Allow public browsing for categories
+      allow read: if true;
       allow write: if isSignedIn();
     }
 
     match /products/{productId} {
-      allow read: if isSignedIn();
+      // Allow public browsing for products
+      allow read: if true;
       allow write: if isSignedIn();
 
       match /variants/{variantId} {
-        allow read: if isSignedIn();
+        allow read: if true;
         allow write: if isSignedIn();
       }
     }
 
     match /staffMembers/{staffEmail} {
-      // Per user request: All authenticated staff can view and manage the team
+      // Staff roster management requires authentication
       allow read, write: if isSignedIn();
     }
 
     match /salesTransactions/{transactionId} {
+      // Transactions are private and require authentication
       allow read, create: if isSignedIn();
-      // Allow all staff to manage transactions for the prototype/MVP
       allow update, delete: if isSignedIn();
 
       match /salesItems/{salesItemId} {
@@ -60,6 +62,7 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
+      // Customer profiles are private and require authentication
       allow read, write: if isSignedIn();
     }
   }

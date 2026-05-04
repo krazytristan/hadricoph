@@ -54,9 +54,9 @@ export default function TestimonialsPage() {
   const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-
   const [quote, setQuote] = useState('');
 
+  // Role check for management permissions
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
@@ -64,14 +64,14 @@ export default function TestimonialsPage() {
 
   const isAdmin = staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager' || user?.email === 'admin@hadrico.ph';
 
-  // Fetch Testimonials
+  // Fetch Testimonials for the management table
   const testimonialsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'testimonials');
   }, [db, user]);
   const { data: testimonials, isLoading } = useCollection<Testimonial>(testimonialsQuery);
 
-  // Fetch Customers for selection
+  // Fetch Customers for identity linking
   const customersQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'customers');
@@ -93,14 +93,14 @@ export default function TestimonialsPage() {
       toast({ variant: "destructive", title: "Member Required", description: "Please identify the customer first." });
       return;
     }
-    if (!quote) {
+    if (!quote.trim()) {
       toast({ variant: "destructive", title: "Feedback Missing", description: "Please type the client's reflection." });
       return;
     }
 
     const colRef = collection(db, 'testimonials');
     addDocumentNonBlocking(colRef, {
-      quote,
+      quote: quote.trim(),
       author: `${selectedCustomer.firstName} ${selectedCustomer.lastName}`,
       location: selectedCustomer.address || 'Lipa City',
       role: 'Luxe Society Member',
@@ -117,16 +117,19 @@ export default function TestimonialsPage() {
   const handleUpdate = () => {
     if (!editingTestimonial) return;
     const docRef = doc(db, 'testimonials', editingTestimonial.id);
-    updateDocumentNonBlocking(docRef, editingTestimonial);
-    toast({ title: "Changes Saved", description: "Reflection updated." });
+    updateDocumentNonBlocking(docRef, {
+      ...editingTestimonial,
+      quote: editingTestimonial.quote.trim()
+    });
+    toast({ title: "Changes Saved", description: "Reflection narrative updated." });
     setEditingTestimonial(null);
   };
 
   const handleDelete = (id: string) => {
-    if (!confirm('Permanently remove this client reflection?')) return;
+    if (!confirm('Are you sure you want to permanently remove this client reflection?')) return;
     const docRef = doc(db, 'testimonials', id);
     deleteDocumentNonBlocking(docRef);
-    toast({ title: "Removed", description: "Testimonial deleted." });
+    toast({ title: "Removed", description: "Testimonial deleted from landing page." });
   };
 
   if (!isAdmin && !isLoading) {
@@ -146,7 +149,7 @@ export default function TestimonialsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Client Reflections</h1>
-            <p className="text-sm text-muted-foreground">Manage artisanal feedback from your registered society members.</p>
+            <p className="text-sm text-muted-foreground">Manage feedback from your registered society members.</p>
           </div>
           
           <Dialog open={isAdding} onOpenChange={(open) => {
@@ -162,7 +165,7 @@ export default function TestimonialsPage() {
               <DialogHeader>
                 <DialogTitle className="text-white font-headline">Add Society Reflection</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-xs">
-                  Select a member from the society to link their identity to the feedback.
+                  Link this feedback to a registered customer. Details will be pulled from their profile.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-6 py-4">
@@ -172,7 +175,7 @@ export default function TestimonialsPage() {
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                       <Input 
-                        placeholder="Search society members..." 
+                        placeholder="Search by name or email..." 
                         className="pl-10 bg-background border-white/10 h-11"
                         value={customerSearch}
                         onChange={(e) => setCustomerSearch(e.target.value)}
@@ -207,7 +210,7 @@ export default function TestimonialsPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Selected Identity</Label>
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Selected Member</Label>
                     <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-xl">
                       <div className="flex items-center gap-3">
                         <div className="size-10 rounded-full bg-primary flex items-center justify-center text-black font-bold">
@@ -215,7 +218,9 @@ export default function TestimonialsPage() {
                         </div>
                         <div>
                           <p className="text-sm font-bold text-white">{selectedCustomer.firstName} {selectedCustomer.lastName}</p>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold">{selectedCustomer.address || 'Lipa City'}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">
+                            {selectedCustomer.address || 'Lipa City Society'}
+                          </p>
                         </div>
                       </div>
                       <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-white" onClick={() => setSelectedCustomer(null)}>
@@ -226,21 +231,21 @@ export default function TestimonialsPage() {
                 )}
 
                 <div className={cn("space-y-2", !selectedCustomer && "opacity-20 pointer-events-none")}>
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">The Client Reflection</Label>
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Reflection Narrative</Label>
                   <Textarea 
                     value={quote} 
                     onChange={(e) => setQuote(e.target.value)} 
-                    placeholder="Type the customer's feedback here..."
-                    className="bg-background border-white/10 min-h-[120px] text-xs italic"
+                    placeholder="Type the customer's experience or feedback..."
+                    className="bg-background border-white/10 min-h-[120px] text-xs italic leading-relaxed"
                   />
-                  <p className="text-[10px] text-muted-foreground/60 italic">This content will be displayed exactly as typed on the landing page reflections section.</p>
+                  <p className="text-[10px] text-muted-foreground/60 italic">This content will be featured exactly as typed on the public landing page.</p>
                 </div>
               </div>
               <DialogFooter>
                 <Button 
                   onClick={handleAdd} 
-                  disabled={!selectedCustomer || !quote}
-                  className="bg-primary text-black font-bold w-full h-12 uppercase tracking-widest text-xs"
+                  disabled={!selectedCustomer || !quote.trim()}
+                  className="bg-primary text-black font-bold w-full h-12 uppercase tracking-widest text-xs shadow-lg"
                 >
                   Publish to Landing Page
                 </Button>
@@ -262,8 +267,8 @@ export default function TestimonialsPage() {
                   <TableRow className="border-white/5">
                     <TableHead className="text-[10px] font-bold uppercase text-muted-foreground px-6 py-5">Society Member</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Reflection Narrative</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Provenance</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase text-muted-foreground px-6">Actions</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Location</TableHead>
+                    <TableHead className="text-right text-[10px] font-bold uppercase text-muted-foreground px-6">Manage</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -276,12 +281,12 @@ export default function TestimonialsPage() {
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm font-bold text-white uppercase tracking-tight">{t.author}</span>
-                            <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-70">{t.role}</span>
+                            <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-70">Luxe Society</span>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <p className="text-xs text-muted-foreground italic max-w-[400px] line-clamp-2">
+                        <p className="text-xs text-muted-foreground italic max-w-[400px] line-clamp-2 leading-relaxed">
                           "{t.quote}"
                         </p>
                       </TableCell>
@@ -292,11 +297,21 @@ export default function TestimonialsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right px-6">
-                        <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button size="icon" variant="ghost" className="size-8 text-primary hover:bg-primary/10" onClick={() => setEditingTestimonial(t)}>
+                        <div className="flex justify-end gap-2">
+                          <Button 
+                            size="icon" 
+                            variant="ghost" 
+                            className="size-8 text-primary hover:bg-primary/10" 
+                            onClick={() => setEditingTestimonial(t)}
+                          >
                             <Edit2 className="size-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="size-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(t.id)}>
+                          <Button 
+                            size="icon" 
+                            variant="ghost" 
+                            className="size-8 text-destructive hover:bg-destructive/10" 
+                            onClick={() => handleDelete(t.id)}
+                          >
                             <Trash2 className="size-4" />
                           </Button>
                         </div>
@@ -311,8 +326,8 @@ export default function TestimonialsPage() {
                   <Quote className="size-10 text-muted-foreground opacity-10" />
                 </div>
                 <div className="space-y-2">
-                  <p className="text-sm font-bold uppercase tracking-widest text-white">No Reflections Managed</p>
-                  <p className="text-xs text-muted-foreground">Identify a customer and record their feedback to showcase your boutique's impact.</p>
+                  <p className="text-sm font-bold uppercase tracking-widest text-white">No Reflections Found</p>
+                  <p className="text-xs text-muted-foreground">Select a registered member to publish their feedback to the landing page.</p>
                 </div>
               </div>
             )}
@@ -320,31 +335,38 @@ export default function TestimonialsPage() {
         </Card>
       </div>
 
-      {/* Edit Dialog - Only allowing Quote update to maintain link to customer details */}
+      {/* Edit Dialog */}
       <Dialog open={!!editingTestimonial} onOpenChange={(open) => !open && setEditingTestimonial(null)}>
         <DialogContent className="bg-card border-white/10 text-white shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="font-headline text-white">Update Reflection Content</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">Updating feedback for {editingTestimonial?.author}. Name and location are managed via their society profile.</DialogDescription>
+            <DialogTitle className="font-headline text-white uppercase tracking-tight">Edit Narrative</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Updating the reflection for {editingTestimonial?.author}. Member identity details are preserved.
+            </DialogDescription>
           </DialogHeader>
           {editingTestimonial && (
             <div className="grid gap-4 py-4">
-              <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">
+              <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg border border-white/5">
                 <User className="size-4 text-primary" />
-                <span className="text-xs font-bold uppercase tracking-widest">{editingTestimonial.author}</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-white">{editingTestimonial.author}</span>
               </div>
               <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Revised Reflection</Label>
+                <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Revised Narrative</Label>
                 <Textarea 
                   value={editingTestimonial.quote} 
                   onChange={(e) => setEditingTestimonial({...editingTestimonial, quote: e.target.value})} 
-                  className="bg-background border-white/10 min-h-[120px] text-xs italic" 
+                  className="bg-background border-white/10 min-h-[120px] text-xs italic leading-relaxed" 
                 />
               </div>
             </div>
           )}
           <DialogFooter>
-            <Button onClick={handleUpdate} className="bg-primary text-black font-bold w-full h-11 uppercase tracking-widest text-xs">Update Reflection</Button>
+            <Button 
+              onClick={handleUpdate} 
+              className="bg-primary text-black font-bold w-full h-11 uppercase tracking-widest text-xs shadow-lg"
+            >
+              Save Changes
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

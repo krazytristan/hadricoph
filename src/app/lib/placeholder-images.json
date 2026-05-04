@@ -1,3 +1,4 @@
+
 {
   "placeholderImages": [
     {
@@ -29,6 +30,18 @@
       "description": "Minimalist Canvas Cap",
       "imageUrl": "https://picsum.photos/seed/hadr-5/600/600",
       "imageHint": "canvas cap"
+    },
+    {
+      "id": "hero-main",
+      "description": "Editorial Fashion Shot",
+      "imageUrl": "https://picsum.photos/seed/hadr-hero-luxe/1200/800",
+      "imageHint": "luxury fashion"
+    },
+    {
+      "id": "quality-craft",
+      "description": "Close up of fabric and stitching",
+      "imageUrl": "https://picsum.photos/seed/hadr-craft/800/600",
+      "imageHint": "sewing fabric"
     }
   ]
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -8,18 +9,13 @@ import {
   ChevronRight, 
   Star, 
   ArrowRight, 
-  Zap, 
   CheckCircle2, 
   MapPin,
-  Facebook,
-  Instagram,
   Loader2,
   Sparkles,
   Mail,
-  X,
-  Tag,
-  Info,
-  LogIn
+  LogIn,
+  Info
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
@@ -48,6 +44,13 @@ export default function LandingPage() {
 
   const { data: featuredProducts, isLoading } = useCollection<Product>(featuredQuery);
 
+  const scrollToSection = (id: string) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       {/* Navigation */}
@@ -62,11 +65,14 @@ export default function LandingPage() {
           </div>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-8 items-center">
-          <Link className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block" href="/collections">
-            Collections
-          </Link>
           <button 
-            onClick={() => document.getElementById('footer')?.scrollIntoView({ behavior: 'smooth' })}
+            onClick={() => scrollToSection('featured')}
+            className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block"
+          >
+            Collections
+          </button>
+          <button 
+            onClick={() => scrollToSection('footer')}
             className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block"
           >
             Visit Us
@@ -107,18 +113,18 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
               <Button asChild size="lg" className="px-12 rounded-full h-14 text-base font-bold bg-primary text-black hover:bg-primary/90">
                 <Link href="/collections">
-                  Shop Online <ArrowRight className="ml-2 size-5" />
+                  Shop Full Boutique <ArrowRight className="ml-2 size-5" />
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="px-12 rounded-full h-14 border-white/10 text-white hover:bg-white/5">
-                <Link href="/register">Create Shopper Profile</Link>
+                <Link href="/register">Join Luxe Society</Link>
               </Button>
             </div>
           </div>
         </section>
 
         {/* Signature Pieces Showcase Section */}
-        <section id="featured" className="w-full py-24 bg-card border-b border-white/5 scroll-mt-20">
+        <section id="featured" className="w-auto py-24 bg-card border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
               <div className="space-y-4">
@@ -127,7 +133,7 @@ export default function LandingPage() {
                 <p className="text-muted-foreground text-lg font-medium opacity-60">Hand-selected highlights from our Lipa City studio.</p>
               </div>
               <Link href="/collections" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-4 py-2 rounded-full">
-                View All <ChevronRight className="size-4" />
+                Browse Full Catalog <ChevronRight className="size-4" />
               </Link>
             </div>
 
@@ -157,7 +163,7 @@ export default function LandingPage() {
                           variant="outline" 
                           className="border-primary text-primary hover:bg-primary hover:text-black rounded-full px-8 font-bold"
                         >
-                          View Details
+                          View Piece Details
                         </Button>
                       </div>
                     </div>
@@ -189,7 +195,7 @@ export default function LandingPage() {
         </section>
 
         {/* Philosophy Section */}
-        <section className="w-full py-24 border-b border-white/5">
+        <section className="w-auto py-24 border-b border-white/5">
           <div className="container px-6 mx-auto">
             <div className="grid md:grid-cols-3 gap-12">
               <div className="space-y-4">
@@ -224,7 +230,7 @@ export default function LandingPage() {
         </section>
 
         {/* Newsletter Section */}
-        <section className="w-full py-24 bg-black overflow-hidden relative border-b border-white/5">
+        <section className="w-auto py-24 bg-black overflow-hidden relative border-b border-white/5">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-full bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
           <div className="container px-6 mx-auto relative z-10 text-center space-y-8">
             <div className="max-w-2xl mx-auto space-y-4">
@@ -292,7 +298,7 @@ export default function LandingPage() {
 
                 <div className="mt-auto pt-8 border-t border-white/5 flex flex-col gap-4">
                   <Button asChild className="w-full h-14 rounded-full bg-primary text-black font-bold text-xs uppercase tracking-widest shadow-lg">
-                    <Link href="/login">Order Online Now</Link>
+                    <Link href="/login">Order Piece Online</Link>
                   </Button>
                 </div>
               </div>
@@ -321,10 +327,11 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="space-y-6">
-            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Collections</h4>
+            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Boutique</h4>
             <ul className="space-y-4 text-sm text-muted-foreground font-bold uppercase tracking-widest text-[10px]">
-              <li><Link href="/collections" className="hover:text-primary transition-colors">Shop All</Link></li>
-              <li><Link href="/collections" className="hover:text-primary transition-colors">New Season</Link></li>
+              <li><Link href="/collections" className="hover:text-primary transition-colors">Shop Full Catalog</Link></li>
+              <li><button onClick={() => scrollToSection('featured')} className="hover:text-primary transition-colors">Signature Pieces</button></li>
+              <li><Link href="/register" className="hover:text-primary transition-colors">Join Luxe Society</Link></li>
             </ul>
           </div>
           <div className="space-y-6">
@@ -336,6 +343,7 @@ export default function LandingPage() {
                   <p className="text-[10px] font-bold uppercase tracking-widest leading-relaxed">
                     61 A.Mabini St. Brgy 5 <br /> Lipa City, Batangas 4217
                   </p>
+                  <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-tighter">Google Maps: HadriCo Clothing</p>
                 </div>
               </div>
             </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -58,7 +57,7 @@ export default function CollectionsPage() {
             <Link href="/">Back to Home</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-            <Link href="/login">Portal Login</Link>
+            <Link href="/login">Login</Link>
           </Button>
         </nav>
       </header>
@@ -115,9 +114,9 @@ export default function CollectionsPage() {
 
               <div className="relative w-full lg:w-96">
                 <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input 
+                <input 
                   placeholder="Search products..." 
-                  className="pl-12 h-12 bg-card border-white/5 rounded-full focus:ring-primary/20"
+                  className="w-full bg-card border border-white/5 rounded-full px-12 h-12 text-sm focus:outline-none focus:ring-1 focus:ring-primary/20"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />

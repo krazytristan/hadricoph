@@ -76,7 +76,7 @@ export default function LandingPage() {
             <Link href="/login"><LogIn className="size-3" /> Login</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-            <Link href="/collections">Enter Boutique</Link>
+            <Link href="/collections">Shop Online</Link>
           </Button>
         </nav>
       </header>
@@ -117,17 +117,17 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Signature Collection Showcase Section */}
+        {/* Signature Pieces Showcase Section */}
         <section id="featured" className="w-full py-24 bg-card border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
               <div className="space-y-4">
-                <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white font-headline uppercase leading-none">Signature Collection</h2>
+                <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white font-headline uppercase leading-none">Signature Pieces</h2>
                 <div className="h-1 w-24 bg-primary rounded-full" />
                 <p className="text-muted-foreground text-lg font-medium opacity-60">Hand-selected highlights from our Lipa City studio.</p>
               </div>
               <Link href="/collections" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-4 py-2 rounded-full">
-                Full Collection <ChevronRight className="size-4" />
+                View All <ChevronRight className="size-4" />
               </Link>
             </div>
 
@@ -180,7 +180,7 @@ export default function LandingPage() {
               <div className="py-24 text-center space-y-6 bg-white/5 rounded-3xl border border-dashed border-white/10">
                 <ShoppingBag className="size-12 mx-auto text-muted-foreground opacity-20" />
                 <div className="space-y-2">
-                  <p className="text-white font-bold font-headline uppercase tracking-widest">New Collection Arriving Soon</p>
+                  <p className="text-white font-bold font-headline uppercase tracking-widest">New Pieces Arriving Soon</p>
                   <p className="text-xs text-muted-foreground">Our artisans are currently curating the next signature showcase.</p>
                 </div>
               </div>

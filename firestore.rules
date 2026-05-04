@@ -13,13 +13,13 @@ service cloud.firestore {
     function isStaff() {
       return isSignedIn() && (
         request.auth.token.email == 'admin@hadrico.ph' ||
-        exists(/databases/$(database)/documents/staffMembers/$(request.auth.token.email.lower()))
+        exists(/databases/$(database)/documents/staffMembers/$(request.auth.token.email))
       );
     }
 
     // Safely retrieve staff data
     function getStaffData() {
-      return get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email.lower())).data;
+      return get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email)).data;
     }
 
     function isAdmin() {

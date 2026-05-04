@@ -71,24 +71,40 @@ export function Shell({ children }: { children: React.ReactNode }) {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
+  const isAdmin = useMemo(() => {
+    const userEmail = user?.email?.toLowerCase();
+    if (userEmail === 'admin@hadrico.ph') return true;
+    return staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  }, [user?.email, staffProfile?.role]);
+
+  const isStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
+
   useEffect(() => {
     async function verifyAccess() {
       if (!mounted || isUserLoading || isProfileLoading) return;
 
       if (user) {
         const userEmail = user.email?.toLowerCase();
-        const staffRef = doc(db, 'staffMembers', userEmail!);
-        const staffSnap = await getDoc(staffRef);
+        
+        // If they are on a staff-only page but aren't staff, redirect them
+        const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/customers', '/testimonials', '/reports'];
+        const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
+        
+        if (isStaffPath && !isStaff) {
+          toast({ variant: "destructive", title: "Access Restricted", description: "You are not authorized to view management portals." });
+          router.push('/collections');
+          return;
+        }
 
-        if (!staffSnap.exists()) {
-          // If not staff, check if customer
+        // Basic sanity check for unlinked accounts
+        if (!isStaff) {
           const customerRef = doc(db, 'customers', userEmail!);
           const customerSnap = await getDoc(customerRef);
-
-          if (!customerSnap.exists() && userEmail !== 'admin@hadrico.ph') {
+          if (!customerSnap.exists()) {
             toast({ variant: "destructive", title: "Access Denied", description: "Account not authorized for portal." });
             signOut(auth);
             router.push('/login');
+            return;
           }
         }
       } else if (pathname !== '/' && pathname !== '/login' && pathname !== '/register' && pathname !== '/collections') {
@@ -97,15 +113,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       setIsCheckingAuth(false);
     }
     verifyAccess();
-  }, [mounted, isUserLoading, isProfileLoading, user, staffProfile, auth, router, toast, pathname, db]);
-
-  const isAdmin = useMemo(() => {
-    const userEmail = user?.email?.toLowerCase();
-    if (userEmail === 'admin@hadrico.ph') return true;
-    return staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
-  }, [user?.email, staffProfile?.role]);
-
-  const isStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
+  }, [mounted, isUserLoading, isProfileLoading, user, staffProfile, isStaff, auth, router, toast, pathname, db]);
 
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff) {

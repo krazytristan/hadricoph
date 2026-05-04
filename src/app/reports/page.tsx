@@ -54,9 +54,17 @@ export default function ReportsPage() {
   }, []);
   
   const staffDocRef = useMemoFirebase(() => {
-    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+    const email = user?.email?.toLowerCase();
+    return email ? doc(db, 'staffMembers', email) : null;
   }, [db, user?.email]);
+  
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
+
+  const isAuthorizedStaff = useMemo(() => {
+    if (!mounted || isProfileLoading || !user) return false;
+    const userEmail = user.email?.toLowerCase();
+    return userEmail === 'admin@hadrico.ph' || !!staffProfile;
+  }, [mounted, isProfileLoading, user, staffProfile]);
 
   const isAdmin = useMemo(() => {
     const email = user?.email?.toLowerCase();
@@ -64,24 +72,22 @@ export default function ReportsPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // Only fetch if user is confirmed as admin/staff
-    if (!user || isProfileLoading || (!staffProfile && user?.email !== 'admin@hadrico.ph')) return null;
+    // Only fire if authorized staff to prevent list permission errors
+    if (!isAuthorizedStaff) return null;
     
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc'),
       limit(1000) 
     );
-  }, [db, user, isProfileLoading, staffProfile]);
+  }, [db, isAuthorizedStaff]);
   
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const productsQuery = useMemoFirebase(() => {
-    // Only fetch if user is confirmed as admin/staff
-    if (!user || isProfileLoading || (!staffProfile && user?.email !== 'admin@hadrico.ph')) return null;
-    
+    if (!isAuthorizedStaff) return null;
     return collection(db, 'products');
-  }, [db, user, isProfileLoading, staffProfile]);
+  }, [db, isAuthorizedStaff]);
   
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
@@ -167,7 +173,7 @@ export default function ReportsPage() {
 
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
-  if (!isAdmin && mounted && staffProfile) {
+  if (!isAuthorizedStaff && mounted && !isProfileLoading) {
     return (
       <Shell>
         <div className="h-[60vh] flex flex-col items-center justify-center gap-6 text-center">
@@ -179,7 +185,7 @@ export default function ReportsPage() {
             <p className="text-muted-foreground text-sm max-w-[400px]">Only administrators and managers can view boutique performance reports and business intelligence.</p>
           </div>
           <Button asChild variant="outline" className="border-white/10 text-white">
-            <Link href="/dashboard">Return to Terminal</Link>
+            <Link href="/collections">Return to Boutique</Link>
           </Button>
         </div>
       </Shell>

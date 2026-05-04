@@ -47,9 +47,17 @@ export default function HistoryPage() {
   }, []);
 
   const staffDocRef = useMemoFirebase(() => {
-    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+    const email = user?.email?.toLowerCase();
+    return email ? doc(db, 'staffMembers', email) : null;
   }, [db, user?.email]);
+  
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
+
+  const isAuthorized = useMemo(() => {
+    if (!mounted || isProfileLoading || !user) return false;
+    const userEmail = user.email?.toLowerCase();
+    return userEmail === 'admin@hadrico.ph' || !!staffProfile;
+  }, [mounted, isProfileLoading, user, staffProfile]);
 
   const isAdmin = useMemo(() => {
     const email = user?.email?.toLowerCase();
@@ -57,17 +65,17 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Only fire query if user is confirmed as staff/admin to prevent permission errors
-    if (!user || isProfileLoading || (!staffProfile && user?.email !== 'admin@hadrico.ph')) return null;
+    // CRITICAL: Only fire query if user is explicitly authorized staff to prevent permission errors
+    if (!isAuthorized) return null;
     
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc')
     );
-  }, [db, user, isProfileLoading, staffProfile]);
+  }, [db, isAuthorized]);
 
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
-  const isLoading = isSalesLoading || isProfileLoading;
+  const isLoading = isSalesLoading || isProfileLoading || !mounted;
 
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {

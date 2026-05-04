@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -248,47 +247,45 @@ export default function LandingPage() {
 
         {/* Editorial Narrative Section */}
         <section className="w-full py-24 bg-background overflow-hidden">
-          <div className="container px-6 mx-auto">
-            <div className="grid lg:grid-cols-2 gap-16 items-center">
-              <div className="relative group">
-                <div className="absolute -inset-4 bg-primary/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                <img 
-                  src="https://picsum.photos/seed/hadr-edit-1/1200/1600" 
-                  alt="HadriCo Editorial" 
-                  className="relative rounded-3xl object-cover aspect-[3/4] w-full grayscale shadow-2xl transition-transform duration-1000 group-hover:scale-105"
-                  data-ai-hint="editorial fashion"
-                />
-                <div className="absolute bottom-12 -right-8 bg-primary p-8 rounded-3xl text-black shadow-2xl hidden md:block">
-                  <Camera className="size-8 mb-4" />
-                  <p className="font-headline font-bold text-2xl leading-tight">Editorial <br /> <span className="uppercase">Volume I</span></p>
-                </div>
+          <div className="container px-6 mx-auto grid lg:grid-cols-2 gap-16 items-center">
+            <div className="relative group">
+              <div className="absolute -inset-4 bg-primary/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+              <img 
+                src="https://picsum.photos/seed/hadr-edit-1/1200/1600" 
+                alt="HadriCo Editorial" 
+                className="relative rounded-3xl object-cover aspect-[3/4] w-full grayscale shadow-2xl transition-transform duration-1000 group-hover:scale-105"
+                data-ai-hint="editorial fashion"
+              />
+              <div className="absolute bottom-12 -right-8 bg-primary p-8 rounded-3xl text-black shadow-2xl hidden md:block">
+                <Camera className="size-8 mb-4" />
+                <p className="font-headline font-bold text-2xl leading-tight">Editorial <br /> <span className="uppercase">Volume I</span></p>
               </div>
-              <div className="space-y-8">
-                <div className="space-y-4">
-                  <h3 className="text-4xl md:text-6xl font-bold font-headline text-white leading-none uppercase tracking-tighter">Artisanal <br /> <span className="text-primary">Expression.</span></h3>
-                  <p className="text-muted-foreground text-lg leading-relaxed max-w-md">
-                    We believe clothing should be a reflection of identity. Our Lipa City studio is dedicated to creating pieces that balance avant-garde silhouettes with everyday comfort.
-                  </p>
-                </div>
-                <div className="space-y-6">
-                  {[
-                    { title: 'Zero Waste Commitment', desc: 'Sustainable patterns that minimize fabric loss.' },
-                    { title: 'Bespoke Sourcing', desc: 'Working directly with local Batangas textile suppliers.' },
-                    { title: 'Lifetime Quality', desc: 'Double-stitched seams designed for longevity.' }
-                  ].map((item, idx) => (
-                    <div key={idx} className="flex gap-4 p-4 rounded-2xl hover:bg-white/5 transition-colors border border-transparent hover:border-white/10">
-                      <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">{idx + 1}</div>
-                      <div>
-                        <h4 className="text-white font-bold text-sm uppercase tracking-widest">{item.title}</h4>
-                        <p className="text-muted-foreground text-xs">{item.desc}</p>
-                      </div>
+            </div>
+            <div className="space-y-8">
+              <div className="space-y-4">
+                <h3 className="text-4xl md:text-6xl font-bold font-headline text-white leading-none uppercase tracking-tighter">Artisanal <br /> <span className="text-primary">Expression.</span></h3>
+                <p className="text-muted-foreground text-lg leading-relaxed max-w-md">
+                  We believe clothing should be a reflection of identity. Our Lipa City studio is dedicated to creating pieces that balance avant-garde silhouettes with everyday comfort.
+                </p>
+              </div>
+              <div className="space-y-6">
+                {[
+                  { title: 'Zero Waste Commitment', desc: 'Sustainable patterns that minimize fabric loss.' },
+                  { title: 'Bespoke Sourcing', desc: 'Working directly with local Batangas textile suppliers.' },
+                  { title: 'Lifetime Quality', desc: 'Double-stitched seams designed for longevity.' }
+                ].map((item, idx) => (
+                  <div key={idx} className="flex gap-4 p-4 rounded-2xl hover:bg-white/5 transition-colors border border-transparent hover:border-white/10">
+                    <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">{idx + 1}</div>
+                    <div>
+                      <h4 className="text-white font-bold text-sm uppercase tracking-widest">{item.title}</h4>
+                      <p className="text-muted-foreground text-xs">{item.desc}</p>
                     </div>
-                  ))}
-                </div>
-                <Button variant="ghost" className="group text-primary font-bold uppercase tracking-widest text-xs gap-3 p-0 hover:bg-transparent">
-                   Explore our craft narrative <ArrowRight className="size-4 group-hover:translate-x-2 transition-transform" />
-                </Button>
+                  </div>
+                ))}
               </div>
+              <Button variant="ghost" className="group text-primary font-bold uppercase tracking-widest text-xs gap-3 p-0 hover:bg-transparent">
+                 Explore our craft narrative <ArrowRight className="size-4 group-hover:translate-x-2 transition-transform" />
+              </Button>
             </div>
           </div>
         </section>

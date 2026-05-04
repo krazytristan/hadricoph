@@ -52,7 +52,7 @@ export default function HistoryPage() {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  const isAuthorized = useMemo(() => {
+  const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase();
     return userEmail === 'admin@hadrico.ph' || !!staffProfile;
@@ -64,90 +64,80 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Only fire query if user is explicitly authorized and mounted
-    if (!mounted || !isAuthorized || !user) return null;
+    // CRITICAL: Only fire query if user is explicitly authorized staff
+    if (!mounted || !isAuthorizedStaff || !user) return null;
     
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc')
     );
-  }, [db, isAuthorized, mounted, user]);
+  }, [db, isAuthorizedStaff, mounted, user]);
 
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
   const isLoading = isSalesLoading || isProfileLoading || !mounted;
 
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {
-      toast({ variant: "destructive", title: "Access Denied", description: "Only administrators can delete records." });
+      toast({ variant: "destructive", title: "Access Denied", description: "Insufficient privileges." });
       return;
     }
-    if (!confirm(`Are you sure you want to delete transaction ${id}?`)) return;
+    if (!confirm(`Confirm deletion of transaction ${id}?`)) return;
     
     const txRef = doc(db, 'salesTransactions', id);
     deleteDocumentNonBlocking(txRef);
-    toast({ title: "Transaction Deleted", description: `Record ${id} removed.` });
+    toast({ title: "Record Purged", description: `Transaction ${id} removed from database.` });
   };
 
   const handleUpdateStatus = (id: string, newStatus: OrderStatus) => {
     const txRef = doc(db, 'salesTransactions', id);
     updateDocumentNonBlocking(txRef, { status: newStatus });
-    toast({ title: "Status Updated", description: `Order ${id} is now ${newStatus}.` });
+    toast({ title: "Status Synchronized", description: `Order ${id} marked as ${newStatus}.` });
   };
-
-  if (mounted && !isProfileLoading && !isAuthorized) {
-    return (
-      <Shell>
-        <div className="flex flex-col items-center justify-center py-48 text-muted-foreground italic">
-          Access Restricted. Only staff members can view the order ledger.
-        </div>
-      </Shell>
-    );
-  }
 
   return (
     <Shell>
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Order Management</h1>
-            <p className="text-sm text-muted-foreground font-medium">Boutique transaction ledger and fulfillment</p>
+            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tighter">Order Management</h1>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em]">Boutique Transaction Ledger</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="gap-2 border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-widest">
-              <Calendar className="size-4 text-primary" />
-              Filter
+            <Button variant="outline" className="gap-2 border-white/10 hover:bg-white/5 text-[9px] font-bold uppercase tracking-widest h-9">
+              <Calendar className="size-3.5 text-primary" />
+              Filter Records
             </Button>
-            <Button className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.2)] text-xs uppercase tracking-widest">
-              <Download className="size-4" />
-              Export
+            <Button className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.1)] text-[9px] uppercase tracking-widest h-9">
+              <Download className="size-3.5" />
+              Export CSV
             </Button>
           </div>
         </div>
 
-        <Card className="border-white/5 bg-card shadow-2xl overflow-hidden">
+        <Card className="border-white/5 bg-card/50 backdrop-blur-sm shadow-2xl overflow-hidden">
           <CardContent className="p-0">
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-32 gap-4">
                 <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="text-muted-foreground font-medium uppercase tracking-widest text-[10px]">Syncing live ledger...</p>
+                <p className="text-muted-foreground font-bold uppercase tracking-widest text-[9px]">Syncing Live Ledger...</p>
               </div>
             ) : !sales || sales.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-32 gap-6 text-muted-foreground">
-                <div className="size-20 rounded-full bg-secondary/30 flex items-center justify-center">
+                <div className="size-20 rounded-full bg-secondary/30 flex items-center justify-center border border-white/5">
                   <ShoppingBag className="size-10 opacity-10" />
                 </div>
-                <p className="font-bold text-white">No Sales Records Found</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">No transactions recorded in system</p>
               </div>
             ) : (
               <Table>
                 <TableHeader className="bg-white/[0.03]">
                   <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground py-5 px-6">ID</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Date / Time</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Channel</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Status</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Amount</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-6">Actions</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground py-5 px-6">Order ID</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Transaction Time</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Channel</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Fulfillment</TableHead>
+                    <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Total</TableHead>
+                    <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground px-6">Manage</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -159,17 +149,17 @@ export default function HistoryPage() {
                       <TableRow key={sale.id} className="border-white/5 hover:bg-white/[0.01] transition-colors group">
                         <TableCell className="font-mono font-bold text-[10px] text-white px-6">
                           <div className="flex items-center gap-2">
-                            <ReceiptText className="size-3 text-primary" />
+                            <ReceiptText className="size-3 text-primary opacity-50" />
                             {sale.id}
                           </div>
                         </TableCell>
-                        <TableCell className="text-[11px] text-muted-foreground font-medium">
+                        <TableCell className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight">
                           {mounted ? format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • hh:mm a') : '...'}
                         </TableCell>
                         <TableCell>
-                          <span className="text-xs font-bold text-white uppercase tracking-tighter">
-                            {sale.staffMemberId === 'ONLINE_ORDER' ? 'Online' : 'In-Store'}
-                          </span>
+                          <Badge variant="outline" className="text-[8px] font-bold text-white uppercase tracking-tighter border-white/10 bg-white/5">
+                            {sale.staffMemberId === 'ONLINE_ORDER' ? 'Digital' : 'In-Studio'}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <DropdownMenu>
@@ -179,11 +169,11 @@ export default function HistoryPage() {
                                 {status.label}
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent className="bg-card border-white/10">
+                            <DropdownMenuContent className="bg-card border-white/10 shadow-2xl">
                               {Object.entries(STATUS_CONFIG).map(([key, config]) => (
                                 <DropdownMenuItem 
                                   key={key} 
-                                  className="text-[10px] font-bold uppercase tracking-widest text-white hover:bg-white/5"
+                                  className="text-[9px] font-bold uppercase tracking-widest text-white hover:bg-white/5 cursor-pointer"
                                   onClick={() => handleUpdateStatus(sale.id, key as OrderStatus)}
                                 >
                                   {config.label}
@@ -192,22 +182,22 @@ export default function HistoryPage() {
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </TableCell>
-                        <TableCell className="text-right font-bold text-primary">
+                        <TableCell className="text-right font-bold text-primary text-xs">
                           ₱{sale.totalAmount.toLocaleString()}
                         </TableCell>
                         <TableCell className="text-right px-6">
-                          <div className="flex justify-end gap-1 opacity-50 group-hover:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" className="size-8 text-white hover:text-primary transition-all">
-                              <Eye className="size-4" />
+                          <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
+                            <Button variant="ghost" size="icon" className="size-8 text-white hover:text-primary rounded-full">
+                              <Eye className="size-3.5" />
                             </Button>
                             {isAdmin && (
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="size-8 text-destructive hover:bg-destructive/10 transition-all"
+                                className="size-8 text-destructive hover:bg-destructive/10 rounded-full"
                                 onClick={() => handleDeleteTransaction(sale.id)}
                               >
-                                <Trash2 className="size-4" />
+                                <Trash2 className="size-3.5" />
                               </Button>
                             )}
                           </div>

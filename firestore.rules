@@ -41,7 +41,12 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow read: if true;
-      allow write: if isStaff();
+      allow create, delete: if isStaff();
+      // Allow staff to update everything, allow customers to only update 'stock'
+      allow update: if isSignedIn() && (
+        isStaff() || 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
+      );
 
       match /variants/{variantId} {
         allow read: if true;
@@ -57,7 +62,6 @@ service cloud.firestore {
 
     match /salesTransactions/{transactionId} {
       // Staff can read all, customers can only read their own
-      // Note: Data is stored with lowercased customerId to ensure index compatibility
       allow read: if isSignedIn() && (
         isStaff() || 
         resource.data.customerId == request.auth.token.get('email', '').lower() || 

@@ -61,6 +61,7 @@ service cloud.firestore {
 
     match /salesTransactions/{transactionId} {
       // Allow read if staff, or if the transaction belongs to the customer
+      // Using direct request.auth.token.email comparison for better query alignment
       allow read: if isSignedIn() && (
         isStaff() || 
         resource.data.customerId == request.auth.token.email.lower()

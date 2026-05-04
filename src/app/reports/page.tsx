@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -29,7 +30,8 @@ import {
   Gift,
   PackageCheck,
   Zap,
-  Download
+  Download,
+  Lock
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
@@ -54,7 +56,7 @@ export default function ReportsPage() {
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
-  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
+  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
   const isAdmin = useMemo(() => {
     const email = user?.email?.toLowerCase();
@@ -62,20 +64,24 @@ export default function ReportsPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    // Only fetch if user is confirmed as admin/staff
+    if (!user || isProfileLoading || (!staffProfile && user?.email !== 'admin@hadrico.ph')) return null;
+    
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc'),
       limit(1000) 
     );
-  }, [db, user]);
+  }, [db, user, isProfileLoading, staffProfile]);
   
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const productsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    // Only fetch if user is confirmed as admin/staff
+    if (!user || isProfileLoading || (!staffProfile && user?.email !== 'admin@hadrico.ph')) return null;
+    
     return collection(db, 'products');
-  }, [db, user]);
+  }, [db, user, isProfileLoading, staffProfile]);
   
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
@@ -180,7 +186,7 @@ export default function ReportsPage() {
     );
   }
 
-  if (isSalesLoading || isProductsLoading || !mounted) {
+  if (isSalesLoading || isProductsLoading || isProfileLoading || !mounted) {
     return (
       <Shell>
         <div className="h-[60vh] flex flex-col items-center justify-center gap-4">

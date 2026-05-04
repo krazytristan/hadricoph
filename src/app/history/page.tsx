@@ -12,7 +12,6 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Eye, Calendar, Printer, Loader2, ShoppingBag, ReceiptText, Download, Trash2, CheckCircle2, RefreshCw, XCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
@@ -50,7 +49,7 @@ export default function HistoryPage() {
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
-  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
+  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
   const isAdmin = useMemo(() => {
     const email = user?.email?.toLowerCase();
@@ -58,14 +57,17 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    // CRITICAL: Only fire query if user is confirmed as staff/admin to prevent permission errors
+    if (!user || isProfileLoading || (!staffProfile && user?.email !== 'admin@hadrico.ph')) return null;
+    
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc')
     );
-  }, [db, user]);
+  }, [db, user, isProfileLoading, staffProfile]);
 
-  const { data: sales, isLoading } = useCollection<SalesTransaction>(salesQuery);
+  const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
+  const isLoading = isSalesLoading || isProfileLoading;
 
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {

@@ -9,68 +9,80 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Safely check if the current user is an admin or manager
-    // Note: Used for specific restricted operations if needed
-    function isAdmin() {
+    // Safely check if the current user is a staff member
+    function isStaff() {
       return isSignedIn() && (
         request.auth.token.email == 'admin@hadrico.ph' ||
-        get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email)).data.role == 'Admin'
+        exists(/databases/$(database)/documents/staffMembers/$(request.auth.token.email.lower()))
       );
     }
 
-    function isManager() {
-      return isSignedIn() && (
+    // Safely retrieve staff data
+    function getStaffData() {
+      return get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email.lower())).data;
+    }
+
+    function isAdmin() {
+      return isStaff() && (
         request.auth.token.email == 'admin@hadrico.ph' ||
-        get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email)).data.role == 'Admin' ||
-        get(/databases/$(database)/documents/staffMembers/$(request.auth.token.email)).data.role == 'Manager'
+        getStaffData().role == 'Admin' ||
+        getStaffData().role == 'Manager'
       );
     }
 
     // --- Collection Rules ---
 
     match /categories/{categoryId} {
-      // Allow public browsing for categories
       allow read: if true;
-      allow write: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     match /products/{productId} {
-      // Allow public browsing for products
       allow read: if true;
-      allow write: if isSignedIn();
+      allow write: if isStaff();
 
       match /variants/{variantId} {
         allow read: if true;
-        allow write: if isSignedIn();
+        allow write: if isStaff();
       }
     }
 
     match /staffMembers/{staffEmail} {
-      // Staff roster management requires authentication
-      allow read, write: if isSignedIn();
+      // Allow users to read their own staff profile, or admins to read all
+      allow read: if isSignedIn() && (request.auth.token.email.lower() == staffEmail.lower() || isAdmin());
+      allow write: if isAdmin();
     }
 
     match /salesTransactions/{transactionId} {
-      // Transactions are private and require authentication
-      allow read, create: if isSignedIn();
-      allow update, delete: if isSignedIn();
+      // Staff can read all, customers can only read their own
+      allow read: if isSignedIn() && (
+        isStaff() || 
+        resource.data.customerId == request.auth.token.email || 
+        resource.data.customerId == request.auth.uid
+      );
+      // Anyone signed in can create a transaction (checkout)
+      allow create: if isSignedIn();
+      // Only admins can update or delete transaction records
+      allow update, delete: if isAdmin();
 
       match /salesItems/{salesItemId} {
-        allow read, create: if isSignedIn();
-        allow update, delete: if isSignedIn();
+        allow read: if isSignedIn() && (
+          isStaff() || 
+          get(/databases/$(database)/documents/salesTransactions/$(transactionId)).data.customerId == request.auth.token.email
+        );
+        allow create: if isSignedIn();
+        allow update, delete: if isAdmin();
       }
     }
 
     match /customers/{customerId} {
-      // Customer profiles are private and require authentication
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn() && (request.auth.token.email.lower() == customerId.lower() || isStaff());
+      allow write: if isSignedIn() && (request.auth.token.email.lower() == customerId.lower() || isAdmin());
     }
 
     match /testimonials/{testimonialId} {
-      // Allow public browsing for testimonials on the landing page
       allow read: if true;
-      // Writing (Adding/Editing/Deleting) requires authentication
-      allow write: if isSignedIn();
+      allow write: if isStaff();
     }
   }
 }

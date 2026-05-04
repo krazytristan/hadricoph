@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -72,22 +71,22 @@ export default function ReportsPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // Only fire if authorized staff to prevent list permission errors
-    if (!isAuthorizedStaff) return null;
+    // Only fire if explicitly authorized and mounted
+    if (!mounted || !isAuthorizedStaff || !user) return null;
     
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc'),
       limit(1000) 
     );
-  }, [db, isAuthorizedStaff]);
+  }, [db, isAuthorizedStaff, mounted, user]);
   
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const productsQuery = useMemoFirebase(() => {
-    if (!isAuthorizedStaff) return null;
+    if (!mounted || !isAuthorizedStaff || !user) return null;
     return collection(db, 'products');
-  }, [db, isAuthorizedStaff]);
+  }, [db, isAuthorizedStaff, mounted, user]);
   
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 

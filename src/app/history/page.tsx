@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -65,14 +64,14 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Only fire query if user is explicitly authorized staff to prevent permission errors
-    if (!isAuthorized) return null;
+    // CRITICAL: Only fire query if user is explicitly authorized and mounted
+    if (!mounted || !isAuthorized || !user) return null;
     
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc')
     );
-  }, [db, isAuthorized]);
+  }, [db, isAuthorized, mounted, user]);
 
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
   const isLoading = isSalesLoading || isProfileLoading || !mounted;
@@ -94,6 +93,16 @@ export default function HistoryPage() {
     updateDocumentNonBlocking(txRef, { status: newStatus });
     toast({ title: "Status Updated", description: `Order ${id} is now ${newStatus}.` });
   };
+
+  if (mounted && !isProfileLoading && !isAuthorized) {
+    return (
+      <Shell>
+        <div className="flex flex-col items-center justify-center py-48 text-muted-foreground italic">
+          Access Restricted. Only staff members can view the order ledger.
+        </div>
+      </Shell>
+    );
+  }
 
   return (
     <Shell>

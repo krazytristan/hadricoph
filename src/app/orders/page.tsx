@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -50,14 +49,16 @@ export default function MyOrdersPage() {
   }, []);
 
   const ordersQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!mounted || !user) return null;
+    // Standardize to lowercase for perfect index matching with security rules
     const customerId = (user.email || user.uid).toLowerCase();
+    
     return query(
       collection(db, 'salesTransactions'),
       where('customerId', '==', customerId),
       orderBy('transactionDateTime', 'desc')
     );
-  }, [db, user]);
+  }, [db, user, mounted]);
 
   const { data: orders, isLoading } = useCollection<SalesTransaction>(ordersQuery);
 

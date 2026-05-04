@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Category": {
@@ -327,6 +328,44 @@
         "unitPrice",
         "itemTotal"
       ]
+    },
+    "Testimonial": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Testimonial",
+      "type": "object",
+      "description": "Represents a customer review or feedback displayed on the landing page.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the testimonial."
+        },
+        "quote": {
+          "type": "string",
+          "description": "The feedback or quote provided by the customer."
+        },
+        "author": {
+          "type": "string",
+          "description": "The name of the customer."
+        },
+        "location": {
+          "type": "string",
+          "description": "The location of the customer (e.g., 'Lipa City')."
+        },
+        "role": {
+          "type": "string",
+          "description": "The professional role or title of the customer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "quote",
+        "author",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -344,7 +383,7 @@
           "schema": {
             "$ref": "#/backend/entities/Category"
           },
-          "description": "Stores product categories. Accessible by all staff for viewing, and by admins/managers for management. Supports efficient listing for category selection.",
+          "description": "Stores product categories.",
           "params": [
             {
               "name": "categoryId",
@@ -360,31 +399,11 @@
           "schema": {
             "$ref": "#/backend/entities/Product"
           },
-          "description": "Contains core product details, linked to categories. Accessible by all staff for viewing, and by admins/managers for management. Supports efficient listing for product browsing.",
+          "description": "Contains core product details.",
           "params": [
             {
               "name": "productId",
               "description": "Unique identifier for a product."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/products/{productId}/variants/{variantId}",
-        "definition": {
-          "entityName": "ProductVariant",
-          "schema": {
-            "$ref": "#/backend/entities/ProductVariant"
-          },
-          "description": "Stores specific product variants (color, size, stock, price) for a given product. Accessible by all staff for viewing and inventory updates, and by admins/managers for variant management. Supports efficient listing of variants for a product.",
-          "params": [
-            {
-              "name": "productId",
-              "description": "Unique identifier of the parent product."
-            },
-            {
-              "name": "variantId",
-              "description": "Unique identifier for a product variant."
             }
           ]
         }
@@ -396,7 +415,7 @@
           "schema": {
             "$ref": "#/backend/entities/StaffMember"
           },
-          "description": "Stores profiles for POS staff members, with the document ID (`staffMemberId`) being the Firebase Auth UID. Includes a 'role' field for DBAC (e.g., 'Admin', 'Sales Associate'). Admins can manage all staff; staff can read/update their own (limited) profile.",
+          "description": "Stores profiles for POS staff members.",
           "params": [
             {
               "name": "staffMemberId",
@@ -412,7 +431,7 @@
           "schema": {
             "$ref": "#/backend/entities/Customer"
           },
-          "description": "Stores customer profiles, with the document ID (`customerId`) being the Firebase Auth UID if the customer is logged in. Accessible by all staff for management, and by customers for their own profile.",
+          "description": "Stores customer profiles.",
           "params": [
             {
               "name": "customerId",
@@ -428,7 +447,7 @@
           "schema": {
             "$ref": "#/backend/entities/SalesTransaction"
           },
-          "description": "Records complete sales transactions. Includes `staffMemberId` and `customerId` (denormalized) for authorization independence. Accessible by the creating staff member, related customer, and all admin/manager staff. Supports efficient listing by staff or by customer (for their own transactions).",
+          "description": "Records complete sales transactions.",
           "params": [
             {
               "name": "transactionId",
@@ -438,26 +457,21 @@
         }
       },
       {
-        "path": "/salesTransactions/{transactionId}/salesItems/{salesItemId}",
+        "path": "/testimonials/{testimonialId}",
         "definition": {
-          "entityName": "SalesItem",
+          "entityName": "Testimonial",
           "schema": {
-            "$ref": "#/backend/entities/SalesItem"
+            "$ref": "#/backend/entities/Testimonial"
           },
-          "description": "Represents individual product variants sold within a specific sales transaction. Includes denormalized 'staffMemberId' and 'customerId' from the parent transaction for authorization independence. Access mirrors the parent transaction's access rules, enabling atomic operations and simplifying rules.",
+          "description": "Stores customer testimonials for the landing page.",
           "params": [
             {
-              "name": "transactionId",
-              "description": "Unique identifier of the parent sales transaction."
-            },
-            {
-              "name": "salesItemId",
-              "description": "Unique identifier for an individual item within the transaction."
+              "name": "testimonialId",
+              "description": "Unique identifier for the testimonial."
             }
           ]
         }
       }
-    ],
-    "reasoning": "The Firestore data structure for the HadriCo Checkout POS system is meticulously designed to ensure security, scalability, and debuggability, adhering to all specified core design principles and mandates. The structure prioritizes Authorization Independence and facilitates robust Query as a Principal (QAP) rules, making security rules simple and efficient.\n\n**Authorization Independence (CRITICAL DENORMALIZATION):**\n1.  **StaffMember & Customer Authentication:** For `StaffMember` and `Customer` entities, the document `id` directly corresponds to the Firebase Authentication `uid` (`request.auth.uid`). This allows for immediate, path-based authorization checks (e.g., `request.auth.uid == staffMemberId`), eliminating `get()` calls for self-access and supporting atomic user profile operations.\n2.  **SalesTransaction Authorization:** Each `SalesTransaction` document explicitly includes `staffMemberId` (the staff member who processed the sale) and an optional `customerId`. These fields serve as denormalized authorization context, enabling rules to verify permissions (e.g., `resource.data.staffMemberId == request.auth.uid` or checking `get(/staffMembers/$(request.auth.uid)).data.role`) without requiring a `get()` to separate `StaffMember` or `Customer` profiles for the transaction's inherent ownership.\n3.  **SalesItem Authorization (Mandate A Enforcement):** To achieve absolute authorization independence for `SalesItem` documents, the `staffMemberId` and `customerId` from their parent `SalesTransaction` **MUST be denormalized and copied** into each `SalesItem` document. This is critical. It allows security rules for `SalesItem`s to directly evaluate ownership and access permissions (e.g., `resource.data.staffMemberId == request.auth.uid` or `resource.data.customerId == request.auth.uid`) without executing an expensive and non-atomic `get()` operation on the parent `SalesTransaction` document. This design choice dramatically simplifies rules and enhances debuggability for nested data.\n\n**Query as a Principal (QAP) for Secure List Operations:**\n-   **Structural Segregation (Mandate B):** Collections such as `/categories`, `/products`, and `/products/{productId}/variants` are designed with a homogeneous security posture. All documents within these collections share the same access requirements (e.g., read-only for all authenticated staff, write access for 'Admin' or 'Manager' roles). This enables the use of simple, efficient `list` rules that do not act as filters, such as `allow list: if exists(/staffMembers/$(request.auth.uid));`.\n-   **Role-Based Listing:** The `staffMembers` collection allows listing only by 'Admin' roles. The `customers` collection is listable by all authenticated staff.\n-   **Owner-Based Listing:** The denormalized `customerId` within `SalesTransaction` and `SalesItem` documents enables secure listing by customers to retrieve their own transaction history (e.g., `allow list: if resource.data.customerId == request.auth.uid;`). Combined with staff access, this provides comprehensive and secure data retrieval.\n\n**DBAC (Database-Backed Access Control):**\n-   Staff roles (e.g., 'Admin', 'Sales Associate', 'Manager') are explicitly stored as a `role` field within each `StaffMember` document in the `/staffMembers` collection. This adheres to the DBAC principle, allowing Firebase security rules to directly query this field for authorization decisions without relying on custom claims, making roles transparent and manageable within the database."
+    ]
   }
 }

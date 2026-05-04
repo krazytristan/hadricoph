@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -19,7 +20,8 @@ import {
   Lock,
   Eye,
   EyeOff,
-  UserCircle
+  UserCircle,
+  MessageSquare
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -116,6 +118,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       items.push(
         { name: 'Staff Members', href: '/staff', icon: Users },
         { name: 'Customers', href: '/customers', icon: UserCircle },
+        { name: 'Client Feedback', href: '/testimonials', icon: MessageSquare },
         { name: 'Business Reports', href: '/reports', icon: BarChart3 }
       );
     }

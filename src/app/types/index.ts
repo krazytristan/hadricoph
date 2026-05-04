@@ -1,3 +1,4 @@
+
 export type ProductCategory = 'Tops' | 'Bottoms' | 'Accessories' | 'Outerwear' | 'Footwear';
 export type UserRole = 'Admin' | 'Manager' | 'Sales Associate' | 'Customer';
 
@@ -67,6 +68,15 @@ export interface SalesItem {
   itemTotal: number;
   staffMemberId: string;
   customerId?: string;
+}
+
+export interface Testimonial {
+  id: string;
+  quote: string;
+  author: string;
+  location: string;
+  role: string;
+  createdAt: string;
 }
 
 export interface Sale extends SalesTransaction {

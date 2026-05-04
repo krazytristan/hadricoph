@@ -22,8 +22,8 @@ import {
   Quote
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit } from 'firebase/firestore';
-import { Product } from './types';
+import { collection, query, where, limit, orderBy } from 'firebase/firestore';
+import { Product, Testimonial } from './types';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
@@ -33,27 +33,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-
-const TESTIMONIALS = [
-  {
-    quote: "The quality of the HadriCo linen shirts is unparalleled. Perfect for the Philippine heat while maintaining a sharp, professional look.",
-    author: "Marcus T.",
-    location: "Lipa City",
-    role: "Architect"
-  },
-  {
-    quote: "HadriCo's minimalist aesthetic is exactly what I was looking for. Their attention to detail in the stitching and fit is truly impressive.",
-    author: "Sofia L.",
-    location: "Batangas",
-    role: "Creative Director"
-  },
-  {
-    quote: "Exceptional service and even better products. Every piece I've purchased feels like a unique piece of wearable art.",
-    author: "David G.",
-    location: "Manila",
-    role: "Entrepreneur"
-  }
-];
 
 export default function LandingPage() {
   const db = useFirestore();
@@ -67,7 +46,17 @@ export default function LandingPage() {
     );
   }, [db]);
 
-  const { data: featuredProducts, isLoading } = useCollection<Product>(featuredQuery);
+  const { data: featuredProducts, isLoading: isProductsLoading } = useCollection<Product>(featuredQuery);
+
+  const testimonialsQuery = useMemoFirebase(() => {
+    return query(
+      collection(db, 'testimonials'),
+      orderBy('createdAt', 'desc'),
+      limit(3)
+    );
+  }, [db]);
+
+  const { data: testimonials, isLoading: isTestimonialsLoading } = useCollection<Testimonial>(testimonialsQuery);
 
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
@@ -103,10 +92,10 @@ export default function LandingPage() {
             Philosophy
           </button>
           <button 
-            onClick={() => scrollToSection('footer')}
+            onClick={() => scrollToSection('testimonials')}
             className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block"
           >
-            Visit Us
+            Reflections
           </button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
           <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest gap-2">
@@ -214,7 +203,7 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            {isLoading ? (
+            {isProductsLoading ? (
               <div className="flex flex-col items-center justify-center py-24 gap-4">
                 <Loader2 className="size-10 animate-spin text-primary" />
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Syncing Boutique Showcase...</p>
@@ -356,7 +345,7 @@ export default function LandingPage() {
         </section>
 
         {/* Customer Testimonials Section */}
-        <section id="testimonials" className="w-auto py-24 bg-black overflow-hidden relative border-b border-white/5">
+        <section id="testimonials" className="w-auto py-24 bg-black overflow-hidden relative border-b border-white/5 scroll-mt-20">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-full bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
           <div className="container px-6 mx-auto relative z-10 space-y-16">
             <div className="text-center space-y-4">
@@ -364,21 +353,32 @@ export default function LandingPage() {
               <p className="text-muted-foreground font-medium text-sm md:text-base opacity-70 uppercase tracking-[0.2em]">Authentic feedback from our society</p>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {TESTIMONIALS.map((t, idx) => (
-                <div key={idx} className="bg-card/30 border border-white/5 p-8 rounded-3xl flex flex-col gap-6 relative group hover:border-primary/20 transition-all duration-500">
-                  <Quote className="size-8 text-primary opacity-20 absolute top-8 right-8 group-hover:opacity-40 transition-opacity" />
-                  <p className="text-muted-foreground italic leading-relaxed text-sm relative z-10 pt-4">"{t.quote}"</p>
-                  <div className="mt-auto pt-6 border-t border-white/5">
-                    <p className="text-white font-bold text-sm uppercase tracking-widest">{t.author}</p>
-                    <div className="flex items-center justify-between mt-1">
-                      <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-80">{t.role}</span>
-                      <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-40">{t.location}</span>
+            {isTestimonialsLoading ? (
+               <div className="flex flex-col items-center justify-center py-24 gap-4">
+                 <Loader2 className="size-10 animate-spin text-primary" />
+                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Fetching reflections...</p>
+               </div>
+            ) : testimonials && testimonials.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {testimonials.map((t) => (
+                  <div key={t.id} className="bg-card/30 border border-white/5 p-8 rounded-3xl flex flex-col gap-6 relative group hover:border-primary/20 transition-all duration-500">
+                    <Quote className="size-8 text-primary opacity-20 absolute top-8 right-8 group-hover:opacity-40 transition-opacity" />
+                    <p className="text-muted-foreground italic leading-relaxed text-sm relative z-10 pt-4">"{t.quote}"</p>
+                    <div className="mt-auto pt-6 border-t border-white/5">
+                      <p className="text-white font-bold text-sm uppercase tracking-widest">{t.author}</p>
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-80">{t.role}</span>
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-40">{t.location}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-24 text-center space-y-4 opacity-40 italic">
+                <p className="text-muted-foreground text-sm uppercase tracking-widest">Awaiting new society reflections.</p>
+              </div>
+            )}
           </div>
         </section>
       </main>

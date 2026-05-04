@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -112,18 +113,21 @@ export default function LandingPage() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest mb-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <Sparkles className="size-3" /> New Season Showcase
             </div>
+            
             <h1 className="text-5xl md:text-8xl font-bold tracking-tighter text-white font-headline leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-1000">
               DEFINING <br /> <span className="text-primary">MODERN</span> LUXE
             </h1>
-            <div className="space-y-4 max-w-[800px] mx-auto">
-              <p className="text-muted-foreground md:text-xl font-medium leading-relaxed opacity-0 animate-in fade-in slide-in-from-bottom-12 duration-1000 fill-mode-forwards">
+
+            <div className="space-y-6 max-w-[800px] mx-auto pt-6">
+              <p className="text-muted-foreground md:text-xl font-medium leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-1000">
                 Premium minimalist essentials curated for the modern Filipino lifestyle. Experience the intersection of artisanal craft and contemporary design.
               </p>
-              <p className="text-muted-foreground/60 text-sm md:text-base font-medium leading-relaxed opacity-0 animate-in fade-in slide-in-from-bottom-14 duration-1000 fill-mode-forwards">
+              <p className="text-muted-foreground/60 text-sm md:text-base font-medium leading-relaxed animate-in fade-in slide-in-from-bottom-14 duration-1000">
                 From our Lipa City studio to your wardrobe, we redefine everyday elegance through superior materials and a commitment to timeless silhouettes that transcend seasons.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 opacity-0 animate-in fade-in slide-in-from-bottom-16 duration-1000 fill-mode-forwards">
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8 animate-in fade-in slide-in-from-bottom-16 duration-1000">
               <Button asChild size="lg" className="px-12 rounded-full h-14 text-base font-bold bg-primary text-black hover:bg-primary/90 transition-all hover:scale-105">
                 <Link href="/collections">
                   Shop Full Boutique <ArrowRight className="ml-2 size-5" />
@@ -465,3 +469,4 @@ export default function LandingPage() {
     </div>
   );
 }
+

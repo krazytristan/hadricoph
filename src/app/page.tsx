@@ -16,12 +16,14 @@ import {
   Facebook,
   Instagram,
   Loader2,
-  Sparkles
+  Sparkles,
+  Mail
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { Product } from './types';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 
 export default function LandingPage() {
   const db = useFirestore();
@@ -139,7 +141,7 @@ export default function LandingPage() {
                       </div>
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <Button asChild variant="outline" className="border-primary text-primary hover:bg-primary hover:text-black rounded-full px-8 font-bold">
-                          <Link href="/login">Order Piece</Link>
+                          <Link href="/collections">Order Piece</Link>
                         </Button>
                       </div>
                     </div>
@@ -203,6 +205,31 @@ export default function LandingPage() {
                   Proudly rooted in the Philippines. Every piece supports our local artisans and reflects our commitment to home-grown quality.
                 </p>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Newsletter Section */}
+        <section className="w-full py-24 bg-black overflow-hidden relative border-b border-white/5">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-full bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
+          <div className="container px-6 mx-auto relative z-10 text-center space-y-8">
+            <div className="max-w-2xl mx-auto space-y-4">
+              <h2 className="text-3xl md:text-5xl font-bold text-white font-headline uppercase tracking-tighter">Stay Connected</h2>
+              <p className="text-muted-foreground font-medium text-sm md:text-base opacity-70">
+                Join our exclusive mailing list for early access to new collections and seasonal looks.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
+              <div className="relative flex-1">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Enter your email" 
+                  className="pl-12 h-14 bg-white/5 border-white/10 rounded-full focus:ring-primary/20 text-white"
+                />
+              </div>
+              <Button className="h-14 px-10 rounded-full bg-primary text-black font-bold uppercase tracking-widest text-[10px]">
+                Subscribe
+              </Button>
             </div>
           </div>
         </section>

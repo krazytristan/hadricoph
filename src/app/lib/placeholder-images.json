@@ -34,7 +34,7 @@
     {
       "id": "hero-main",
       "description": "Editorial Fashion Shot",
-      "imageUrl": "https://picsum.photos/seed/hadr-hero-luxe/1200/800",
+      "imageUrl": "https://picsum.photos/seed/hadr-hero-luxe/1920/800",
       "imageHint": "luxury fashion"
     },
     {
@@ -42,6 +42,24 @@
       "description": "Close up of fabric and stitching",
       "imageUrl": "https://picsum.photos/seed/hadr-craft/800/600",
       "imageHint": "sewing fabric"
+    },
+    {
+      "id": "category-tops",
+      "description": "Minimalist Tops Collection",
+      "imageUrl": "https://picsum.photos/seed/hadr-cat-1/600/800",
+      "imageHint": "fashion tops"
+    },
+    {
+      "id": "category-bottoms",
+      "description": "Tailored Bottoms Collection",
+      "imageUrl": "https://picsum.photos/seed/hadr-cat-2/600/800",
+      "imageHint": "tailored pants"
+    },
+    {
+      "id": "editorial-vibe",
+      "description": "Street Editorial Shot",
+      "imageUrl": "https://picsum.photos/seed/hadr-edit-1/1200/1600",
+      "imageHint": "editorial fashion"
     }
   ]
 }

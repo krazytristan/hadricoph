@@ -32,7 +32,24 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
-import { Plus, Edit, Trash2, Search, Filter, Download, Loader2, Database, ShoppingBag, Hash, Palette, ImageIcon, Upload, Star, StarOff } from 'lucide-react';
+import { 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Search, 
+  Filter, 
+  Download, 
+  Loader2, 
+  Database, 
+  ShoppingBag, 
+  Hash, 
+  Palette, 
+  ImageIcon, 
+  Upload, 
+  Star, 
+  StarOff,
+  Info
+} from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -53,7 +70,6 @@ export default function InventoryPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const editFileInputRef = useRef<HTMLInputElement>(null);
 
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
@@ -147,7 +163,7 @@ export default function InventoryPage() {
     const prodRef = doc(db, 'products', product.id);
     updateDocumentNonBlocking(prodRef, { featured: !product.featured });
     toast({ 
-      title: product.featured ? "Removed from Collection" : "Added to Collection", 
+      title: product.featured ? "Removed from Showcase" : "Added to Showcase", 
       description: `${product.name} featured status updated.` 
     });
   };
@@ -191,20 +207,20 @@ export default function InventoryPage() {
                     New Product
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[700px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
+                <DialogContent className="sm:max-w-[750px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle className="text-white">Add New Product</DialogTitle>
-                    <DialogDescription>Create a new item for your live boutique inventory.</DialogDescription>
+                    <DialogDescription>Create a new item for your live boutique inventory and signature showcase.</DialogDescription>
                   </DialogHeader>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
                     <div className="space-y-4">
                       <div className="grid gap-2">
                         <Label htmlFor="name" className="text-white">Product Name</Label>
                         <Input id="name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="bg-background border-white/10" />
                       </div>
                       <div className="grid gap-2">
-                        <Label htmlFor="sku" className="text-white">SKU Number</Label>
-                        <Input id="sku" value={formData.sku} onChange={(e) => setFormData({...formData, sku: e.target.value})} className="bg-background border-white/10" />
+                        <Label htmlFor="sku" className="text-white">SKU / ID Number</Label>
+                        <Input id="sku" value={formData.sku} onChange={(e) => setFormData({...formData, sku: e.target.value})} className="bg-background border-white/10" placeholder="e.g. HC-T-001" />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
@@ -222,6 +238,10 @@ export default function InventoryPage() {
                           </Select>
                         </div>
                       </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="color" className="text-white">Color Variant</Label>
+                        <Input id="color" value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} className="bg-background border-white/10" placeholder="e.g. Midnight Black" />
+                      </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
                           <Label className="text-white">Price (₱)</Label>
@@ -231,6 +251,16 @@ export default function InventoryPage() {
                           <Label className="text-white">Stock</Label>
                           <Input type="number" value={formData.stock} onChange={(e) => setFormData({...formData, stock: e.target.value})} className="bg-background border-white/10" />
                         </div>
+                      </div>
+                      <div className="flex items-center gap-3 p-3 rounded-lg border border-primary/20 bg-primary/5">
+                        <input 
+                          type="checkbox" 
+                          id="featured-check"
+                          checked={formData.featured}
+                          onChange={(e) => setFormData({...formData, featured: e.target.checked})}
+                          className="size-4 accent-primary"
+                        />
+                        <Label htmlFor="featured-check" className="text-xs font-bold uppercase text-primary">Add to Signature Showcase (Landing Page)</Label>
                       </div>
                     </div>
                     <div className="space-y-4">
@@ -243,12 +273,17 @@ export default function InventoryPage() {
                         {formData.imageUrl ? <img src={formData.imageUrl} className="object-cover w-full h-full" alt="Preview" /> : <ImageIcon className="size-8 opacity-20" />}
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-white">Description</Label>
-                        <Textarea value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-background border-white/10 min-h-[100px]" />
+                        <Label className="text-white">Artisanal Description</Label>
+                        <Textarea 
+                          value={formData.description} 
+                          onChange={(e) => setFormData({...formData, description: e.target.value})} 
+                          className="bg-background border-white/10 min-h-[120px]" 
+                          placeholder="Describe the quality and fit..."
+                        />
                       </div>
                     </div>
                   </div>
-                  <DialogFooter><Button onClick={() => handleAddProduct()} className="bg-primary text-black font-bold w-full h-11">Save Product</Button></DialogFooter>
+                  <DialogFooter><Button onClick={() => handleAddProduct()} className="bg-primary text-black font-bold w-full h-11">Publish to Inventory</Button></DialogFooter>
                 </DialogContent>
               </Dialog>
             )}
@@ -330,17 +365,21 @@ export default function InventoryPage() {
 
       {/* Edit Dialog */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
-        <DialogContent className="sm:max-w-[700px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[750px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-white">Edit Product</DialogTitle>
-            <DialogDescription>Update inventory and showcase settings.</DialogDescription>
+            <DialogDescription>Update inventory and showcase settings for this luxury piece.</DialogDescription>
           </DialogHeader>
           {editingProduct && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
               <div className="space-y-4">
                 <div className="grid gap-2">
                   <Label className="text-white">Product Name</Label>
                   <Input value={editingProduct.name} onChange={(e) => setEditingProduct({...editingProduct, name: e.target.value})} className="bg-background border-white/10" />
+                </div>
+                <div className="grid gap-2">
+                  <Label className="text-white">SKU Number</Label>
+                  <Input value={editingProduct.sku || ''} onChange={(e) => setEditingProduct({...editingProduct, sku: e.target.value})} className="bg-background border-white/10" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
@@ -352,25 +391,32 @@ export default function InventoryPage() {
                     <Input type="number" value={editingProduct.stock} onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})} className="bg-background border-white/10" />
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg border border-white/10 bg-white/5">
-                  <Button 
-                    variant={editingProduct.featured ? 'default' : 'outline'} 
-                    size="sm" 
-                    className="gap-2 text-[10px] font-bold uppercase"
-                    onClick={() => setEditingProduct({...editingProduct, featured: !editingProduct.featured})}
-                  >
-                    {editingProduct.featured ? <Star className="size-3 fill-current" /> : <StarOff className="size-3" />}
-                    {editingProduct.featured ? 'Featured in Showcase' : 'Mark as Featured'}
-                  </Button>
+                <div className="grid gap-2">
+                  <Label className="text-white">Color Variant</Label>
+                  <Input value={editingProduct.color || ''} onChange={(e) => setEditingProduct({...editingProduct, color: e.target.value})} className="bg-background border-white/10" />
+                </div>
+                <div className="flex items-center gap-3 p-3 rounded-lg border border-primary/20 bg-primary/5">
+                  <input 
+                    type="checkbox" 
+                    id="edit-featured-check"
+                    checked={editingProduct.featured}
+                    onChange={(e) => setEditingProduct({...editingProduct, featured: e.target.checked})}
+                    className="size-4 accent-primary"
+                  />
+                  <Label htmlFor="edit-featured-check" className="text-xs font-bold uppercase text-primary">In Signature Showcase</Label>
                 </div>
               </div>
               <div className="space-y-4">
-                <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/10">
+                <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/10 bg-secondary/20">
                   <img src={editingProduct.imageUrl} alt="Preview" className="object-cover w-full h-full" />
                 </div>
                 <div className="grid gap-2">
-                  <Label className="text-white">Description</Label>
-                  <Textarea value={editingProduct.description || ''} onChange={(e) => setEditingProduct({...editingProduct, description: e.target.value})} className="bg-background border-white/10 min-h-[100px]" />
+                  <Label className="text-white">Artisanal Description</Label>
+                  <Textarea 
+                    value={editingProduct.description || ''} 
+                    onChange={(e) => setEditingProduct({...editingProduct, description: e.target.value})} 
+                    className="bg-background border-white/10 min-h-[120px]" 
+                  />
                 </div>
               </div>
             </div>

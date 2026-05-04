@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { 
@@ -17,18 +17,29 @@ import {
   Instagram,
   Loader2,
   Sparkles,
-  Mail
+  Mail,
+  X,
+  Tag,
+  Info
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { Product } from './types';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 export default function LandingPage() {
   const db = useFirestore();
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  // Fetch Featured Products for the Showcase
+  // Fetch Featured Products for the Showcase (Limit 6 as requested)
   const featuredQuery = useMemoFirebase(() => {
     return query(
       collection(db, 'products'),
@@ -105,7 +116,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Featured Showcase Section */}
+        {/* Signature Collection Showcase Section */}
         <section id="featured" className="w-full py-24 bg-card border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
@@ -139,9 +150,13 @@ export default function LandingPage() {
                           {product.category}
                         </Badge>
                       </div>
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Button asChild variant="outline" className="border-primary text-primary hover:bg-primary hover:text-black rounded-full px-8 font-bold">
-                          <Link href="/collections">Order Piece</Link>
+                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3">
+                        <Button 
+                          onClick={() => setSelectedProduct(product)} 
+                          variant="outline" 
+                          className="border-primary text-primary hover:bg-primary hover:text-black rounded-full px-8 font-bold"
+                        >
+                          View Details
                         </Button>
                       </div>
                     </div>
@@ -152,9 +167,10 @@ export default function LandingPage() {
                         </h3>
                         <span className="text-primary font-bold text-lg font-headline tracking-tighter">₱{product.price.toLocaleString()}</span>
                       </div>
-                      <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest opacity-60">
-                         Size {product.size} {product.color ? `• ${product.color}` : ''}
-                      </p>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium uppercase tracking-widest opacity-60">
+                         <span>{product.size}</span>
+                         {product.color && <span>• {product.color}</span>}
+                      </div>
                       <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed opacity-80 pt-2">
                         {product.description || 'Premium apparel designed for the discerning individual.'}
                       </p>
@@ -174,7 +190,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Philosophy / Features */}
+        {/* Philosophy Section */}
         <section className="w-full py-24 border-b border-white/5">
           <div className="container px-6 mx-auto">
             <div className="grid md:grid-cols-3 gap-12">
@@ -233,43 +249,77 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+      </main>
 
-        {/* Staff / Professional Section */}
-        <section className="w-full py-24 bg-primary text-black">
-          <div className="container px-6 mx-auto">
-            <div className="grid lg:grid-cols-2 gap-16 items-center">
-              <div className="space-y-6">
-                <h2 className="text-4xl md:text-6xl font-bold font-headline leading-none uppercase tracking-tighter">JOIN THE <br /> TEAM PORTAL.</h2>
-                <p className="text-xl font-medium opacity-80 max-w-[500px] leading-relaxed">
-                  Authorized HadriCo personnel can access our premium inventory and POS management systems.
-                </p>
-                <div className="flex gap-4">
-                  <Button asChild size="lg" className="bg-black text-white hover:bg-black/80 rounded-full px-12 font-bold uppercase tracking-widest text-xs h-14">
-                    <Link href="/login">Enter Staff Portal</Link>
-                  </Button>
-                </div>
+      {/* Product Detail Dialog */}
+      <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
+        <DialogContent className="sm:max-w-[800px] p-0 bg-card border-white/10 overflow-hidden">
+          {selectedProduct && (
+            <div className="grid md:grid-cols-2 gap-0 h-full max-h-[90vh] overflow-y-auto md:overflow-hidden">
+              <div className="relative aspect-square md:aspect-auto bg-secondary">
+                <img 
+                  src={selectedProduct.imageUrl} 
+                  alt={selectedProduct.name} 
+                  className="object-cover w-full h-full grayscale"
+                />
+                <Badge className="absolute top-6 left-6 bg-primary text-black font-bold uppercase tracking-widest">
+                  {selectedProduct.category}
+                </Badge>
               </div>
-              <div className="relative group">
-                <div className="aspect-video rounded-3xl bg-black/10 overflow-hidden border border-black/10 shadow-2xl transition-transform duration-700 group-hover:scale-[1.02]">
-                   <img 
-                    src="https://picsum.photos/seed/staff-pos/800/450" 
-                    alt="POS System" 
-                    className="w-full h-full object-cover grayscale mix-blend-overlay opacity-60"
-                   />
+              <div className="p-8 md:p-12 flex flex-col gap-8 bg-card relative">
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <p className="text-primary font-bold text-xs uppercase tracking-widest">HadriCo Luxe Piece</p>
+                    <DialogTitle className="text-3xl md:text-4xl font-headline font-bold text-white tracking-tight leading-none uppercase">
+                      {selectedProduct.name}
+                    </DialogTitle>
+                  </div>
+                  <p className="text-2xl font-headline font-bold text-primary">₱{selectedProduct.price.toLocaleString()}</p>
                 </div>
-                <div className="absolute -bottom-6 -right-6 bg-white p-8 rounded-2xl shadow-2xl flex items-center gap-6 border border-black/5">
-                   <ShieldCheck className="size-10 text-primary" />
-                   <div>
-                     <p className="font-bold text-xs uppercase tracking-widest text-black">Secure Access</p>
-                     <p className="text-[10px] font-bold text-muted-foreground uppercase">End-to-end encrypted ledger</p>
-                   </div>
+
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Available Size</p>
+                      <div className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-bold text-sm">
+                        {selectedProduct.size}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Colorway</p>
+                      <div className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-bold text-sm">
+                        {selectedProduct.color || 'Standard'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">The Narrative</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed opacity-90">
+                      {selectedProduct.description || 'This premium piece exemplifies HadriCo\'s commitment to minimalist luxury and exceptional Filipino craftsmanship. Designed for longevity and timeless style.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-auto pt-8 border-t border-white/5 flex flex-col gap-4">
+                  <div className="flex items-center gap-2 text-[10px] text-emerald-500 font-bold uppercase">
+                    <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Available in Lipa City Studio
+                  </div>
+                  <Button asChild className="w-full h-14 rounded-full bg-primary text-black font-bold text-xs uppercase tracking-widest shadow-lg">
+                    <Link href="/collections">Secure This Piece</Link>
+                  </Button>
+                  <p className="text-center text-[9px] text-muted-foreground font-medium uppercase tracking-tighter">
+                    AUTHENTIC HADRICO PH • SKU: {selectedProduct.sku || 'HC-L-001'}
+                  </p>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-      </main>
+          )}
+        </DialogContent>
+      </Dialog>
 
+      {/* Footer */}
       <footer className="bg-background border-t border-white/5 py-24">
         <div className="container px-6 mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16">
           <div className="space-y-8">
@@ -339,3 +389,4 @@ export default function LandingPage() {
     </div>
   );
 }
+

@@ -15,12 +15,14 @@ import {
   Trash2,
   CheckCircle2,
   CreditCard,
-  UserCircle
+  UserCircle,
+  ClipboardList,
+  LayoutDashboard
 } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Product, ProductCategory, CartItem } from '../types';
+import { Product, ProductCategory, CartItem, StaffMember } from '../types';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -45,6 +47,13 @@ export default function CollectionsPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+
+  // Check user role
+  const staffDocRef = useMemoFirebase(() => {
+    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+  }, [db, user?.email]);
+  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
+  const isStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
 
   const productsQuery = useMemoFirebase(() => {
     return collection(db, 'products');
@@ -168,9 +177,16 @@ export default function CollectionsPage() {
         <nav className="ml-auto flex gap-4 items-center">
           {user ? (
             <>
-              <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest hidden md:flex">
-                <Link href="/dashboard">Dashboard</Link>
-              </Button>
+              {isStaff ? (
+                <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest hidden md:flex gap-2">
+                  <Link href="/dashboard"><LayoutDashboard className="size-3" /> Management</Link>
+                </Button>
+              ) : (
+                <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest hidden md:flex gap-2">
+                  <Link href="/orders"><ClipboardList className="size-3" /> My Orders</Link>
+                </Button>
+              )}
+              
               <Sheet>
                 <SheetTrigger asChild>
                   <Button variant="outline" className="relative border-white/10 bg-white/5 hover:bg-white/10 text-white rounded-full px-6 gap-3 h-10">

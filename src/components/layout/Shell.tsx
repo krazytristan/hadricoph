@@ -96,11 +96,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Basic sanity check for unlinked accounts
+        // Basic check for customers
         if (!isStaff) {
           const customerRef = doc(db, 'customers', userEmail!);
           const customerSnap = await getDoc(customerRef);
-          if (!customerSnap.exists()) {
+          if (!customerSnap.exists() && userEmail !== 'admin@hadrico.ph') {
+            // Not staff and not a registered customer? Sign out for security
             toast({ variant: "destructive", title: "Access Denied", description: "Account not authorized for portal." });
             signOut(auth);
             router.push('/login');

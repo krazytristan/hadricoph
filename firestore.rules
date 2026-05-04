@@ -8,9 +8,9 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Safely check if the current user is a staff member (case-insensitive)
+    // Check if the current user is a staff member by email
     function isStaff() {
-      let email = request.auth.token.get('email', '').lower();
+      let email = request.auth.token.email.lower();
       return isSignedIn() && (
         email == 'admin@hadrico.ph' ||
         exists(/databases/$(database)/documents/staffMembers/$(email))
@@ -19,12 +19,12 @@ service cloud.firestore {
 
     // Safely retrieve staff data
     function getStaffData() {
-      let email = request.auth.token.get('email', '').lower();
+      let email = request.auth.token.email.lower();
       return get(/databases/$(database)/documents/staffMembers/$(email)).data;
     }
 
     function isAdmin() {
-      let email = request.auth.token.get('email', '').lower();
+      let email = request.auth.token.email.lower();
       return isStaff() && (
         email == 'admin@hadrico.ph' ||
         getStaffData().role == 'Admin' ||
@@ -42,7 +42,7 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow create, delete: if isStaff();
-      // Allow staff to update everything, allow customers to only update 'stock'
+      // Allow customers to decrement stock during checkout
       allow update: if isSignedIn() && (
         isStaff() || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
@@ -55,17 +55,15 @@ service cloud.firestore {
     }
 
     match /staffMembers/{staffEmail} {
-      // Allow users to read their own staff profile, or admins to read all
-      allow read: if isSignedIn() && (request.auth.token.get('email', '').lower() == staffEmail.lower() || isAdmin());
+      allow read: if isSignedIn() && (request.auth.token.email.lower() == staffEmail.lower() || isAdmin());
       allow write: if isAdmin();
     }
 
     match /salesTransactions/{transactionId} {
-      // Staff can read all, customers can only read their own
+      // Allow read if staff, or if the transaction belongs to the customer
       allow read: if isSignedIn() && (
         isStaff() || 
-        resource.data.customerId == request.auth.token.get('email', '').lower() || 
-        resource.data.customerId == request.auth.uid
+        resource.data.customerId == request.auth.token.email.lower()
       );
       // Anyone signed in can create a transaction (checkout)
       allow create: if isSignedIn();
@@ -75,7 +73,7 @@ service cloud.firestore {
       match /salesItems/{salesItemId} {
         allow read: if isSignedIn() && (
           isStaff() || 
-          get(/databases/$(database)/documents/salesTransactions/$(transactionId)).data.customerId == request.auth.token.get('email', '').lower()
+          get(/databases/$(database)/documents/salesTransactions/$(transactionId)).data.customerId == request.auth.token.email.lower()
         );
         allow create: if isSignedIn();
         allow update, delete: if isAdmin();
@@ -83,8 +81,8 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
-      allow read: if isSignedIn() && (request.auth.token.get('email', '').lower() == customerId.lower() || isStaff());
-      allow write: if isSignedIn() && (request.auth.token.get('email', '').lower() == customerId.lower() || isAdmin());
+      allow read: if isSignedIn() && (request.auth.token.email.lower() == customerId.lower() || isStaff());
+      allow write: if isSignedIn() && (request.auth.token.email.lower() == customerId.lower() || isAdmin());
     }
 
     match /testimonials/{testimonialId} {

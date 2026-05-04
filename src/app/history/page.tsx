@@ -64,14 +64,14 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Only fire query if user is explicitly authorized staff
-    if (!mounted || !isAuthorizedStaff || !user) return null;
+    // CRITICAL: Only fire query if user is explicitly authorized staff to avoid permission errors
+    if (!mounted || isProfileLoading || !isAuthorizedStaff || !user) return null;
     
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc')
     );
-  }, [db, isAuthorizedStaff, mounted, user]);
+  }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);
 
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
   const isLoading = isSalesLoading || isProfileLoading || !mounted;

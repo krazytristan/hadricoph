@@ -71,22 +71,22 @@ export default function ReportsPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // Only fire if explicitly authorized and mounted
-    if (!mounted || !isAuthorizedStaff || !user) return null;
+    // Only fire if explicitly authorized, profile is loaded, and mounted to prevent unauthorized list errors
+    if (!mounted || isProfileLoading || !isAuthorizedStaff || !user) return null;
     
     return query(
       collection(db, 'salesTransactions'),
       orderBy('transactionDateTime', 'desc'),
       limit(1000) 
     );
-  }, [db, isAuthorizedStaff, mounted, user]);
+  }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);
   
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const productsQuery = useMemoFirebase(() => {
-    if (!mounted || !isAuthorizedStaff || !user) return null;
+    if (!mounted || isProfileLoading || !isAuthorizedStaff || !user) return null;
     return collection(db, 'products');
-  }, [db, isAuthorizedStaff, mounted, user]);
+  }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);
   
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 

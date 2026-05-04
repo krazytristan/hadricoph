@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -6,7 +5,6 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { 
   ShoppingBag, 
-  ShieldCheck, 
   ChevronRight, 
   Star, 
   ArrowRight, 
@@ -20,7 +18,8 @@ import {
   Mail,
   X,
   Tag,
-  Info
+  Info,
+  LogIn
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
@@ -39,7 +38,6 @@ export default function LandingPage() {
   const db = useFirestore();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  // Fetch Featured Products for the Showcase (Limit 6 as requested)
   const featuredQuery = useMemoFirebase(() => {
     return query(
       collection(db, 'products'),
@@ -74,11 +72,11 @@ export default function LandingPage() {
             Visit Us
           </button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
-          <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest">
-            <Link href="/login">Staff Login</Link>
+          <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest gap-2">
+            <Link href="/login"><LogIn className="size-3" /> Login</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-            <Link href="/collections">Shop Now</Link>
+            <Link href="/collections">Enter Boutique</Link>
           </Button>
         </nav>
       </header>
@@ -109,11 +107,11 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
               <Button asChild size="lg" className="px-12 rounded-full h-14 text-base font-bold bg-primary text-black hover:bg-primary/90">
                 <Link href="/collections">
-                  View Collection <ArrowRight className="ml-2 size-5" />
+                  Shop Online <ArrowRight className="ml-2 size-5" />
                 </Link>
               </Button>
-              <Button variant="outline" size="lg" className="px-12 rounded-full h-14 border-white/10 text-white hover:bg-white/5">
-                <Link href="/collections#all">Shop All Pieces</Link>
+              <Button asChild variant="outline" size="lg" className="px-12 rounded-full h-14 border-white/10 text-white hover:bg-white/5">
+                <Link href="/register">Create Shopper Profile</Link>
               </Button>
             </div>
           </div>
@@ -174,9 +172,6 @@ export default function LandingPage() {
                          <span>{product.size}</span>
                          {product.color && <span>• {product.color}</span>}
                       </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed opacity-80 pt-2">
-                        {product.description || 'Premium apparel designed for the discerning individual.'}
-                      </p>
                     </div>
                   </div>
                 ))}
@@ -221,7 +216,7 @@ export default function LandingPage() {
                 </div>
                 <h3 className="text-xl font-bold text-white font-headline uppercase tracking-tight">Lipa Heritage</h3>
                 <p className="text-muted-foreground leading-relaxed text-sm opacity-80">
-                  Proudly rooted in Lipa City. Every piece supports our local artisans and reflects our commitment to home-grown quality.
+                  Proudly rooted in Lipa City Batangas. Every piece supports our local artisans and reflects our commitment to home-grown quality.
                 </p>
               </div>
             </div>
@@ -260,11 +255,7 @@ export default function LandingPage() {
           {selectedProduct && (
             <div className="grid md:grid-cols-2 gap-0 h-full max-h-[90vh] overflow-y-auto md:overflow-hidden">
               <div className="relative aspect-square md:aspect-auto bg-secondary">
-                <img 
-                  src={selectedProduct.imageUrl} 
-                  alt={selectedProduct.name} 
-                  className="object-cover w-full h-full grayscale"
-                />
+                <img src={selectedProduct.imageUrl} alt={selectedProduct.name} className="object-cover w-full h-full grayscale" />
                 <Badge className="absolute top-6 left-6 bg-primary text-black font-bold uppercase tracking-widest">
                   {selectedProduct.category}
                 </Badge>
@@ -284,37 +275,25 @@ export default function LandingPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1">
                       <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Available Size</p>
-                      <div className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-bold text-sm">
-                        {selectedProduct.size}
-                      </div>
+                      <div className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-bold text-sm">{selectedProduct.size}</div>
                     </div>
                     <div className="space-y-1">
                       <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Colorway</p>
-                      <div className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-bold text-sm">
-                        {selectedProduct.color || 'Standard'}
-                      </div>
+                      <div className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-bold text-sm">{selectedProduct.color || 'Standard'}</div>
                     </div>
                   </div>
-
                   <div className="space-y-2">
                     <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">The Narrative</p>
                     <p className="text-sm text-muted-foreground leading-relaxed opacity-90">
-                      {selectedProduct.description || 'This premium piece exemplifies HadriCo\'s commitment to minimalist luxury and exceptional Filipino craftsmanship. Designed for longevity and timeless style.'}
+                      {selectedProduct.description || 'Premium apparel designed for longevity and timeless style.'}
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-auto pt-8 border-t border-white/5 flex flex-col gap-4">
-                  <div className="flex items-center gap-2 text-[10px] text-emerald-500 font-bold uppercase">
-                    <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Available in Lipa City Studio
-                  </div>
                   <Button asChild className="w-full h-14 rounded-full bg-primary text-black font-bold text-xs uppercase tracking-widest shadow-lg">
-                    <Link href="/collections">Secure This Piece</Link>
+                    <Link href="/login">Order Online Now</Link>
                   </Button>
-                  <p className="text-center text-[9px] text-muted-foreground font-medium uppercase tracking-tighter">
-                    AUTHENTIC HADRICO PH • SKU: {selectedProduct.sku || 'HC-L-001'}
-                  </p>
                 </div>
               </div>
             </div>
@@ -327,51 +306,27 @@ export default function LandingPage() {
         <div className="container px-6 mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16">
           <div className="space-y-8">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl">
-                H
-              </div>
+              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl">H</div>
               <span className="font-headline font-bold text-xl text-white uppercase tracking-tight">HadriCo Ph</span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed opacity-60">
-              Premium apparel company based in Lipa City, Philippines. We define modern comfort through a minimalist, luxe perspective.
+              Premium apparel company based in Lipa City Batangas, Philippines.
             </p>
             <div className="space-y-2">
-              <div className="flex gap-4">
-                 <a href="https://facebook.com" target="_blank" rel="noreferrer" className="p-3 rounded-full bg-white/5 text-muted-foreground hover:text-primary transition-colors border border-white/5">
-                    <Facebook className="size-4" />
-                 </a>
-                 <a href="https://instagram.com" target="_blank" rel="noreferrer" className="p-3 rounded-full bg-white/5 text-muted-foreground hover:text-primary transition-colors border border-white/5">
-                    <Instagram className="size-4" />
-                 </a>
-              </div>
-              <div className="flex flex-col gap-1 mt-4">
+              <div className="flex flex-col gap-1">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Fb: HadriCo Ph</span>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">IG: HadriCo Ph</span>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Tiktok: HadriCo</span>
               </div>
             </div>
           </div>
-          
           <div className="space-y-6">
-            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Shopping</h4>
+            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Collections</h4>
             <ul className="space-y-4 text-sm text-muted-foreground font-bold uppercase tracking-widest text-[10px]">
-              <li><Link href="/collections" className="hover:text-primary transition-colors">Signature Tops</Link></li>
-              <li><Link href="/collections" className="hover:text-primary transition-colors">Tailored Bottoms</Link></li>
-              <li><Link href="/collections" className="hover:text-primary transition-colors">Luxe Accessories</Link></li>
+              <li><Link href="/collections" className="hover:text-primary transition-colors">Shop All</Link></li>
               <li><Link href="/collections" className="hover:text-primary transition-colors">New Season</Link></li>
             </ul>
           </div>
-
-          <div className="space-y-6">
-            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Information</h4>
-            <ul className="space-y-4 text-sm text-muted-foreground font-bold uppercase tracking-widest text-[10px]">
-              <li><Link href="#" className="hover:text-primary transition-colors">Our Heritage</Link></li>
-              <li><Link href="#" className="hover:text-primary transition-colors">Lipa Studio</Link></li>
-              <li><Link href="#" className="hover:text-primary transition-colors">Sustainability</Link></li>
-              <li><Link href="#" className="hover:text-primary transition-colors">Bespoke Guide</Link></li>
-            </ul>
-          </div>
-
           <div className="space-y-6">
             <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Lipa City Studio</h4>
             <div className="space-y-4 text-sm text-muted-foreground">
@@ -381,23 +336,9 @@ export default function LandingPage() {
                   <p className="text-[10px] font-bold uppercase tracking-widest leading-relaxed">
                     61 A.Mabini St. Brgy 5 <br /> Lipa City, Batangas 4217
                   </p>
-                  <p className="text-[9px] text-primary font-bold uppercase tracking-tighter italic">Google Maps: HadriCo Clothing</p>
                 </div>
               </div>
-              <div className="inline-block px-4 py-2 rounded-full bg-white/5 border border-white/5 text-[9px] font-bold uppercase tracking-[0.2em] text-primary">
-                Open Daily • 10AM - 9PM
-              </div>
             </div>
-          </div>
-        </div>
-
-        <div className="container px-6 mx-auto mt-24 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-40">
-            © 2024 HADRICO CLOTHING SHOP • LIPA CITY PH
-          </p>
-          <div className="flex gap-8">
-            <Link className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-white transition-colors" href="#">Privacy Policy</Link>
-            <Link className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-white transition-colors" href="#">Terms</Link>
           </div>
         </div>
       </footer>

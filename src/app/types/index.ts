@@ -1,5 +1,5 @@
 export type ProductCategory = 'Tops' | 'Bottoms' | 'Accessories' | 'Outerwear' | 'Footwear';
-export type UserRole = 'Admin' | 'Manager' | 'Sales Associate';
+export type UserRole = 'Admin' | 'Manager' | 'Sales Associate' | 'Customer';
 
 export interface Product {
   id: string;
@@ -32,6 +32,17 @@ export interface StaffMember {
   updatedAt: string;
 }
 
+export interface Customer {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string;
+  address?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface SalesTransaction {
   id: string;
   transactionDateTime: string;
@@ -40,7 +51,7 @@ export interface SalesTransaction {
   subtotalAmount: number;
   discountAmount: number;
   totalAmount: number;
-  paymentType: 'Cash' | 'Card';
+  paymentType: 'Cash' | 'Card' | 'Online';
   status: 'Completed' | 'Pending' | 'Refunded';
 }
 

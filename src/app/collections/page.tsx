@@ -11,7 +11,8 @@ import {
   Filter,
   Loader2,
   Sparkles,
-  SearchIcon
+  SearchIcon,
+  MapPin
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
@@ -143,13 +144,6 @@ export default function CollectionsPage() {
                           {product.category}
                         </Badge>
                       </div>
-                      {product.featured && (
-                        <div className="absolute top-4 right-4">
-                          <div className="bg-white/90 backdrop-blur-sm p-1.5 rounded-full shadow-lg">
-                            <Star className="size-3 text-primary fill-current" />
-                          </div>
-                        </div>
-                      )}
                     </div>
                     <div className="space-y-1 px-2 pb-2">
                       <div className="flex justify-between items-start gap-4">
@@ -196,9 +190,12 @@ export default function CollectionsPage() {
         <div className="container px-6 mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-base">H</div>
-            <span className="text-xs font-bold text-white uppercase tracking-widest">HadriCo Ph</span>
+            <div className="flex flex-col">
+              <span className="text-xs font-bold text-white uppercase tracking-widest">HadriCo Ph</span>
+              <span className="text-[8px] text-muted-foreground font-bold uppercase">61 A.Mabini St. Brgy 5, Lipa City</span>
+            </div>
           </div>
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-40">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-40 text-center">
             © 2024 HADRICO CLOTHING SHOP • LIPA CITY PH
           </p>
           <div className="flex gap-6">
@@ -208,19 +205,5 @@ export default function CollectionsPage() {
         </div>
       </footer>
     </div>
-  );
-}
-
-function Star({ className }: { className?: string }) {
-  return (
-    <svg 
-      className={className} 
-      xmlns="http://www.w3.org/2000/svg" 
-      viewBox="0 0 24 24" 
-      fill="currentColor" 
-      stroke="none"
-    >
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
   );
 }

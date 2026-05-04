@@ -67,9 +67,12 @@ export default function LandingPage() {
           <Link className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block" href="/collections">
             Collections
           </Link>
-          <Link className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block" href="/login">
-            Store Locator
-          </Link>
+          <button 
+            onClick={() => document.getElementById('footer')?.scrollIntoView({ behavior: 'smooth' })}
+            className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden md:block"
+          >
+            Visit Us
+          </button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
           <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest">
             <Link href="/login">Staff Login</Link>
@@ -218,7 +221,7 @@ export default function LandingPage() {
                 </div>
                 <h3 className="text-xl font-bold text-white font-headline uppercase tracking-tight">Lipa Heritage</h3>
                 <p className="text-muted-foreground leading-relaxed text-sm opacity-80">
-                  Proudly rooted in the Philippines. Every piece supports our local artisans and reflects our commitment to home-grown quality.
+                  Proudly rooted in Lipa City. Every piece supports our local artisans and reflects our commitment to home-grown quality.
                 </p>
               </div>
             </div>
@@ -320,7 +323,7 @@ export default function LandingPage() {
       </Dialog>
 
       {/* Footer */}
-      <footer className="bg-background border-t border-white/5 py-24">
+      <footer id="footer" className="bg-background border-t border-white/5 py-24 scroll-mt-20">
         <div className="container px-6 mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16">
           <div className="space-y-8">
             <div className="flex items-center gap-3">
@@ -332,13 +335,20 @@ export default function LandingPage() {
             <p className="text-sm text-muted-foreground leading-relaxed opacity-60">
               Premium apparel company based in Lipa City, Philippines. We define modern comfort through a minimalist, luxe perspective.
             </p>
-            <div className="flex gap-4">
-               <a href="#" className="p-3 rounded-full bg-white/5 text-muted-foreground hover:text-primary transition-colors border border-white/5">
-                  <Facebook className="size-4" />
-               </a>
-               <a href="#" className="p-3 rounded-full bg-white/5 text-muted-foreground hover:text-primary transition-colors border border-white/5">
-                  <Instagram className="size-4" />
-               </a>
+            <div className="space-y-2">
+              <div className="flex gap-4">
+                 <a href="https://facebook.com" target="_blank" rel="noreferrer" className="p-3 rounded-full bg-white/5 text-muted-foreground hover:text-primary transition-colors border border-white/5">
+                    <Facebook className="size-4" />
+                 </a>
+                 <a href="https://instagram.com" target="_blank" rel="noreferrer" className="p-3 rounded-full bg-white/5 text-muted-foreground hover:text-primary transition-colors border border-white/5">
+                    <Instagram className="size-4" />
+                 </a>
+              </div>
+              <div className="flex flex-col gap-1 mt-4">
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Fb: HadriCo Ph</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">IG: HadriCo Ph</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Tiktok: HadriCo</span>
+              </div>
             </div>
           </div>
           
@@ -363,11 +373,16 @@ export default function LandingPage() {
           </div>
 
           <div className="space-y-6">
-            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Headquarters</h4>
+            <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white">Lipa City Studio</h4>
             <div className="space-y-4 text-sm text-muted-foreground">
               <div className="flex items-start gap-4">
                 <MapPin className="size-5 text-primary shrink-0" />
-                <p className="text-[10px] font-bold uppercase tracking-widest leading-relaxed">Lipa City, Batangas <br /> Philippines 4217</p>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-widest leading-relaxed">
+                    61 A.Mabini St. Brgy 5 <br /> Lipa City, Batangas 4217
+                  </p>
+                  <p className="text-[9px] text-primary font-bold uppercase tracking-tighter italic">Google Maps: HadriCo Clothing</p>
+                </div>
               </div>
               <div className="inline-block px-4 py-2 rounded-full bg-white/5 border border-white/5 text-[9px] font-bold uppercase tracking-[0.2em] text-primary">
                 Open Daily • 10AM - 9PM
@@ -389,4 +404,3 @@ export default function LandingPage() {
     </div>
   );
 }
-

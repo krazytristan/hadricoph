@@ -244,7 +244,10 @@ export default function LoginPage() {
         <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">
           <div className="flex items-center gap-2 text-muted-foreground">
              <MapPin className="size-3 text-primary" />
-             <span className="text-[10px] font-bold uppercase tracking-widest">HQ • Lipa City • Philippines</span>
+             <div className="flex flex-col">
+               <span className="text-[10px] font-bold uppercase tracking-widest">61 A.Mabini St. Brgy 5 • Lipa City</span>
+               <span className="text-[8px] font-bold uppercase tracking-tighter opacity-60">Google Maps: HadriCo Clothing</span>
+             </div>
           </div>
           <p className="text-[10px] text-muted-foreground/60 uppercase tracking-tighter font-medium">
             Authorized Personnel Only © 2024 HadriCo Ph

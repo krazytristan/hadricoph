@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent for generating upsell and cross-sell suggestions based on a customer's cart.
@@ -51,6 +52,8 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert fashion stylist and sales assistant for HadriCo Clothing Shop (Fb: HadriCo Ph, IG: HadriCo Ph, Tiktok: HadriCo).
 Your goal is to suggest 3-5 complementary products or fashion accessories to a customer based on their current cart items.
 The suggestions should enhance the customer's outfit, improve their shopping experience, and aim to increase the average transaction value.
+
+Mention our social handles (Fb/IG: HadriCo Ph) if it fits the tone of your suggestion.
 
 Here are the items currently in the customer's cart:
 

@@ -116,7 +116,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       items.push(
         { name: 'Staff Members', href: '/staff', icon: Users },
         { name: 'Customers', href: '/customers', icon: UserCircle },
-        { name: 'Business Insights', href: '/reports', icon: BarChart3 }
+        { name: 'Business Reports', href: '/reports', icon: BarChart3 }
       );
     }
     return items;

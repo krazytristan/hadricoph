@@ -64,7 +64,7 @@ export default function LandingPage() {
           </div>
           <div className="flex flex-col">
             <span className="font-headline font-bold text-xl tracking-tight text-white leading-none">HadriCo</span>
-            <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] mt-1">Luxe Ph</span>
+            <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] font-body mt-1">Luxe Ph</span>
           </div>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-8 items-center">
@@ -116,9 +116,14 @@ export default function LandingPage() {
             <h1 className="text-5xl md:text-8xl font-bold tracking-tighter text-white font-headline leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-1000">
               DEFINING <br /> <span className="text-primary">MODERN</span> LUXE
             </h1>
-            <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl font-medium leading-relaxed opacity-0 animate-in fade-in slide-in-from-bottom-12 duration-1000 fill-mode-forwards">
-              Premium minimalist essentials curated for the modern Filipino lifestyle. Experience HadriCo Ph quality.
-            </p>
+            <div className="space-y-4 max-w-[800px] mx-auto">
+              <p className="text-muted-foreground md:text-xl font-medium leading-relaxed opacity-0 animate-in fade-in slide-in-from-bottom-12 duration-1000 fill-mode-forwards">
+                Premium minimalist essentials curated for the modern Filipino lifestyle. Experience the intersection of artisanal craft and contemporary design.
+              </p>
+              <p className="text-muted-foreground/60 text-sm md:text-base font-medium leading-relaxed opacity-0 animate-in fade-in slide-in-from-bottom-14 duration-1000 fill-mode-forwards">
+                From our Lipa City studio to your wardrobe, we redefine everyday elegance through superior materials and a commitment to timeless silhouettes that transcend seasons.
+              </p>
+            </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 opacity-0 animate-in fade-in slide-in-from-bottom-16 duration-1000 fill-mode-forwards">
               <Button asChild size="lg" className="px-12 rounded-full h-14 text-base font-bold bg-primary text-black hover:bg-primary/90 transition-all hover:scale-105">
                 <Link href="/collections">

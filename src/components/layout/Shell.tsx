@@ -21,7 +21,9 @@ import {
   Eye,
   EyeOff,
   UserCircle,
-  MessageSquare
+  MessageSquare,
+  ShoppingBag,
+  ClipboardList
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -106,12 +108,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const isStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
 
   const NAV_ITEMS = useMemo(() => {
-    if (!isStaff) return [{ name: 'Boutique Shop', href: '/collections', icon: LayoutDashboard }];
+    if (!isStaff) {
+      return [
+        { name: 'Boutique Shop', href: '/collections', icon: ShoppingBag },
+        { name: 'My Orders', href: '/orders', icon: ClipboardList },
+      ];
+    }
 
     const items = [
       { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Inventory', href: '/inventory', icon: Package },
-      { name: 'Sales History', href: '/history', icon: History },
+      { name: 'Order History', href: '/history', icon: History },
     ];
 
     if (isAdmin) {

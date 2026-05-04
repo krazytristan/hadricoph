@@ -1,6 +1,7 @@
 
 export type ProductCategory = 'Tops' | 'Bottoms' | 'Accessories' | 'Outerwear' | 'Footwear';
 export type UserRole = 'Admin' | 'Manager' | 'Sales Associate' | 'Customer';
+export type OrderStatus = 'Completed' | 'Pending' | 'Processing' | 'Refunded' | 'Cancelled';
 
 export interface Product {
   id: string;
@@ -53,7 +54,7 @@ export interface SalesTransaction {
   discountAmount: number;
   totalAmount: number;
   paymentType: 'Cash' | 'Card' | 'Online';
-  status: 'Completed' | 'Pending' | 'Refunded';
+  status: OrderStatus;
 }
 
 export interface SalesItem {

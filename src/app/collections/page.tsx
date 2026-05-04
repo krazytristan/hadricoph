@@ -39,7 +39,7 @@ const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerw
 
 export default function CollectionsPage() {
   const db = useFirestore();
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const { toast } = useToast();
   
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
@@ -114,13 +114,14 @@ export default function CollectionsPage() {
     setIsCheckoutLoading(true);
     const transactionId = `TX-ON-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
     const txRef = doc(db, 'salesTransactions', transactionId);
+    const customerId = (user.email || user.uid).toLowerCase();
 
     // Save transaction
     setDocumentNonBlocking(txRef, {
       id: transactionId,
       transactionDateTime: new Date().toISOString(),
       staffMemberId: 'ONLINE_ORDER',
-      customerId: user.email || user.uid,
+      customerId,
       subtotalAmount: cartSubtotal,
       discountAmount: 0,
       totalAmount: cartSubtotal,
@@ -141,7 +142,7 @@ export default function CollectionsPage() {
         unitPrice: item.price,
         itemDiscountAmount: 0,
         itemTotal: item.price * item.quantity,
-        customerId: user.email || user.uid,
+        customerId,
       }, { merge: true });
 
       const productRef = doc(db, 'products', item.id);
@@ -294,7 +295,7 @@ export default function CollectionsPage() {
             <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-white font-headline uppercase leading-none">
               The <span className="text-primary">Boutique</span> Catalog
             </h1>
-            <p className="max-w-[600px] mx-auto text-muted-foreground font-medium text-xs md:text-sm opacity-80 uppercase tracking-[0.3em]">
+            <p className="max-w-[600px] mx-auto text-muted-foreground font-medium text-xs md:text-sm uppercase tracking-[0.3em]">
               Premium Minimalist Essentials • Lipa City Ph
             </p>
           </div>

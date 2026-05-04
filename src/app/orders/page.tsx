@@ -51,9 +51,10 @@ export default function MyOrdersPage() {
 
   const ordersQuery = useMemoFirebase(() => {
     if (!user) return null;
+    const customerId = (user.email || user.uid).toLowerCase();
     return query(
       collection(db, 'salesTransactions'),
-      where('customerId', '==', user.email || user.uid),
+      where('customerId', '==', customerId),
       orderBy('transactionDateTime', 'desc')
     );
   }, [db, user]);

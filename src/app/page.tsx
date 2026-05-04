@@ -18,7 +18,8 @@ import {
   Info,
   Maximize2,
   Camera,
-  Shirt
+  Shirt,
+  Quote
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
@@ -32,6 +33,27 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+
+const TESTIMONIALS = [
+  {
+    quote: "The quality of the HadriCo linen shirts is unparalleled. Perfect for the Philippine heat while maintaining a sharp, professional look.",
+    author: "Marcus T.",
+    location: "Lipa City",
+    role: "Architect"
+  },
+  {
+    quote: "HadriCo's minimalist aesthetic is exactly what I was looking for. Their attention to detail in the stitching and fit is truly impressive.",
+    author: "Sofia L.",
+    location: "Batangas",
+    role: "Creative Director"
+  },
+  {
+    quote: "Exceptional service and even better products. Every piece I've purchased feels like a unique piece of wearable art.",
+    author: "David G.",
+    location: "Manila",
+    role: "Entrepreneur"
+  }
+];
 
 export default function LandingPage() {
   const db = useFirestore();
@@ -333,27 +355,29 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Newsletter Section */}
-        <section className="w-auto py-24 bg-black overflow-hidden relative border-b border-white/5">
+        {/* Customer Testimonials Section */}
+        <section id="testimonials" className="w-auto py-24 bg-black overflow-hidden relative border-b border-white/5">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-full bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
-          <div className="container px-6 mx-auto relative z-10 text-center space-y-8">
-            <div className="max-w-2xl mx-auto space-y-4">
-              <h2 className="text-3xl md:text-5xl font-bold text-white font-headline uppercase tracking-tighter">Join the <span className="text-primary">Society.</span></h2>
-              <p className="text-muted-foreground font-medium text-sm md:text-base opacity-70">
-                Register for exclusive early access to new collections and seasonal looks. Join 500+ members in Lipa City.
-              </p>
+          <div className="container px-6 mx-auto relative z-10 space-y-16">
+            <div className="text-center space-y-4">
+              <h2 className="text-3xl md:text-5xl font-bold text-white font-headline uppercase tracking-tighter">Client <span className="text-primary">Reflections.</span></h2>
+              <p className="text-muted-foreground font-medium text-sm md:text-base opacity-70 uppercase tracking-[0.2em]">Authentic feedback from our society</p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
-              <div className="relative flex-1">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Enter your email" 
-                  className="pl-12 h-14 bg-white/5 border-white/10 rounded-full focus:ring-primary/20 text-white"
-                />
-              </div>
-              <Button className="h-14 px-10 rounded-full bg-primary text-black font-bold uppercase tracking-widest text-[10px] shadow-[0_4px_20px_rgba(212,175,55,0.3)]">
-                Subscribe
-              </Button>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {TESTIMONIALS.map((t, idx) => (
+                <div key={idx} className="bg-card/30 border border-white/5 p-8 rounded-3xl flex flex-col gap-6 relative group hover:border-primary/20 transition-all duration-500">
+                  <Quote className="size-8 text-primary opacity-20 absolute top-8 right-8 group-hover:opacity-40 transition-opacity" />
+                  <p className="text-muted-foreground italic leading-relaxed text-sm relative z-10 pt-4">"{t.quote}"</p>
+                  <div className="mt-auto pt-6 border-t border-white/5">
+                    <p className="text-white font-bold text-sm uppercase tracking-widest">{t.author}</p>
+                    <div className="flex items-center justify-between mt-1">
+                      <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-80">{t.role}</span>
+                      <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-40">{t.location}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -469,4 +493,3 @@ export default function LandingPage() {
     </div>
   );
 }
-

@@ -21,6 +21,7 @@ import { SalesTransaction, StaffMember, OrderStatus } from '../types';
 import { format } from 'date-fns';
 import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,

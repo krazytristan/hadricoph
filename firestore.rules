@@ -65,5 +65,12 @@ service cloud.firestore {
       // Customer profiles are private and require authentication
       allow read, write: if isSignedIn();
     }
+
+    match /testimonials/{testimonialId} {
+      // Allow public browsing for testimonials on the landing page
+      allow read: if true;
+      // Writing (Adding/Editing/Deleting) requires authentication
+      allow write: if isSignedIn();
+    }
   }
 }

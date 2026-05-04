@@ -58,7 +58,8 @@ export default function TestimonialsPage() {
 
   // Role check for management permissions
   const staffDocRef = useMemoFirebase(() => {
-    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+    const email = user?.email?.toLowerCase();
+    return email ? doc(db, 'staffMembers', email) : null;
   }, [db, user?.email]);
   const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
 
@@ -115,7 +116,7 @@ export default function TestimonialsPage() {
   };
 
   const handleUpdate = () => {
-    if (!editingTestimonial) return;
+    if (!editingTestimonial || !editingTestimonial.id) return;
     const docRef = doc(db, 'testimonials', editingTestimonial.id);
     updateDocumentNonBlocking(docRef, {
       ...editingTestimonial,
@@ -125,14 +126,16 @@ export default function TestimonialsPage() {
     setEditingTestimonial(null);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (testimonialId: string) => {
+    if (!testimonialId) return;
     if (!confirm('Are you sure you want to permanently remove this client reflection?')) return;
-    const docRef = doc(db, 'testimonials', id);
+    
+    const docRef = doc(db, 'testimonials', testimonialId);
     deleteDocumentNonBlocking(docRef);
     toast({ title: "Removed", description: "Testimonial deleted from landing page." });
   };
 
-  if (!isAdmin && !isLoading) {
+  if (!isAdmin && !isLoading && staffProfile) {
     return (
       <Shell>
         <div className="h-[60vh] flex flex-col items-center justify-center gap-4 text-center">
@@ -263,8 +266,8 @@ export default function TestimonialsPage() {
               </div>
             ) : testimonials && testimonials.length > 0 ? (
               <Table>
-                <TableHeader className="bg-white/[0.03]">
-                  <TableRow className="border-white/5">
+                <TableHeader>
+                  <TableRow className="border-white/5 bg-white/[0.03]">
                     <TableHead className="text-[10px] font-bold uppercase text-muted-foreground px-6 py-5">Society Member</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Reflection Narrative</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Location</TableHead>
@@ -277,10 +280,10 @@ export default function TestimonialsPage() {
                       <TableCell className="px-6">
                         <div className="flex items-center gap-3">
                           <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
-                            {t.author[0]}
+                            {t.author ? t.author[0] : 'U'}
                           </div>
                           <div className="flex flex-col">
-                            <span className="text-sm font-bold text-white uppercase tracking-tight">{t.author}</span>
+                            <span className="text-sm font-bold text-white uppercase tracking-tight">{t.author || 'Unknown Member'}</span>
                             <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-70">Luxe Society</span>
                           </div>
                         </div>
@@ -293,7 +296,7 @@ export default function TestimonialsPage() {
                       <TableCell>
                         <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                           <MapPin className="size-3 text-primary opacity-50" />
-                          {t.location}
+                          {t.location || 'N/A'}
                         </div>
                       </TableCell>
                       <TableCell className="text-right px-6">

@@ -29,13 +29,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from '@/components/ui/select';
-import { 
   Quote, 
   Plus, 
   Trash2, 
@@ -44,7 +37,10 @@ import {
   MessageSquare,
   UserCircle,
   Search,
-  Check
+  Check,
+  X,
+  MapPin,
+  User
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Testimonial, StaffMember, Customer } from '../types';
@@ -57,13 +53,9 @@ export default function TestimonialsPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
-  const [formData, setFormData] = useState({
-    quote: '',
-    author: '',
-    location: '',
-    role: 'Society Member'
-  });
+  const [quote, setQuote] = useState('');
 
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
@@ -92,28 +84,34 @@ export default function TestimonialsPage() {
   );
 
   const handleSelectCustomer = (customer: Customer) => {
-    setFormData({
-      ...formData,
-      author: `${customer.firstName} ${customer.lastName}`,
-      location: customer.address || 'Lipa City',
-    });
+    setSelectedCustomer(customer);
     setCustomerSearch('');
-    toast({ title: "Customer Selected", description: `${customer.firstName}'s details applied.` });
   };
 
   const handleAdd = () => {
-    if (!formData.quote || !formData.author) {
-      toast({ variant: "destructive", title: "Incomplete", description: "Author and Quote are required." });
+    if (!selectedCustomer) {
+      toast({ variant: "destructive", title: "Member Required", description: "Please identify the customer first." });
       return;
     }
+    if (!quote) {
+      toast({ variant: "destructive", title: "Feedback Missing", description: "Please type the client's reflection." });
+      return;
+    }
+
     const colRef = collection(db, 'testimonials');
     addDocumentNonBlocking(colRef, {
-      ...formData,
+      quote,
+      author: `${selectedCustomer.firstName} ${selectedCustomer.lastName}`,
+      location: selectedCustomer.address || 'Lipa City',
+      role: 'Luxe Society Member',
+      customerId: selectedCustomer.id,
       createdAt: new Date().toISOString()
     });
-    toast({ title: "Feedback Published", description: "Client reflection is now live." });
+
+    toast({ title: "Feedback Published", description: "The reflection is now live on the landing page." });
     setIsAdding(false);
-    setFormData({ quote: '', author: '', location: '', role: 'Society Member' });
+    setSelectedCustomer(null);
+    setQuote('');
   };
 
   const handleUpdate = () => {
@@ -148,10 +146,13 @@ export default function TestimonialsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Client Reflections</h1>
-            <p className="text-sm text-muted-foreground">Manage artisanal feedback from your society members.</p>
+            <p className="text-sm text-muted-foreground">Manage artisanal feedback from your registered society members.</p>
           </div>
           
-          <Dialog open={isAdding} onOpenChange={setIsAdding}>
+          <Dialog open={isAdding} onOpenChange={(open) => {
+            setIsAdding(open);
+            if (!open) { setSelectedCustomer(null); setQuote(''); setCustomerSearch(''); }
+          }}>
             <DialogTrigger asChild>
               <Button className="gap-2 bg-primary text-black font-bold uppercase text-[10px] tracking-widest px-6 h-11">
                 <Plus className="size-4" /> New Reflection
@@ -161,75 +162,88 @@ export default function TestimonialsPage() {
               <DialogHeader>
                 <DialogTitle className="text-white font-headline">Add Society Reflection</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-xs">
-                  Select a registered customer to auto-populate their profile.
+                  Select a member from the society to link their identity to the feedback.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-6 py-4">
-                <div className="space-y-3">
-                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">1. Identify Customer</Label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    <Input 
-                      placeholder="Search society members..." 
-                      className="pl-10 bg-background border-white/10 h-11"
-                      value={customerSearch}
-                      onChange={(e) => setCustomerSearch(e.target.value)}
-                    />
-                  </div>
-                  {customerSearch && (
-                    <Card className="absolute z-50 w-full max-w-[450px] mt-1 bg-popover border-white/10 shadow-2xl overflow-hidden">
-                      <div className="max-h-[200px] overflow-y-auto divide-y divide-white/5">
-                        {filteredCustomers?.length ? filteredCustomers.map(c => (
-                          <button 
-                            key={c.id} 
-                            className="w-full p-3 text-left hover:bg-white/5 transition-colors flex items-center justify-between group"
-                            onClick={() => handleSelectCustomer(c)}
-                          >
-                            <div className="flex items-center gap-3">
-                              <UserCircle className="size-5 text-primary opacity-50" />
-                              <div className="flex flex-col">
-                                <span className="text-xs font-bold text-white">{c.firstName} {c.lastName}</span>
-                                <span className="text-[10px] text-muted-foreground">{c.email}</span>
-                              </div>
-                            </div>
-                            <Check className="size-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                          </button>
-                        )) : (
-                          <div className="p-4 text-center text-xs text-muted-foreground italic">No members found</div>
-                        )}
+                {!selectedCustomer ? (
+                  <div className="space-y-3">
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Identify Member</Label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                      <Input 
+                        placeholder="Search society members..." 
+                        className="pl-10 bg-background border-white/10 h-11"
+                        value={customerSearch}
+                        onChange={(e) => setCustomerSearch(e.target.value)}
+                      />
+                    </div>
+                    {customerSearch && (
+                      <div className="relative">
+                        <Card className="absolute z-50 w-full bg-popover border-white/10 shadow-2xl overflow-hidden mt-1">
+                          <div className="max-h-[200px] overflow-y-auto divide-y divide-white/5">
+                            {filteredCustomers?.length ? filteredCustomers.map(c => (
+                              <button 
+                                key={c.id} 
+                                className="w-full p-3 text-left hover:bg-white/5 transition-colors flex items-center justify-between group"
+                                onClick={() => handleSelectCustomer(c)}
+                              >
+                                <div className="flex items-center gap-3">
+                                  <UserCircle className="size-5 text-primary opacity-50" />
+                                  <div className="flex flex-col text-left">
+                                    <span className="text-xs font-bold text-white">{c.firstName} {c.lastName}</span>
+                                    <span className="text-[10px] text-muted-foreground">{c.email}</span>
+                                  </div>
+                                </div>
+                                <Check className="size-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </button>
+                            )) : (
+                              <div className="p-4 text-center text-xs text-muted-foreground italic">No members found</div>
+                            )}
+                          </div>
+                        </Card>
                       </div>
-                    </Card>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">Author Name</Label>
-                    <Input value={formData.author} onChange={(e) => setFormData({...formData, author: e.target.value})} className="bg-background border-white/10 h-10 text-xs font-bold" />
+                    )}
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">Designation/Role</Label>
-                    <Input value={formData.role} onChange={(e) => setFormData({...formData, role: e.target.value})} className="bg-background border-white/10 h-10 text-xs" />
+                ) : (
+                  <div className="space-y-3">
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Selected Identity</Label>
+                    <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-xl">
+                      <div className="flex items-center gap-3">
+                        <div className="size-10 rounded-full bg-primary flex items-center justify-center text-black font-bold">
+                          {selectedCustomer.firstName[0]}
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-white">{selectedCustomer.firstName} {selectedCustomer.lastName}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold">{selectedCustomer.address || 'Lipa City'}</p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-white" onClick={() => setSelectedCustomer(null)}>
+                        <X className="size-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Location</Label>
-                  <Input value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})} className="bg-background border-white/10 h-10 text-xs" />
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">2. Artisanal Quote</Label>
+                <div className={cn("space-y-2", !selectedCustomer && "opacity-20 pointer-events-none")}>
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">The Client Reflection</Label>
                   <Textarea 
-                    value={formData.quote} 
-                    onChange={(e) => setFormData({...formData, quote: e.target.value})} 
-                    placeholder="Describe their experience with our craft..."
+                    value={quote} 
+                    onChange={(e) => setQuote(e.target.value)} 
+                    placeholder="Type the customer's feedback here..."
                     className="bg-background border-white/10 min-h-[120px] text-xs italic"
                   />
+                  <p className="text-[10px] text-muted-foreground/60 italic">This content will be displayed exactly as typed on the landing page reflections section.</p>
                 </div>
               </div>
               <DialogFooter>
-                <Button onClick={handleAdd} className="bg-primary text-black font-bold w-full h-12 uppercase tracking-widest text-xs">Publish Reflection</Button>
+                <Button 
+                  onClick={handleAdd} 
+                  disabled={!selectedCustomer || !quote}
+                  className="bg-primary text-black font-bold w-full h-12 uppercase tracking-widest text-xs"
+                >
+                  Publish to Landing Page
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -247,7 +261,7 @@ export default function TestimonialsPage() {
                 <TableHeader className="bg-white/[0.03]">
                   <TableRow className="border-white/5">
                     <TableHead className="text-[10px] font-bold uppercase text-muted-foreground px-6 py-5">Society Member</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Artisanal Narrative</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Reflection Narrative</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Provenance</TableHead>
                     <TableHead className="text-right text-[10px] font-bold uppercase text-muted-foreground px-6">Actions</TableHead>
                   </TableRow>
@@ -298,7 +312,7 @@ export default function TestimonialsPage() {
                 </div>
                 <div className="space-y-2">
                   <p className="text-sm font-bold uppercase tracking-widest text-white">No Reflections Managed</p>
-                  <p className="text-xs text-muted-foreground">Start adding feedback to showcase your boutique's impact.</p>
+                  <p className="text-xs text-muted-foreground">Identify a customer and record their feedback to showcase your boutique's impact.</p>
                 </div>
               </div>
             )}
@@ -306,31 +320,26 @@ export default function TestimonialsPage() {
         </Card>
       </div>
 
-      {/* Edit Dialog */}
+      {/* Edit Dialog - Only allowing Quote update to maintain link to customer details */}
       <Dialog open={!!editingTestimonial} onOpenChange={(open) => !open && setEditingTestimonial(null)}>
         <DialogContent className="bg-card border-white/10 text-white shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="font-headline text-white">Edit Reflection</DialogTitle>
+            <DialogTitle className="font-headline text-white">Update Reflection Content</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">Updating feedback for {editingTestimonial?.author}. Name and location are managed via their society profile.</DialogDescription>
           </DialogHeader>
           {editingTestimonial && (
             <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Customer Name</Label>
-                <Input value={editingTestimonial.author} onChange={(e) => setEditingTestimonial({...editingTestimonial, author: e.target.value})} className="bg-background border-white/10" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Role</Label>
-                  <Input value={editingTestimonial.role} onChange={(e) => setEditingTestimonial({...editingTestimonial, role: e.target.value})} className="bg-background border-white/10" />
-                </div>
-                <div className="grid gap-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Location</Label>
-                  <Input value={editingTestimonial.location} onChange={(e) => setEditingTestimonial({...editingTestimonial, location: e.target.value})} className="bg-background border-white/10" />
-                </div>
+              <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">
+                <User className="size-4 text-primary" />
+                <span className="text-xs font-bold uppercase tracking-widest">{editingTestimonial.author}</span>
               </div>
               <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Reflection Content</Label>
-                <Textarea value={editingTestimonial.quote} onChange={(e) => setEditingTestimonial({...editingTestimonial, quote: e.target.value})} className="bg-background border-white/10 min-h-[120px] text-xs italic" />
+                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Revised Reflection</Label>
+                <Textarea 
+                  value={editingTestimonial.quote} 
+                  onChange={(e) => setEditingTestimonial({...editingTestimonial, quote: e.target.value})} 
+                  className="bg-background border-white/10 min-h-[120px] text-xs italic" 
+                />
               </div>
             </div>
           )}
@@ -342,5 +351,3 @@ export default function TestimonialsPage() {
     </Shell>
   );
 }
-
-import { MapPin } from 'lucide-react';

@@ -1,4 +1,4 @@
-import { Product, Sale } from '../types';
+import { Product } from '../types';
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
@@ -8,7 +8,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     price: 450,
     stock: 25,
     size: 'M',
-    imageUrl: 'https://picsum.photos/seed/hadr-1/400/400'
+    imageUrl: 'https://picsum.photos/seed/hadr-1/600/600',
+    featured: true
   },
   {
     id: '2',
@@ -17,7 +18,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     price: 1200,
     stock: 12,
     size: '32',
-    imageUrl: 'https://picsum.photos/seed/hadr-2/400/400'
+    imageUrl: 'https://picsum.photos/seed/hadr-2/600/600',
+    featured: true
   },
   {
     id: '3',
@@ -26,7 +28,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     price: 850,
     stock: 18,
     size: 'L',
-    imageUrl: 'https://picsum.photos/seed/hadr-3/400/400'
+    imageUrl: 'https://picsum.photos/seed/hadr-3/600/600',
+    featured: false
   },
   {
     id: '4',
@@ -35,7 +38,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     price: 1500,
     stock: 8,
     size: 'XL',
-    imageUrl: 'https://picsum.photos/seed/hadr-4/400/400'
+    imageUrl: 'https://picsum.photos/seed/hadr-4/600/600',
+    featured: true
   },
   {
     id: '5',
@@ -44,20 +48,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     price: 350,
     stock: 30,
     size: 'OS',
-    imageUrl: 'https://picsum.photos/seed/hadr-5/400/400'
-  }
-];
-
-export const MOCK_SALES: Sale[] = [
-  {
-    id: 'S-001',
-    timestamp: new Date(Date.now() - 86400000),
-    items: [
-      { ...INITIAL_PRODUCTS[0], quantity: 2 }
-    ],
-    subtotal: 900,
-    discount: 0,
-    total: 900,
-    paymentMethod: 'Cash'
+    imageUrl: 'https://picsum.photos/seed/hadr-5/600/600',
+    featured: false
   }
 ];

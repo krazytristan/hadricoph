@@ -12,6 +12,7 @@ export interface Product {
   color?: string;
   description?: string;
   imageUrl: string;
+  featured?: boolean;
   createdAt?: string;
 }
 

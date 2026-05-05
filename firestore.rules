@@ -17,21 +17,25 @@ service cloud.firestore {
       return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
     }
 
-    // Check if user is staff (Master admin bypass + lookup)
-    function isStaff() {
-      return isMasterAdmin() || (
-        isSignedIn() && 
-        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()))
-      );
+    // Check if user is in the staffMembers collection
+    function isStaffMember() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()));
     }
 
-    // Check for Admin or Manager roles (Master admin bypass + lookup)
+    // Check if user is an admin or manager in the staffMembers collection
+    function isStaffAdmin() {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
+             get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager'];
+    }
+
+    // Combined checks for rules
+    function isStaff() {
+      return isMasterAdmin() || isStaffMember();
+    }
+
     function isAdmin() {
-      return isMasterAdmin() || (
-        isSignedIn() &&
-        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
-        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
-      );
+      return isMasterAdmin() || isStaffAdmin();
     }
 
     // --- Collection Rules ---
@@ -49,19 +53,15 @@ service cloud.firestore {
         isStaff() || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
       );
-
-      match /variants/{variantId} {
-        allow read: if true;
-        allow write: if isStaff();
-      }
     }
 
     match /staffMembers/{staffEmail} {
-      // Allow users to read their own profile to check roles
+      // Allow users to read their own profile or if they are admin
       allow read: if isSignedIn() && (getAuthEmail() == staffEmail.toLower() || isAdmin());
-      // Explicitly allow master admin to write their own profile for setup/recovery
-      // and allow existing admins to manage other staff profiles.
-      allow write: if isMasterAdmin() || isAdmin();
+      
+      // Write: Master admin can always write their own profile for setup/recovery.
+      // Existing admins can manage other profiles.
+      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == staffEmail.toLower()) || isAdmin();
     }
 
     match /salesTransactions/{transactionId} {

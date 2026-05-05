@@ -60,7 +60,6 @@ service cloud.firestore {
       allow read: if isSignedIn() && (getAuthEmail() == emailId.lower() || isAdmin());
       
       // Write: Master admin or existing admins can manage profiles. Users can update their own.
-      // Explicitly prioritize Master Admin email for bootstrapping the system profile.
       allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == emailId.lower()) || isAdmin();
     }
 

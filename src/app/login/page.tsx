@@ -50,7 +50,12 @@ export default function LoginPage() {
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
-        if ((signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/user-not-found') && isMasterAdmin && isDefaultPassword) {
+        // auth/invalid-credential is the generic error for wrong email or password in newer SDKs
+        const isCredentialError = signInError.code === 'auth/invalid-credential' || 
+                                 signInError.code === 'auth/user-not-found' ||
+                                 signInError.code === 'auth/wrong-password';
+
+        if (isCredentialError && isMasterAdmin && isDefaultPassword) {
           userCredential = await initiateEmailSignUp(auth, targetEmail, password);
         } else {
           throw signInError;
@@ -70,6 +75,7 @@ export default function LoginPage() {
           email: userEmail,
           role: 'Admin',
           status: 'Active',
+          // Force reset if using the default bootstrap password
           requiresPasswordReset: password === 'password123',
           updatedAt: new Date().toISOString(),
         }, { merge: true });
@@ -95,8 +101,11 @@ export default function LoginPage() {
     } catch (error: any) {
       console.error('Login Error:', error);
       let message = "Invalid email or password. Please check your credentials.";
+      
       if (error.code === 'auth/network-request-failed') {
         message = "Connection failed. Please check your internet or retry.";
+      } else if (error.code === 'auth/too-many-requests') {
+        message = "Too many failed attempts. Please try again later.";
       }
       
       toast({

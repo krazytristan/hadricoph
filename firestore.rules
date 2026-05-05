@@ -12,22 +12,25 @@ service cloud.firestore {
       return request.auth.token.email.toLower();
     }
 
-    // Check if user is staff (Explicit master admin bypass)
+    // Check if user is the master system admin
+    function isMasterAdmin() {
+      return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
+    }
+
+    // Check if user is staff (Master admin bypass + lookup)
     function isStaff() {
-      return isSignedIn() && (
-        getAuthEmail() == 'admin@hadrico.ph' ||
+      return isMasterAdmin() || (
+        isSignedIn() && 
         exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()))
       );
     }
 
-    // Check for Admin or Manager roles (Explicit master admin bypass)
+    // Check for Admin or Manager roles (Master admin bypass + lookup)
     function isAdmin() {
-      return isSignedIn() && (
-        getAuthEmail() == 'admin@hadrico.ph' ||
-        (
-          exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
-          get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
-        )
+      return isMasterAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
+        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
       );
     }
 
@@ -54,14 +57,10 @@ service cloud.firestore {
     }
 
     match /staffMembers/{staffEmail} {
-      // Allow users to read their own profile to check roles (document ID is lowercase email)
+      // Allow users to read their own profile to check roles
       allow read: if isSignedIn() && (getAuthEmail() == staffEmail.toLower() || isAdmin());
       // Explicitly allow master admin to write their own profile for setup/recovery
-      // and allow admins to manage all profiles.
-      allow write: if isSignedIn() && (
-        getAuthEmail() == 'admin@hadrico.ph' || 
-        isAdmin()
-      );
+      allow write: if isSignedIn() && (getAuthEmail() == 'admin@hadrico.ph' || isAdmin());
     }
 
     match /salesTransactions/{transactionId} {
@@ -87,7 +86,6 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
-      // customerId path variable matches the lowercase email
       allow read: if isSignedIn() && (getAuthEmail() == customerId.toLower() || isStaff());
       allow write: if isSignedIn() && (getAuthEmail() == customerId.toLower() || isAdmin());
     }

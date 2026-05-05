@@ -21,19 +21,21 @@ service cloud.firestore {
 
     // Check if user is an authorized staff member
     function isStaff() {
-      return isMasterAdmin() || (
-        isSignedIn() && 
-        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()))
-      );
+      // Prioritize Master Admin bypass to avoid circular dependency
+      if (isMasterAdmin()) { return true; }
+      
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()));
     }
 
     // Check if user is an admin or manager
     function isAdmin() {
-      return isMasterAdmin() || (
-        isSignedIn() && 
-        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
-        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
-      );
+      // Prioritize Master Admin bypass to avoid circular dependency
+      if (isMasterAdmin()) { return true; }
+
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
+             get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager'];
     }
 
     // --- Collection Rules ---
@@ -58,6 +60,7 @@ service cloud.firestore {
       allow read: if isSignedIn() && (getAuthEmail() == emailId.lower() || isAdmin());
       
       // Write: Master admin or existing admins can manage profiles. Users can update their own.
+      // Explicitly prioritize Master Admin email for bootstrapping the system profile.
       allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == emailId.lower()) || isAdmin();
     }
 

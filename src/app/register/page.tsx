@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignUp } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, UserPlus, ArrowLeft, ShieldCheck, UserCircle } from 'lucide-react';
+import { Mail, Lock, Loader2, UserPlus, ArrowLeft, UserCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
@@ -61,11 +61,26 @@ export default function RegisterPage() {
       
       router.push('/collections');
     } catch (error: any) {
-      console.error(error);
-      let message = error.message || "Registration failed.";
-      if (error.code === 'auth/email-already-in-use') message = "Email already in use.";
+      // Filter out known user-facing errors from the console to prevent DevTools from popping up
+      const knownAuthErrors = ['auth/email-already-in-use', 'auth/invalid-email', 'auth/weak-password'];
+      if (!knownAuthErrors.includes(error.code)) {
+        console.error('Registration Error:', error);
+      }
+
+      let message = "Registration failed. Please try again.";
+      if (error.code === 'auth/email-already-in-use') {
+        message = "This email is already registered. Please login to your account instead.";
+      } else if (error.code === 'auth/invalid-email') {
+        message = "The email address entered is not valid.";
+      } else if (error.code === 'auth/weak-password') {
+        message = "Password is too weak. Please use at least 6 characters.";
+      }
       
-      toast({ variant: "destructive", title: "Failed", description: message });
+      toast({ 
+        variant: "destructive", 
+        title: "Registration Failed", 
+        description: message 
+      });
     } finally {
       setIsLoading(false);
     }
@@ -159,6 +174,10 @@ export default function RegisterPage() {
               )}
             </Button>
           </form>
+
+          <div className="text-center text-xs text-muted-foreground">
+            Already have an account? <Link href="/login" className="text-primary font-bold hover:underline">Log in here</Link>
+          </div>
         </div>
       </div>
     </div>

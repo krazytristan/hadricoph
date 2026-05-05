@@ -5,19 +5,21 @@ service cloud.firestore {
     // --- Helper Functions ---
 
     function isSignedIn() {
-      return request.auth != null && request.auth.token != null && request.auth.token.email != null;
+      return request.auth != null && 
+             request.auth.token != null && 
+             request.auth.token.email != null;
     }
 
     function getAuthEmail() {
-      return request.auth.token.email.toLower();
+      return request.auth.token.email.lower();
     }
 
-    // Check if user is the master system admin (Email-based bypass)
+    // Check if user is the master system admin (Hardcoded for bootstrap and emergency access)
     function isMasterAdmin() {
       return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
     }
 
-    // Check if user is an authorized staff member
+    // Check if user is an authorized staff member (Direct profile check)
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -25,7 +27,7 @@ service cloud.firestore {
       );
     }
 
-    // Check if user is an admin or manager
+    // Check if user is an admin or manager (Role check from profile)
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -51,13 +53,14 @@ service cloud.firestore {
       );
     }
 
-    match /staffMembers/{email} {
+    match /staffMembers/{emailId} {
       // Allow users to read their own profile to verify role, or admins to manage all
-      allow read: if isSignedIn() && (getAuthEmail() == email.toLower() || isAdmin());
+      // Use direct string comparison for efficiency
+      allow read: if isSignedIn() && (getAuthEmail() == emailId.lower() || isAdmin());
       
       // Write: Master admin can always write their own profile for setup.
       // Existing admins can manage other profiles.
-      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == email.toLower()) || isAdmin();
+      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == emailId.lower()) || isAdmin();
     }
 
     match /salesTransactions/{transactionId} {
@@ -83,8 +86,8 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
-      allow read: if isSignedIn() && (getAuthEmail() == customerId.toLower() || isStaff());
-      allow write: if isSignedIn() && (getAuthEmail() == customerId.toLower() || isAdmin());
+      allow read: if isSignedIn() && (getAuthEmail() == customerId.lower() || isStaff());
+      allow write: if isSignedIn() && (getAuthEmail() == customerId.lower() || isAdmin());
     }
 
     match /testimonials/{testimonialId} {

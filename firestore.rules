@@ -8,12 +8,11 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email != null;
     }
 
-    // Centralized email normalization for rules
     function getAuthEmail() {
       return request.auth.token.email.toLower();
     }
 
-    // Check if the current user is a staff member
+    // Check if user is staff (manual check or document existence)
     function isStaff() {
       return isSignedIn() && (
         getAuthEmail() == 'admin@hadrico.ph' ||
@@ -21,12 +20,14 @@ service cloud.firestore {
       );
     }
 
-    // Check if the current user has administrative or managerial privileges
+    // Check for Admin or Manager roles
     function isAdmin() {
-      return isStaff() && (
+      return isSignedIn() && (
         getAuthEmail() == 'admin@hadrico.ph' ||
-        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role == 'Admin' ||
-        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role == 'Manager'
+        (
+          exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
+          get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
+        )
       );
     }
 
@@ -53,15 +54,14 @@ service cloud.firestore {
     }
 
     match /staffMembers/{staffEmail} {
-      // Allow a user to read their own staff profile (to check if they are staff)
+      // Allow users to read their own profile to check roles
       allow read: if isSignedIn() && getAuthEmail() == staffEmail.toLower();
-      // Allow admins to read all staff profiles
-      allow read: if isAdmin();
-      allow write: if isAdmin();
+      // Admins can manage all staff profiles
+      allow read, write: if isAdmin();
     }
 
     match /salesTransactions/{transactionId} {
-      // Allow read if staff, or if the transaction belongs to the customer
+      // Allow read if staff, or if it's the customer's own transaction
       allow read: if isSignedIn() && (
         isStaff() || 
         resource.data.customerId == getAuthEmail()

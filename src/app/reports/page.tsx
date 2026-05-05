@@ -59,6 +59,7 @@ export default function ReportsPage() {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
+  // CRITICAL: Strict authorization check
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase();
@@ -72,7 +73,7 @@ export default function ReportsPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Only fire query if user is explicitly authorized staff to avoid permission errors
+    // CRITICAL: Block query execution until staff authorization is explicitly confirmed
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(
@@ -85,6 +86,7 @@ export default function ReportsPage() {
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const productsQuery = useMemoFirebase(() => {
+    // CRITICAL: Block query execution until staff authorization is explicitly confirmed
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     return collection(db, 'products');
   }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);

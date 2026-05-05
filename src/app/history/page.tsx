@@ -66,7 +66,7 @@ export default function HistoryPage() {
 
   const salesQuery = useMemoFirebase(() => {
     // CRITICAL: Only fire query if user is explicitly authorized staff to avoid permission errors
-    if (!mounted || isProfileLoading || !isAuthorizedStaff || !user) return null;
+    if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(
       collection(db, 'salesTransactions'),

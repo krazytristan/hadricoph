@@ -62,7 +62,8 @@ export default function ReportsPage() {
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase();
-    return userEmail === 'admin@hadrico.ph' || !!staffProfile;
+    const isMasterAdmin = userEmail === 'admin@hadrico.ph';
+    return isMasterAdmin || !!staffProfile;
   }, [mounted, isProfileLoading, user, staffProfile]);
 
   const isAdmin = useMemo(() => {
@@ -71,8 +72,8 @@ export default function ReportsPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Only fire if explicitly authorized staff to prevent list errors
-    if (!mounted || isProfileLoading || !isAuthorizedStaff || !user) return null;
+    // CRITICAL: Only fire query if user is explicitly authorized staff to avoid permission errors
+    if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(
       collection(db, 'salesTransactions'),
@@ -84,7 +85,7 @@ export default function ReportsPage() {
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const productsQuery = useMemoFirebase(() => {
-    if (!mounted || isProfileLoading || !isAuthorizedStaff || !user) return null;
+    if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     return collection(db, 'products');
   }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);
   

@@ -52,12 +52,13 @@ export default function HistoryPage() {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // CRITICAL: Strict authorization check
+  // Strict authorization check: Only true if profile is confirmed OR user is master admin
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase();
     const isMasterAdmin = userEmail === 'admin@hadrico.ph';
-    return isMasterAdmin || !!staffProfile;
+    const hasProfile = !!staffProfile;
+    return isMasterAdmin || hasProfile;
   }, [mounted, isProfileLoading, user, staffProfile]);
 
   const isAdmin = useMemo(() => {
@@ -66,7 +67,7 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Block query execution until staff authorization is explicitly confirmed
+    // PREVENT UNAUTHORIZED LIST: Only execute query if staff authorization is explicitly confirmed
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(

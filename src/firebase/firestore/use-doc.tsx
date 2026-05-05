@@ -1,4 +1,3 @@
-
 'use client';
     
 import { useState, useEffect } from 'react';
@@ -35,9 +34,13 @@ export function useDoc<T = any>(
   type StateDataType = WithId<T> | null;
 
   const [data, setData] = useState<StateDataType>(null);
-  // Start in loading state if a reference is provided to prevent UI flicker
   const [isLoading, setIsLoading] = useState<boolean>(!!memoizedDocRef);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+
+  // Synchronization: Ensure isLoading resets when reference changes
+  useEffect(() => {
+    setIsLoading(!!memoizedDocRef);
+  }, [memoizedDocRef]);
 
   useEffect(() => {
     if (!memoizedDocRef) {

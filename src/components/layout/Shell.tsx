@@ -75,27 +75,33 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return !!staffProfile;
   }, [isMasterAdmin, staffProfile]);
 
+  // Determine if current path is a staff-only path
+  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/customers', '/testimonials', '/reports'];
+  const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
+  
+  // Authorization status
+  const isAuthorized = useMemo(() => {
+    if (!isStaffPath) return true;
+    if (isMasterAdmin || isStaff) return true;
+    return false;
+  }, [isStaffPath, isMasterAdmin, isStaff]);
+
   useEffect(() => {
     async function verifyAccess() {
       if (!mounted || isUserLoading || (user && isProfileLoading)) return;
 
-      if (user) {
-        const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/customers', '/testimonials', '/reports'];
-        const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
-        
-        // Priority bypass for Master Admin during bootstrapping
-        if (isStaffPath && !isStaff && !isMasterAdmin) {
-          toast({ variant: "destructive", title: "Access Restricted", description: "Authorized personnel only." });
-          router.push('/collections');
-          return;
+      if (!user) {
+        if (pathname !== '/' && pathname !== '/login' && pathname !== '/register' && pathname !== '/collections') {
+          router.push('/login');
         }
-      } else if (pathname !== '/' && pathname !== '/login' && pathname !== '/register' && pathname !== '/collections') {
-        router.push('/login');
+      } else if (!isAuthorized) {
+        toast({ variant: "destructive", title: "Access Restricted", description: "Authorized personnel only." });
+        router.push('/collections');
       }
       setIsCheckingAuth(false);
     }
     verifyAccess();
-  }, [mounted, isUserLoading, isProfileLoading, user, isStaff, isMasterAdmin, router, toast, pathname]);
+  }, [mounted, isUserLoading, isProfileLoading, user, isAuthorized, router, toast, pathname]);
 
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
@@ -151,6 +157,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Critical Guard: Do not render children if auth is still determining or if unauthorized for the path
   if (isUserLoading || (user && isProfileLoading) || isCheckingAuth || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
@@ -158,6 +165,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Society Portal...</p>
       </div>
     );
+  }
+
+  // Final check: if user is logged in but not authorized for this staff path, render nothing (redirection is handled in useEffect)
+  if (user && isStaffPath && !isAuthorized) {
+    return null;
   }
 
   return (
@@ -196,7 +208,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="p-4 border-t border-white/5 space-y-3">
           <div className="flex items-center gap-3 p-3 bg-white/[0.03] rounded-xl border border-white/5">
             <Avatar className="size-9 border border-primary/20">
-              <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs">{user?.email?.[0].toUpperCase()}</AvatarFallback>
+              <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs">{user?.email?.[0].toUpperCase() || '?'}</AvatarFallback>
             </Avatar>
             <div className="overflow-hidden">
               <p className="text-[10px] font-bold text-white truncate uppercase tracking-tight">

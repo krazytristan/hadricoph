@@ -12,7 +12,7 @@ service cloud.firestore {
       return request.auth.token.email.toLower();
     }
 
-    // Check if user is staff (document ID is lowercase email)
+    // Check if user is staff (explicitly allow master admin or check Firestore profile)
     function isStaff() {
       return isSignedIn() && (
         getAuthEmail() == 'admin@hadrico.ph' ||
@@ -57,7 +57,7 @@ service cloud.firestore {
       // Allow users to read their own profile to check roles (document ID is lowercase email)
       allow read: if isSignedIn() && (getAuthEmail() == staffEmail.toLower() || isAdmin());
       // Admins can manage all staff profiles. 
-      // Master admin is explicitly allowed to write their own profile to handle bootstrapping.
+      // Master admin is explicitly allowed to write their own profile to handle bootstrapping and recovery.
       allow write: if isAdmin() || (isSignedIn() && getAuthEmail() == 'admin@hadrico.ph' && getAuthEmail() == staffEmail.toLower());
     }
 

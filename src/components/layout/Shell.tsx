@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { signOut, updatePassword } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { StaffMember } from '@/app/types';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -55,20 +55,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
+  const userEmail = user?.email?.toLowerCase();
+
   const staffDocRef = useMemoFirebase(() => {
-    const email = user?.email?.toLowerCase();
-    return email ? doc(db, 'staffMembers', email) : null;
-  }, [db, user?.email]);
+    return userEmail ? doc(db, 'staffMembers', userEmail) : null;
+  }, [db, userEmail]);
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  const isAdmin = useMemo(() => {
-    const userEmail = user?.email?.toLowerCase();
-    if (userEmail === 'admin@hadrico.ph') return true;
-    return staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
-  }, [user?.email, staffProfile?.role]);
+  const isMasterAdmin = useMemo(() => userEmail === 'admin@hadrico.ph', [userEmail]);
 
-  const isStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
+  const isAdmin = useMemo(() => {
+    if (isMasterAdmin) return true;
+    return staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  }, [isMasterAdmin, staffProfile?.role]);
+
+  const isStaff = useMemo(() => {
+    if (isMasterAdmin) return true;
+    return !!staffProfile;
+  }, [isMasterAdmin, staffProfile]);
 
   useEffect(() => {
     async function verifyAccess() {
@@ -89,7 +94,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       setIsCheckingAuth(false);
     }
     verifyAccess();
-  }, [mounted, isUserLoading, isProfileLoading, user, staffProfile, isStaff, auth, router, toast, pathname, db]);
+  }, [mounted, isUserLoading, isProfileLoading, user, isStaff, router, toast, pathname]);
 
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff) {
@@ -197,7 +202,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email?.split('@')[0])}
               </p>
               <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                {staffProfile?.role || 'Valued Member'}
+                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Valued Member')}
               </p>
             </div>
           </div>
@@ -220,7 +225,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Set Personal Password</Label>
-              <Input type="password" className="bg-background border-white/10 h-11" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+              <Input type="password" title="password123" className="bg-background border-white/10 h-11" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Confirm Password</Label>

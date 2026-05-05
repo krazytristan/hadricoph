@@ -12,7 +12,7 @@ service cloud.firestore {
       return request.auth.token.email.toLower();
     }
 
-    // Check if user is staff (explicitly allow master admin or check Firestore profile)
+    // Check if user is staff (Explicit master admin bypass)
     function isStaff() {
       return isSignedIn() && (
         getAuthEmail() == 'admin@hadrico.ph' ||
@@ -20,7 +20,7 @@ service cloud.firestore {
       );
     }
 
-    // Check for Admin or Manager roles
+    // Check for Admin or Manager roles (Explicit master admin bypass)
     function isAdmin() {
       return isSignedIn() && (
         getAuthEmail() == 'admin@hadrico.ph' ||
@@ -56,9 +56,12 @@ service cloud.firestore {
     match /staffMembers/{staffEmail} {
       // Allow users to read their own profile to check roles (document ID is lowercase email)
       allow read: if isSignedIn() && (getAuthEmail() == staffEmail.toLower() || isAdmin());
-      // Admins can manage all staff profiles. 
-      // Master admin is explicitly allowed to write their own profile to handle bootstrapping and recovery.
-      allow write: if isAdmin() || (isSignedIn() && getAuthEmail() == 'admin@hadrico.ph' && getAuthEmail() == staffEmail.toLower());
+      // Explicitly allow master admin to write their own profile for setup/recovery
+      // and allow admins to manage all profiles.
+      allow write: if isSignedIn() && (
+        getAuthEmail() == 'admin@hadrico.ph' || 
+        isAdmin()
+      );
     }
 
     match /salesTransactions/{transactionId} {

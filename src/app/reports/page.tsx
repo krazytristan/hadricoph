@@ -71,7 +71,7 @@ export default function ReportsPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // Only fire if explicitly authorized, profile is loaded, and mounted to prevent unauthorized list errors
+    // CRITICAL: Only fire if explicitly authorized staff to prevent list errors
     if (!mounted || isProfileLoading || !isAuthorizedStaff || !user) return null;
     
     return query(

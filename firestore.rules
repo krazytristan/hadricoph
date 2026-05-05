@@ -10,7 +10,7 @@ service cloud.firestore {
 
     // Check if the current user is a staff member by email
     function isStaff() {
-      let email = request.auth.token.email.lower();
+      let email = request.auth.token.email.toLower();
       return isSignedIn() && (
         email == 'admin@hadrico.ph' ||
         exists(/databases/$(database)/documents/staffMembers/$(email))
@@ -19,12 +19,12 @@ service cloud.firestore {
 
     // Safely retrieve staff data
     function getStaffData() {
-      let email = request.auth.token.email.lower();
+      let email = request.auth.token.email.toLower();
       return get(/databases/$(database)/documents/staffMembers/$(email)).data;
     }
 
     function isAdmin() {
-      let email = request.auth.token.email.lower();
+      let email = request.auth.token.email.toLower();
       return isStaff() && (
         email == 'admin@hadrico.ph' ||
         getStaffData().role == 'Admin' ||
@@ -55,16 +55,15 @@ service cloud.firestore {
     }
 
     match /staffMembers/{staffEmail} {
-      allow read: if isSignedIn() && (request.auth.token.email.lower() == staffEmail.lower() || isAdmin());
+      allow read: if isSignedIn() && (request.auth.token.email.toLower() == staffEmail.toLower() || isAdmin());
       allow write: if isAdmin();
     }
 
     match /salesTransactions/{transactionId} {
       // Allow read if staff, or if the transaction belongs to the customer
-      // Using direct request.auth.token.email comparison for better query alignment
       allow read: if isSignedIn() && (
         isStaff() || 
-        resource.data.customerId == request.auth.token.email.lower()
+        resource.data.customerId == request.auth.token.email.toLower()
       );
       // Anyone signed in can create a transaction (checkout)
       allow create: if isSignedIn();
@@ -74,7 +73,7 @@ service cloud.firestore {
       match /salesItems/{salesItemId} {
         allow read: if isSignedIn() && (
           isStaff() || 
-          get(/databases/$(database)/documents/salesTransactions/$(transactionId)).data.customerId == request.auth.token.email.lower()
+          get(/databases/$(database)/documents/salesTransactions/$(transactionId)).data.customerId == request.auth.token.email.toLower()
         );
         allow create: if isSignedIn();
         allow update, delete: if isAdmin();
@@ -82,8 +81,8 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
-      allow read: if isSignedIn() && (request.auth.token.email.lower() == customerId.lower() || isStaff());
-      allow write: if isSignedIn() && (request.auth.token.email.lower() == customerId.lower() || isAdmin());
+      allow read: if isSignedIn() && (request.auth.token.email.toLower() == customerId.toLower() || isStaff());
+      allow write: if isSignedIn() && (request.auth.token.email.toLower() == customerId.toLower() || isAdmin());
     }
 
     match /testimonials/{testimonialId} {

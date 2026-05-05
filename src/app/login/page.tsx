@@ -50,7 +50,7 @@ export default function LoginPage() {
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
-        if ((signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/user-not-found') && isMasterAdmin && isDefaultPassword) {
+        if ((signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/user-not-found' || signInError.code === 'auth/user-not-found') && isMasterAdmin && isDefaultPassword) {
           userCredential = await initiateEmailSignUp(auth, targetEmail, password);
         } else {
           throw signInError;
@@ -73,6 +73,11 @@ export default function LoginPage() {
           requiresPasswordReset: password === 'password123',
           updatedAt: new Date().toISOString(),
         }, { merge: true });
+        
+        // Master Admin always goes to dashboard
+        toast({ title: "Admin Portal Access", description: "Identity verified. Accessing boutique management..." });
+        router.push('/dashboard');
+        return;
       }
 
       // Check if user is staff or customer

@@ -52,13 +52,12 @@ export default function HistoryPage() {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // Strict authorization check: Only allow query if role is confirmed or master admin
+  // Strict authorization check: Only allow query if role is confirmed OR it's the master admin
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase();
-    const isMasterAdmin = userEmail === 'admin@hadrico.ph';
-    const hasProfile = !!staffProfile;
-    return isMasterAdmin || hasProfile;
+    if (userEmail === 'admin@hadrico.ph') return true;
+    return !!staffProfile;
   }, [mounted, isProfileLoading, user, staffProfile]);
 
   const isAdmin = useMemo(() => {
@@ -68,6 +67,7 @@ export default function HistoryPage() {
 
   const salesQuery = useMemoFirebase(() => {
     // CRITICAL: Block query execution until staff authorization is explicitly confirmed
+    // This prevents customers or unauthorized users from triggering a denied 'list' query
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(

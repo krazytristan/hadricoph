@@ -5,14 +5,14 @@ service cloud.firestore {
     // --- Helper Functions ---
 
     function isSignedIn() {
-      return request.auth != null && request.auth.token.email != null;
+      return request.auth != null && request.auth.token != null && request.auth.token.email != null;
     }
 
     function getAuthEmail() {
       return request.auth.token.email.toLower();
     }
 
-    // Check if user is staff (manual check or document existence)
+    // Check if user is staff (document ID is lowercase email)
     function isStaff() {
       return isSignedIn() && (
         getAuthEmail() == 'admin@hadrico.ph' ||
@@ -66,6 +66,7 @@ service cloud.firestore {
         isStaff() || 
         resource.data.customerId == getAuthEmail()
       );
+      
       // Anyone signed in can create a transaction (checkout)
       allow create: if isSignedIn();
       // Only admins can update or delete transaction records

@@ -74,6 +74,7 @@ export default function ReportsPage() {
 
   const salesQuery = useMemoFirebase(() => {
     // CRITICAL: Block query execution until staff authorization is explicitly confirmed
+    // This prevents unauthorized users from attempting a collection list that will be denied.
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(
@@ -175,6 +176,7 @@ export default function ReportsPage() {
 
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
+  // UI rendering logic for unauthorized users
   if (!isAuthorizedStaff && mounted && !isProfileLoading) {
     return (
       <Shell>

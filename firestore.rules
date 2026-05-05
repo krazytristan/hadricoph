@@ -55,9 +55,10 @@ service cloud.firestore {
 
     match /staffMembers/{staffEmail} {
       // Allow users to read their own profile to check roles (document ID is lowercase email)
-      allow read: if isSignedIn() && getAuthEmail() == staffEmail.toLower();
-      // Admins can manage all staff profiles
-      allow read, write: if isAdmin();
+      allow read: if isSignedIn() && (getAuthEmail() == staffEmail.toLower() || isAdmin());
+      // Admins can manage all staff profiles. 
+      // Master admin is explicitly allowed to write their own profile to handle bootstrapping.
+      allow write: if isAdmin() || (isSignedIn() && getAuthEmail() == 'admin@hadrico.ph' && getAuthEmail() == staffEmail.toLower());
     }
 
     match /salesTransactions/{transactionId} {

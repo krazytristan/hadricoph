@@ -17,25 +17,21 @@ service cloud.firestore {
       return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
     }
 
-    // Check if user is in the staffMembers collection
-    function isStaffMember() {
-      return isSignedIn() && exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()));
-    }
-
-    // Check if user is an admin or manager in the staffMembers collection
-    function isStaffAdmin() {
-      return isSignedIn() && 
-             exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
-             get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager'];
-    }
-
-    // Combined checks for rules
+    // Check if user is an authorized staff member
     function isStaff() {
-      return isMasterAdmin() || isStaffMember();
+      return isMasterAdmin() || (
+        isSignedIn() && 
+        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()))
+      );
     }
 
+    // Check if user is an admin or manager
     function isAdmin() {
-      return isMasterAdmin() || isStaffAdmin();
+      return isMasterAdmin() || (
+        isSignedIn() && 
+        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
+        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
+      );
     }
 
     // --- Collection Rules ---
@@ -48,20 +44,20 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow create, delete: if isStaff();
-      // Allow customers to decrement stock during checkout
+      // Allow customers to decrement stock during checkout (limited to stock field)
       allow update: if isSignedIn() && (
         isStaff() || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
       );
     }
 
-    match /staffMembers/{staffEmail} {
-      // Allow users to read their own profile or if they are admin
-      allow read: if isSignedIn() && (getAuthEmail() == staffEmail.toLower() || isAdmin());
+    match /staffMembers/{email} {
+      // Allow users to read their own profile to verify role, or admins to manage all
+      allow read: if isSignedIn() && (getAuthEmail() == email.toLower() || isAdmin());
       
-      // Write: Master admin can always write their own profile for setup/recovery.
+      // Write: Master admin can always write their own profile for setup.
       // Existing admins can manage other profiles.
-      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == staffEmail.toLower()) || isAdmin();
+      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == email.toLower()) || isAdmin();
     }
 
     match /salesTransactions/{transactionId} {

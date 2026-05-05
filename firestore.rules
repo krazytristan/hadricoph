@@ -12,7 +12,7 @@ service cloud.firestore {
       return request.auth.token.email.toLower();
     }
 
-    // Check if user is the master system admin
+    // Check if user is the master system admin (Hardcoded bypass for bootstrapping)
     function isMasterAdmin() {
       return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
     }
@@ -60,7 +60,11 @@ service cloud.firestore {
       // Allow users to read their own profile to check roles
       allow read: if isSignedIn() && (getAuthEmail() == staffEmail.toLower() || isAdmin());
       // Explicitly allow master admin to write their own profile for setup/recovery
-      allow write: if isSignedIn() && (getAuthEmail() == 'admin@hadrico.ph' || isAdmin());
+      // and allow existing admins to manage other staff profiles.
+      allow write: if isSignedIn() && (
+        (getAuthEmail() == 'admin@hadrico.ph' && staffEmail.toLower() == 'admin@hadrico.ph') || 
+        isAdmin()
+      );
     }
 
     match /salesTransactions/{transactionId} {

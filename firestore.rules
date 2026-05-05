@@ -54,7 +54,7 @@ service cloud.firestore {
     }
 
     match /staffMembers/{staffEmail} {
-      // Allow users to read their own profile to check roles
+      // Allow users to read their own profile to check roles (document ID is lowercase email)
       allow read: if isSignedIn() && getAuthEmail() == staffEmail.toLower();
       // Admins can manage all staff profiles
       allow read, write: if isAdmin();
@@ -82,6 +82,7 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
+      // customerId path variable matches the lowercase email
       allow read: if isSignedIn() && (getAuthEmail() == customerId.toLower() || isStaff());
       allow write: if isSignedIn() && (getAuthEmail() == customerId.toLower() || isAdmin());
     }

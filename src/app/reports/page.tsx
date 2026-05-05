@@ -59,7 +59,7 @@ export default function ReportsPage() {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // CRITICAL: Strict authorization check
+  // CRITICAL: Strict authorization check for administrative data
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase();

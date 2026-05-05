@@ -58,9 +58,9 @@ export default function LoginPage() {
       }
 
       const user = userCredential.user;
-      const userEmail = user.email?.toLowerCase() || targetEmail;
+      const userEmail = (user.email || targetEmail).toLowerCase();
 
-      // Handle Master Admin Firestore Profile
+      // Handle Master Admin Identity First
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -74,7 +74,7 @@ export default function LoginPage() {
           updatedAt: new Date().toISOString(),
         }, { merge: true });
         
-        toast({ title: "Admin Portal Access", description: "Identity verified. Accessing boutique management..." });
+        toast({ title: "Admin Identity Verified", description: "Accessing boutique management tools..." });
         router.push('/dashboard');
         return;
       }
@@ -84,7 +84,7 @@ export default function LoginPage() {
       
       toast({
         title: "Success",
-        description: "Accessing the HadriCo Luxe Portal...",
+        description: "Welcome to the HadriCo Luxe Portal.",
       });
 
       if (staffDoc.exists()) {
@@ -94,9 +94,9 @@ export default function LoginPage() {
       }
     } catch (error: any) {
       console.error('Login Error:', error);
-      let message = "Invalid email or password. Please try again.";
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
-        message = "Authentication failed. Please verify your credentials.";
+      let message = "Invalid email or password. Please check your credentials.";
+      if (error.code === 'auth/network-request-failed') {
+        message = "Connection failed. Please check your internet or retry.";
       }
       
       toast({
@@ -117,7 +117,7 @@ export default function LoginPage() {
     setIsResetLoading(true);
     try {
       await initiatePasswordReset(auth, resetEmail.toLowerCase().trim());
-      toast({ title: "Reset link sent", description: "Check your email for instructions to reset your password." });
+      toast({ title: "Reset link sent", description: "Check your email for reset instructions." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error", description: error.message || "Could not send reset link." });
     } finally {
@@ -195,7 +195,7 @@ export default function LoginPage() {
                     <DialogContent className="sm:max-w-[425px] bg-card border-white/10">
                       <DialogHeader>
                         <DialogTitle className="text-white">Reset Password</DialogTitle>
-                        <DialogDescription className="text-muted-foreground">
+                        <DialogDescription className="text-muted-foreground text-xs">
                           Enter your email address and we'll send you a link to reset your password.
                         </DialogDescription>
                       </DialogHeader>

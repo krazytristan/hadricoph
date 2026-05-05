@@ -14,12 +14,12 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
 
-    // Check if user is the master system admin (Hardcoded for bootstrap)
+    // Check if user is the master system admin (Highest priority check)
     function isMasterAdmin() {
       return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
     }
 
-    // Check if user is an authorized staff member (Direct profile check)
+    // Check if user is an authorized staff member
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -27,7 +27,7 @@ service cloud.firestore {
       );
     }
 
-    // Check if user is an admin or manager (Role check from profile)
+    // Check if user is an admin or manager
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -46,7 +46,7 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow create, delete: if isStaff();
-      // Allow customers to decrement stock during checkout (limited to stock field)
+      // Allow stock updates for checkouts
       allow update: if isSignedIn() && (
         isStaff() || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
@@ -62,15 +62,13 @@ service cloud.firestore {
     }
 
     match /salesTransactions/{transactionId} {
-      // Allow read if staff (list/get all), or if it's the customer's own transaction (filtered query)
+      // Staff can read all; customers can read their own
       allow read: if isSignedIn() && (
         isStaff() || 
         resource.data.customerId == getAuthEmail()
       );
       
-      // Anyone signed in can create a transaction (checkout)
       allow create: if isSignedIn();
-      // Only admins can update or delete transaction records
       allow update, delete: if isAdmin();
 
       match /salesItems/{salesItemId} {

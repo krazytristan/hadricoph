@@ -77,14 +77,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     async function verifyAccess() {
-      if (!mounted || isUserLoading || isProfileLoading) return;
+      if (!mounted || isUserLoading || (user && isProfileLoading)) return;
 
       if (user) {
         const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/customers', '/testimonials', '/reports'];
         const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
         
-        if (isStaffPath && !isStaff) {
-          toast({ variant: "destructive", title: "Access Restricted", description: "This portal is reserved for HadriCo personnel." });
+        // Priority bypass for Master Admin during bootstrapping
+        if (isStaffPath && !isStaff && !isMasterAdmin) {
+          toast({ variant: "destructive", title: "Access Restricted", description: "Authorized personnel only." });
           router.push('/collections');
           return;
         }
@@ -94,10 +95,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
       setIsCheckingAuth(false);
     }
     verifyAccess();
-  }, [mounted, isUserLoading, isProfileLoading, user, isStaff, router, toast, pathname]);
+  }, [mounted, isUserLoading, isProfileLoading, user, isStaff, isMasterAdmin, router, toast, pathname]);
 
   const NAV_ITEMS = useMemo(() => {
-    if (!isStaff) {
+    if (!isStaff && !isMasterAdmin) {
       return [
         { name: 'Boutique Shop', href: '/collections', icon: ShoppingBag },
         { name: 'My Orders', href: '/orders', icon: ClipboardList },
@@ -110,7 +111,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       { name: 'Order History', href: '/history', icon: History },
     ];
 
-    if (isAdmin) {
+    if (isAdmin || isMasterAdmin) {
       items.push(
         { name: 'Staff Members', href: '/staff', icon: Users },
         { name: 'Customer Database', href: '/customers', icon: UserCircle },
@@ -119,7 +120,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       );
     }
     return items;
-  }, [isAdmin, isStaff]);
+  }, [isAdmin, isStaff, isMasterAdmin]);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -133,7 +134,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ variant: "destructive", title: "Mismatch", description: "Confirmation does not match new password." });
+      toast({ variant: "destructive", title: "Mismatch", description: "Confirmation does not match." });
       return;
     }
 
@@ -142,7 +143,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       await updatePassword(auth.currentUser, newPassword);
       const staffRef = doc(db, 'staffMembers', staffProfile.id);
       setDocumentNonBlocking(staffRef, { requiresPasswordReset: false, updatedAt: new Date().toISOString() }, { merge: true });
-      toast({ title: "Portal Activated", description: "Your account is now secured." });
+      toast({ title: "Portal Activated", description: "Identity secured successfully." });
     } catch (err: any) {
       toast({ variant: "destructive", title: "Setup Error", description: err.message });
     } finally {
@@ -154,7 +155,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Society Experience...</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Society Portal...</p>
       </div>
     );
   }
@@ -234,7 +235,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <DialogFooter>
             <Button className="w-full bg-primary text-black font-bold h-12 uppercase tracking-widest text-[10px]" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
-              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Verify Identity & Activate Portal"}
+              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Activate Portal Access"}
             </Button>
           </DialogFooter>
         </DialogContent>

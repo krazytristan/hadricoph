@@ -14,28 +14,26 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
 
-    // Check if user is the master system admin (Highest priority check)
+    // Check if user is the master system admin
     function isMasterAdmin() {
       return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
     }
 
     // Check if user is an authorized staff member
     function isStaff() {
-      // Prioritize Master Admin bypass to avoid circular dependency
-      if (isMasterAdmin()) { return true; }
-      
-      return isSignedIn() && 
-             exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()));
+      return isMasterAdmin() || (
+        isSignedIn() && 
+        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()))
+      );
     }
 
     // Check if user is an admin or manager
     function isAdmin() {
-      // Prioritize Master Admin bypass to avoid circular dependency
-      if (isMasterAdmin()) { return true; }
-
-      return isSignedIn() && 
-             exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
-             get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager'];
+      return isMasterAdmin() || (
+        isSignedIn() && 
+        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
+        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
+      );
     }
 
     // --- Collection Rules ---

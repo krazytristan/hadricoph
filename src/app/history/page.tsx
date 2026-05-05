@@ -67,7 +67,6 @@ export default function HistoryPage() {
 
   const salesQuery = useMemoFirebase(() => {
     // CRITICAL: Block query execution until staff authorization is explicitly confirmed
-    // This prevents customers or unauthorized users from triggering a denied 'list' query
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(

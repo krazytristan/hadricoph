@@ -74,7 +74,6 @@ export default function ReportsPage() {
 
   const salesQuery = useMemoFirebase(() => {
     // CRITICAL: Block query execution until staff authorization is explicitly confirmed
-    // This prevents unauthorized users from attempting a collection list that will be denied.
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(

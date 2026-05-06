@@ -17,7 +17,7 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Role-based authorization for staff operations
+    // Role-based authorization for staff operations (Non-recursive)
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -25,7 +25,7 @@ service cloud.firestore {
       );
     }
 
-    // High-privilege authorization for management and financial data
+    // High-privilege authorization for management and financial data (Non-recursive)
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 

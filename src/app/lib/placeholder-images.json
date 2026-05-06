@@ -2,27 +2,21 @@
 {
   "placeholderImages": [
     {
-      "id": "hero-main",
-      "description": "Premium Clothes Display Hero",
-      "imageUrl": "https://picsum.photos/seed/hadr-clothes-hero/1920/1080",
+      "id": "hero-clothing",
+      "description": "Premium Boutique Clothing Display",
+      "imageUrl": "https://picsum.photos/seed/hadr-hero-clothing/1920/1080",
       "imageHint": "clothing display"
     },
     {
-      "id": "tshirt-white",
-      "description": "Premium White Cotton T-shirt",
-      "imageUrl": "https://picsum.photos/seed/hadr-apparel-1/600/600",
-      "imageHint": "white tshirt"
+      "id": "apparel-folded",
+      "description": "Artisanal Folded Apparel",
+      "imageUrl": "https://picsum.photos/seed/hadr-apparel-folded/800/600",
+      "imageHint": "folded clothes"
     },
     {
-      "id": "denim-jeans",
-      "description": "Slim Fit Denim Jeans",
-      "imageUrl": "https://picsum.photos/seed/hadr-apparel-2/600/600",
-      "imageHint": "denim jeans"
-    },
-    {
-      "id": "editorial-vibe",
-      "description": "Boutique Interior Editorial",
-      "imageUrl": "https://picsum.photos/seed/hadr-boutique-edit/1200/1600",
+      "id": "boutique-interior",
+      "description": "HadriCo Studio Interior",
+      "imageUrl": "https://picsum.photos/seed/hadr-studio-interior/1200/800",
       "imageHint": "clothing boutique"
     },
     {
@@ -36,6 +30,12 @@
       "description": "Tailored Bottoms Collection",
       "imageUrl": "https://picsum.photos/seed/hadr-pants-coll/600/800",
       "imageHint": "tailored pants"
+    },
+    {
+      "id": "editorial-vibe",
+      "description": "Boutique Studio Detail",
+      "imageUrl": "https://picsum.photos/seed/hadr-studio-edit/1200/1600",
+      "imageHint": "fashion garments"
     }
   ]
 }

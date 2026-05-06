@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -85,7 +86,6 @@ export default function LoginPage() {
       }
 
       // Profile Recovery: Sync Firestore with Authentication identity
-      // This resolves "Already Registered" errors with missing database records
       const customerDocRef = doc(db, 'customers', userEmail);
       const staffDocRef = doc(db, 'staffMembers', userEmail);
       
@@ -143,14 +143,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-background text-foreground">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-background text-foreground" suppressHydrationWarning>
       <div className="hidden lg:flex relative bg-black items-center justify-center p-12 overflow-hidden border-r border-white/5">
         <div className="absolute inset-0 z-0">
           <img 
-            src="https://picsum.photos/seed/hadrico-login/1200/1200" 
+            src="https://picsum.photos/seed/hadr-hero-clothing/1200/1200" 
             alt="HadriCo Editorial" 
             className="object-cover w-full h-full opacity-30 grayscale"
-            data-ai-hint="luxury fashion"
+            data-ai-hint="clothing boutique"
           />
           <div className="absolute inset-0 bg-gradient-to-br from-black via-black/80 to-transparent" />
         </div>

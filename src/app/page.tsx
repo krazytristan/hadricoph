@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -62,7 +61,6 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      {/* Navigation */}
       <header className="px-6 lg:px-12 h-20 flex items-center border-b border-white/5 bg-background/80 backdrop-blur-xl sticky top-0 z-50">
         <Link className="flex items-center justify-center gap-3" href="/">
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl shadow-[0_0_20px_rgba(212,175,55,0.2)]">
@@ -88,7 +86,6 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero Section - Focused on Apparel */}
         <section className="relative w-full py-24 lg:py-48 flex items-center justify-center overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 z-0">
             <img
@@ -102,7 +99,7 @@ export default function LandingPage() {
 
           <div className="container px-6 relative z-10 mx-auto text-center space-y-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest mb-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-              <Sparkles className="size-3" /> Curated Collection Ph
+              <Sparkles className="size-3" /> Curated Clothing Ph
             </div>
             
             <h1 className="text-5xl md:text-8xl font-bold tracking-tighter text-white font-headline leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-1000">
@@ -128,7 +125,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Categories Grid */}
         <section className="w-full py-16 border-b border-white/5 bg-background">
           <div className="container px-6 mx-auto">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -151,7 +147,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Signature Pieces Showcase Section */}
         <section id="featured" className="w-auto py-24 bg-card border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
@@ -205,7 +200,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Editorial Narrative Section - Studio Garments */}
         <section className="w-full py-24 bg-background overflow-hidden">
           <div className="container px-6 mx-auto grid lg:grid-cols-2 gap-16 items-center">
             <div className="relative group">
@@ -232,7 +226,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Philosophy Section */}
         <section id="philosophy" className="w-auto py-24 border-y border-white/5 bg-card/30 scroll-mt-20">
           <div className="container px-6 mx-auto">
             <div className="text-center space-y-4 mb-16">
@@ -265,7 +258,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Customer Testimonials Section */}
         <section id="testimonials" className="w-auto py-24 bg-black overflow-hidden relative border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto relative z-10 space-y-16">
             <div className="text-center space-y-4">
@@ -299,7 +291,6 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* Product Detail Dialog */}
       <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
         <DialogContent className="sm:max-w-[800px] p-0 bg-card border-white/10 overflow-hidden shadow-2xl">
           {selectedProduct && (

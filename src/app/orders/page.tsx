@@ -51,14 +51,13 @@ export default function MyOrdersPage() {
   const ordersQuery = useMemoFirebase(() => {
     if (!mounted || !user || !user.email) return null;
     
-    // Identity must match token email exactly for security rules
     const customerId = user.email.toLowerCase().trim();
     
     return query(
       collection(db, 'salesTransactions'),
       where('customerId', '==', customerId),
       orderBy('transactionDateTime', 'desc'),
-      limit(50) // Satisfy standard list constraints
+      limit(50)
     );
   }, [db, user, mounted]);
 

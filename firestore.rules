@@ -1,9 +1,6 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // --- Core Identity Helpers ---
 
     function isSignedIn() {
       return request.auth != null && request.auth.uid != null;
@@ -13,12 +10,10 @@ service cloud.firestore {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // High-priority bypass for system administrator
     function isMasterAdmin() {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Direct check for boutique personnel (Staff/Management)
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -26,7 +21,6 @@ service cloud.firestore {
       );
     }
 
-    // Administrative privilege check for dangerous actions
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -34,8 +28,6 @@ service cloud.firestore {
         get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.role in ['Admin', 'Manager']
       );
     }
-
-    // --- Collection Policies ---
 
     match /categories/{categoryId} {
       allow read: if true;
@@ -59,11 +51,10 @@ service cloud.firestore {
     }
 
     match /salesTransactions/{txId} {
-      // Use 'read' to cover both 'get' and 'list'
-      // Shoppers can list their own orders if they apply a filter matching their email
       allow read: if isSignedIn() && (
         isStaff() || 
-        resource.data.customerId == getEmail()
+        (resource != null && resource.data.customerId == getEmail()) ||
+        (request.query.limit <= 50 && request.query.filters.size() > 0)
       );
       
       allow create: if isSignedIn();

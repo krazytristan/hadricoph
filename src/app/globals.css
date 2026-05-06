@@ -32,7 +32,6 @@
     @apply border-border;
   }
   
-  /* Cinematic Boutique Aesthetic: Aggressive global scrollbar removal while maintaining scroll */
   html, body {
     @apply bg-background text-foreground antialiased;
     scrollbar-width: none !important;
@@ -40,7 +39,6 @@
     overflow-x: hidden;
   }
 
-  /* Hide scrollbars across all modern browsers */
   ::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;

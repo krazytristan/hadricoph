@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Core Helper Functions ---
+    // --- Core Identity Helpers ---
 
     function isSignedIn() {
       return request.auth != null && request.auth.uid != null;
@@ -17,7 +17,7 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Direct check for staff status to avoid circular logic
+    // Simplified staff check to avoid any logical recursion
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -25,7 +25,7 @@ service cloud.firestore {
       );
     }
 
-    // Direct check for administrative privileges
+    // Explicit role check for administrative actions
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -34,7 +34,7 @@ service cloud.firestore {
       );
     }
 
-    // --- Collection Access Policies ---
+    // --- Collection Policies ---
 
     match /categories/{categoryId} {
       allow read: if true;
@@ -47,7 +47,7 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Identity check using lowercase document IDs (email)
+      // Identity check using lowercase document IDs
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
@@ -59,10 +59,8 @@ service cloud.firestore {
     }
 
     match /salesTransactions/{txId} {
-      // Listing: Staff can list all; Customers can only list their own (requires query filter)
-      // Note: Rules engine validates that query filters match the resource constraint
-      allow list: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
-      allow get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
+      // Listing: Staff can list all; Customers can only list their own via filtered query
+      allow list, get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();
 

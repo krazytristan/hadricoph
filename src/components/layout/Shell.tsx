@@ -79,6 +79,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/customers', '/testimonials', '/reports'];
   const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
   
+  // Guard content until profile check is complete
   const isAuthorized = useMemo(() => {
     if (isUserLoading || (user && isProfileLoading)) return false;
     if (isStaffPath) return isStaff;
@@ -166,9 +167,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Prevent flicker of protected content during auth verification
+  // Hide protected content entirely during check to prevent flickering permission errors
   const shouldHideProtectedContent = isStaffPath && !isAuthorized;
-  if (user && shouldHideProtectedContent) return null;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">

@@ -80,14 +80,16 @@ export default function DashboardPage() {
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
-  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
+  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
   const isAdmin = useMemo(() => {
     const email = user?.email?.toLowerCase();
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
-  // Data Queries
+  const isAuthorizedStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
+
+  // Data Queries - Strictly guard with isAuthorizedStaff to prevent permission errors
   const productsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'products');
@@ -95,9 +97,10 @@ export default function DashboardPage() {
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   const customersQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    // CRITICAL: Block query execution until staff identity is verified
+    if (!user || isProfileLoading || !isAuthorizedStaff) return null;
     return collection(db, 'customers');
-  }, [db, user]);
+  }, [db, user, isProfileLoading, isAuthorizedStaff]);
   const { data: customers } = useCollection<Customer>(customersQuery);
 
   const filteredProducts = products?.filter(p => {

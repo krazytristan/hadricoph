@@ -18,7 +18,7 @@ service cloud.firestore {
     }
 
     // Role-based authorization for staff operations
-    // Note: exists() and get() use direct paths to avoid recursive logic
+    // Note: This check avoids recursion by using a direct exists() call
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 

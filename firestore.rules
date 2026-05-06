@@ -58,6 +58,8 @@ service cloud.firestore {
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       // Allow write for self or authorized management
       allow write: if isSignedIn() && (getEmail() == emailId.lower() || isAdmin());
+      // Allow management to delete customer records
+      allow delete: if isAdmin();
     }
 
     match /salesTransactions/{txId} {

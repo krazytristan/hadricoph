@@ -166,8 +166,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Prevent flicker of children during auth verification
-  if (user && isStaffPath && !isAuthorized) return null;
+  // Prevent flicker of protected content during auth verification
+  const shouldHideProtectedContent = isStaffPath && !isAuthorized;
+  if (user && shouldHideProtectedContent) return null;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
@@ -223,7 +224,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.03),transparent_50%)] scrollbar-hide">
-        <div className="p-4 md:p-8 max-w-[1600px] mx-auto">{children}</div>
+        <div className="p-4 md:p-8 max-w-[1600px] mx-auto">
+          {shouldHideProtectedContent ? null : children}
+        </div>
       </main>
 
       {/* Forced Password Reset for new Staff */}

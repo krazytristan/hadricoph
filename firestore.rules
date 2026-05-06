@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -12,14 +13,12 @@ service cloud.firestore {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // High-priority bypass for system administrator (No Document Lookups)
-    // Ensures bootstrap access even if staff collection is empty
+    // High-priority bypass for system administrator (No recursive lookups)
     function isMasterAdmin() {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Standard check for boutique personnel
-    // Avoids recursion by only checking the staffMembers collection
+    // Direct check for boutique personnel
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -27,7 +26,7 @@ service cloud.firestore {
       );
     }
 
-    // Check for administrative/managerial privileges
+    // Non-recursive administrative privilege check
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -49,20 +48,19 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Identity-based read/write for self and high-level admins
+      // Direct identity match to prevent recursive loops
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isAdmin());
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
     match /customers/{emailId} {
-      // Staff can manage the registry; customers can manage their own profile
       allow read: if isSignedIn() && (isStaff() || getEmail() == emailId.lower());
       allow write: if isSignedIn() && (isStaff() || getEmail() == emailId.lower());
       allow delete: if isAdmin();
     }
 
     match /salesTransactions/{txId} {
-      // Listing: Staff can list all; Customers can only list their own via filtered query
+      // Explicit support for filtered list queries (resource.data.customerId)
       allow list, get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();

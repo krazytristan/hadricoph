@@ -2,64 +2,40 @@
 {
   "placeholderImages": [
     {
+      "id": "hero-main",
+      "description": "Premium Clothes Display Hero",
+      "imageUrl": "https://picsum.photos/seed/hadr-clothes-hero/1920/1080",
+      "imageHint": "clothing display"
+    },
+    {
       "id": "tshirt-white",
       "description": "Premium White Cotton T-shirt",
-      "imageUrl": "https://picsum.photos/seed/hadr-1/600/600",
+      "imageUrl": "https://picsum.photos/seed/hadr-apparel-1/600/600",
       "imageHint": "white tshirt"
     },
     {
       "id": "denim-jeans",
       "description": "Slim Fit Denim Jeans",
-      "imageUrl": "https://picsum.photos/seed/hadr-2/600/600",
+      "imageUrl": "https://picsum.photos/seed/hadr-apparel-2/600/600",
       "imageHint": "denim jeans"
     },
     {
-      "id": "linen-shirt",
-      "description": "Sage Green Linen Shirt",
-      "imageUrl": "https://picsum.photos/seed/hadr-3/600/600",
-      "imageHint": "linen shirt"
-    },
-    {
-      "id": "hoodie-gray",
-      "description": "Oversized Gray Hoodie",
-      "imageUrl": "https://picsum.photos/seed/hadr-4/600/600",
-      "imageHint": "gray hoodie"
-    },
-    {
-      "id": "accessories-hat",
-      "description": "Minimalist Canvas Cap",
-      "imageUrl": "https://picsum.photos/seed/hadr-5/600/600",
-      "imageHint": "canvas cap"
-    },
-    {
-      "id": "hero-main",
-      "description": "Editorial Fashion Shot",
-      "imageUrl": "https://picsum.photos/seed/hadr-hero-luxe/1920/800",
-      "imageHint": "luxury fashion"
-    },
-    {
-      "id": "quality-craft",
-      "description": "Close up of fabric and stitching",
-      "imageUrl": "https://picsum.photos/seed/hadr-craft/800/600",
-      "imageHint": "sewing fabric"
+      "id": "editorial-vibe",
+      "description": "Boutique Interior Editorial",
+      "imageUrl": "https://picsum.photos/seed/hadr-boutique-edit/1200/1600",
+      "imageHint": "clothing boutique"
     },
     {
       "id": "category-tops",
-      "description": "Minimalist Tops Collection",
-      "imageUrl": "https://picsum.photos/seed/hadr-cat-1/600/800",
+      "description": "Artisanal Tops Collection",
+      "imageUrl": "https://picsum.photos/seed/hadr-tops-coll/600/800",
       "imageHint": "fashion tops"
     },
     {
       "id": "category-bottoms",
       "description": "Tailored Bottoms Collection",
-      "imageUrl": "https://picsum.photos/seed/hadr-cat-2/600/800",
+      "imageUrl": "https://picsum.photos/seed/hadr-pants-coll/600/800",
       "imageHint": "tailored pants"
-    },
-    {
-      "id": "editorial-vibe",
-      "description": "Street Editorial Shot",
-      "imageUrl": "https://picsum.photos/seed/hadr-edit-1/1200/1600",
-      "imageHint": "editorial fashion"
     }
   ]
 }

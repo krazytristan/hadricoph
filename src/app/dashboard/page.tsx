@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -27,9 +26,11 @@ import {
   Hash,
   Palette,
   Upload,
-  ImageIcon
+  ImageIcon,
+  UserCircle,
+  Check
 } from 'lucide-react';
-import { Product, CartItem, ProductCategory, StaffMember } from '../types';
+import { Product, CartItem, ProductCategory, StaffMember, Customer } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
@@ -54,6 +55,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 const SIZES = ['Small', 'Medium', 'Large', 'XL', '2XL', '3XL', '4XL'];
@@ -69,8 +71,8 @@ export default function DashboardPage() {
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<{id: string, name: string, email: string} | null>(null);
-  const [discountCode, setDiscountCode] = useState('');
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [customerSearch, setCustomerSearch] = useState('');
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
@@ -85,12 +87,18 @@ export default function DashboardPage() {
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
-  // Product Query
+  // Data Queries
   const productsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'products');
   }, [db, user]);
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
+
+  const customersQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'customers');
+  }, [db, user]);
+  const { data: customers } = useCollection<Customer>(customersQuery);
 
   const filteredProducts = products?.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -98,6 +106,11 @@ export default function DashboardPage() {
     const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
+
+  const filteredCustomers = customers?.filter(c => 
+    `${c.firstName} ${c.lastName}`.toLowerCase().includes(customerSearch.toLowerCase()) ||
+    c.email.toLowerCase().includes(customerSearch.toLowerCase())
+  );
 
   const addToCart = (product: Product) => {
     if (product.stock <= 0) return;
@@ -150,27 +163,20 @@ export default function DashboardPage() {
     return () => clearTimeout(timeout);
   }, [cart]);
 
-  const applyDiscount = () => {
-    if (discountCode.toUpperCase() === 'HADRI10') {
-      const discount = subtotal * 0.1;
-      setAppliedDiscount(discount);
-      toast({ title: "Discount Applied", description: "10% VIP discount added." });
-    } else {
-      toast({ variant: "destructive", title: "Invalid Code", description: "Code not active." });
-    }
-  };
-
   const handleCheckout = (method: 'Cash' | 'Card') => {
     if (cart.length === 0 || !user) return;
 
     const transactionId = `TX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
     const txRef = doc(db, 'salesTransactions', transactionId);
 
+    // CRITICAL: customerId must match token email for security rule filtered list
+    const customerIdentity = selectedCustomer?.email.toLowerCase().trim() || null;
+
     setDocumentNonBlocking(txRef, {
       id: transactionId,
       transactionDateTime: new Date().toISOString(),
       staffMemberId: user.email || user.uid,
-      customerId: selectedCustomer?.id || null,
+      customerId: customerIdentity,
       subtotalAmount: subtotal,
       discountAmount: appliedDiscount,
       totalAmount: total,
@@ -191,7 +197,7 @@ export default function DashboardPage() {
         itemDiscountAmount: 0,
         itemTotal: item.price * item.quantity,
         staffMemberId: user.email || user.uid,
-        customerId: selectedCustomer?.id || null,
+        customerId: customerIdentity,
       }, { merge: true });
 
       const productRef = doc(db, 'products', item.id);
@@ -200,11 +206,11 @@ export default function DashboardPage() {
       });
     });
 
-    toast({ title: "Success", description: `Transaction ${transactionId} completed.` });
+    toast({ title: "Transaction Completed", description: `Reference: ${transactionId}` });
     setCart([]);
     setSelectedCustomer(null);
     setAppliedDiscount(0);
-    setDiscountCode('');
+    setCustomerSearch('');
   };
 
   const handleUpdateProduct = () => {
@@ -348,16 +354,6 @@ export default function DashboardPage() {
                         </TableCell>
                       </TableRow>
                     ))}
-                    {!isProductsLoading && filteredProducts?.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={7} className="h-32 text-center text-muted-foreground italic text-sm">
-                          <div className="flex flex-col items-center gap-2">
-                             <ShoppingBag className="size-6 opacity-20" />
-                             <p>No matching products in this category.</p>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )}
                   </TableBody>
                 </Table>
               )}
@@ -366,7 +362,6 @@ export default function DashboardPage() {
         </div>
 
         <div className="lg:col-span-4 flex flex-col gap-4 sticky top-8 h-fit">
-          {/* Cart Section - Remains the same as previous functional version */}
           <Card className="border-none shadow-xl bg-card overflow-hidden">
             <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -382,26 +377,53 @@ export default function DashboardPage() {
                   <div className="flex items-center justify-between bg-background p-2 rounded-lg border border-primary/20 shadow-sm">
                     <div className="flex items-center gap-3">
                       <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
-                        {selectedCustomer.name[0]}
+                        {selectedCustomer.firstName[0]}
                       </div>
                       <div>
-                        <p className="text-xs font-bold leading-none">{selectedCustomer.name}</p>
+                        <p className="text-xs font-bold leading-none">{selectedCustomer.firstName} {selectedCustomer.lastName}</p>
                         <p className="text-[10px] text-muted-foreground">{selectedCustomer.email}</p>
                       </div>
                     </div>
                     <Button variant="ghost" size="icon" className="size-6" onClick={() => setSelectedCustomer(null)}>
-                      <Minus className="size-3" />
+                      <PlusCircle className="size-3 rotate-45 text-destructive" />
                     </Button>
                   </div>
                 ) : (
-                  <div className="relative">
+                  <div className="relative group">
                     <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                     <Input 
-                      placeholder="Identify Customer..." 
+                      placeholder="Identify Society Member..." 
                       className="pl-9 h-9 text-xs bg-background"
-                      readOnly
-                      onClick={() => setSelectedCustomer({ id: 'CUST-001', name: 'Juan Dela Cruz', email: 'juan@example.ph' })}
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
                     />
+                    {customerSearch && (
+                      <Card className="absolute z-50 w-full bg-popover border-white/10 shadow-2xl overflow-hidden mt-1">
+                        <ScrollArea className="max-h-[200px]">
+                          {filteredCustomers?.length ? filteredCustomers.map(c => (
+                            <button 
+                              key={c.id} 
+                              className="w-full p-3 text-left hover:bg-white/5 transition-colors flex items-center justify-between group"
+                              onClick={() => {
+                                setSelectedCustomer(c);
+                                setCustomerSearch('');
+                              }}
+                            >
+                              <div className="flex items-center gap-3">
+                                <UserCircle className="size-5 text-primary opacity-50" />
+                                <div className="flex flex-col text-left">
+                                  <span className="text-xs font-bold text-white">{c.firstName} {c.lastName}</span>
+                                  <span className="text-[10px] text-muted-foreground">{c.email}</span>
+                                </div>
+                              </div>
+                              <Check className="size-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </button>
+                          )) : (
+                            <div className="p-4 text-center text-xs text-muted-foreground italic">No members found</div>
+                          )}
+                        </ScrollArea>
+                      </Card>
+                    )}
                   </div>
                 )}
               </div>
@@ -447,7 +469,6 @@ export default function DashboardPage() {
                 )}
               </ScrollArea>
 
-              {/* Suggestions, Totals and Actions */}
               {cart.length > 0 && (
                 <div className="p-4 bg-primary/5 border-y border-primary/20">
                   <div className="flex items-center gap-2 mb-3">
@@ -488,7 +509,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Product Edit Dialog - Expanded with SKU, Color, Desc, and File Upload */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
         <DialogContent className="sm:max-w-[650px] bg-card border-white/10 max-h-[90vh] overflow-y-auto">
           <DialogHeader>

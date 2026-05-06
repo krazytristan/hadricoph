@@ -51,6 +51,7 @@ export default function MyOrdersPage() {
   const ordersQuery = useMemoFirebase(() => {
     if (!mounted || !user || !user.email) return null;
     
+    // Identity must match token email exactly for security rules
     const customerId = user.email.toLowerCase().trim();
     
     return query(

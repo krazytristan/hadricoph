@@ -12,12 +12,13 @@ service cloud.firestore {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // Absolute priority bypass for system administrator
+    // High-priority bypass for system administrator
     function isMasterAdmin() {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
     // Role-based authorization for staff operations
+    // Note: exists() and get() use direct paths to avoid recursive logic
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -47,7 +48,7 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Use case-insensitive match for the document ID which is the lowercase email
+      // Identity check using lowercase comparison
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
@@ -55,19 +56,24 @@ service cloud.firestore {
     match /customers/{emailId} {
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       allow write: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      // Explicitly allow management to purge customer records
+      // Explicitly allow management to purge records
       allow delete: if isAdmin();
     }
 
     match /salesTransactions/{txId} {
-      // Rules as filters: Allow listing if staff OR if the document belongs to the signed-in customer
+      // Listing: Staff can list all; Customers can only list their own (requires query filter)
       allow list: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        allow read: if isSignedIn() && (isStaff() || get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail());
+        // Nested access follows parent transaction ownership
+        allow read: if isSignedIn() && (
+          isStaff() || 
+          get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail()
+        );
         allow create: if isSignedIn();
         allow update, delete: if isAdmin();
       }

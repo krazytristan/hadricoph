@@ -54,14 +54,14 @@ service cloud.firestore {
 
     match /customers/{emailId} {
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      allow write: if isSignedIn() && (getEmail() == emailId.lower() || isAdmin());
+      allow write: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       // Explicitly allow management to purge customer records
       allow delete: if isAdmin();
     }
 
     match /salesTransactions/{txId} {
-      // Allow customers to list their own transactions using a query filter
-      allow list: if isSignedIn() && (isStaff() || request.query.limit <= 100);
+      // Rules as filters: Allow listing if staff OR if the document belongs to the signed-in customer
+      allow list: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();

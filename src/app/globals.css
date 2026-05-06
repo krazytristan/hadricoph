@@ -33,12 +33,17 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    /* Hide scrollbar for all browsers */
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;     /* Firefox */
+    /* Hide scrollbars globally across all browsers */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
   }
-  body::-webkit-scrollbar {
-    display: none;             /* Chrome, Safari and Opera */
+
+  /* Chrome, Safari and Opera */
+  body::-webkit-scrollbar, 
+  div::-webkit-scrollbar, 
+  section::-webkit-scrollbar, 
+  main::-webkit-scrollbar {
+    display: none;
   }
 }
 

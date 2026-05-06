@@ -81,6 +81,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   
   // Authorization status
   const isAuthorized = useMemo(() => {
+    // If it's a staff path, user MUST be staff.
+    // If it's NOT a staff path, everyone is authorized to see the frame.
     if (!isStaffPath) return true;
     if (isMasterAdmin || isStaff) return true;
     return false;
@@ -94,14 +96,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         if (pathname !== '/' && pathname !== '/login' && pathname !== '/register' && pathname !== '/collections') {
           router.push('/login');
         }
-      } else if (!isAuthorized) {
+      } else if (isStaffPath && !isAuthorized) {
         toast({ variant: "destructive", title: "Access Restricted", description: "Authorized personnel only." });
         router.push('/collections');
       }
       setIsCheckingAuth(false);
     }
     verifyAccess();
-  }, [mounted, isUserLoading, isProfileLoading, user, isAuthorized, router, toast, pathname]);
+  }, [mounted, isUserLoading, isProfileLoading, user, isAuthorized, router, toast, pathname, isStaffPath]);
 
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
@@ -157,7 +159,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Critical Guard: Do not render children if auth is still determining or if unauthorized for the path
+  // Critical Guard: Do not render anything if auth is still being determined
   if (isUserLoading || (user && isProfileLoading) || isCheckingAuth || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
@@ -167,7 +169,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Final check: if user is logged in but not authorized for this staff path, render nothing (redirection is handled in useEffect)
+  // Final check: if user is logged in but not authorized for this staff path, render NOTHING 
+  // to prevent the child components from firing their administrative Firestore queries.
   if (user && isStaffPath && !isAuthorized) {
     return null;
   }
@@ -225,7 +228,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.03),transparent_50%)]">
+      <main className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.03),transparent_50%)] scrollbar-hide">
         <div className="p-4 md:p-8 max-w-[1600px] mx-auto">{children}</div>
       </main>
 
@@ -242,7 +245,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Confirm Password</Label>
-              <Input type="password" className="bg-background border-white/10 h-11" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+              <Input type="password" reconcile-password="true" className="bg-background border-white/10 h-11" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
           </div>
           <DialogFooter>

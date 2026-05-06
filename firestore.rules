@@ -19,6 +19,7 @@ service cloud.firestore {
     }
 
     // Check if user is an authorized staff member
+    // Note: exists() does not trigger rules recursively on the target document
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -27,6 +28,7 @@ service cloud.firestore {
     }
 
     // Check if user is an admin or manager
+    // Note: get() triggers rules on the target, so we must be careful with staffMembers rules
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -53,15 +55,22 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Allow users to read their own profile to verify role, or admins to manage all
-      allow read: if isSignedIn() && (getAuthEmail() == emailId.lower() || isAdmin());
+      // Simplified read rule to avoid recursion with isAdmin()
+      // Users can always read their own profile. Master admin can read all.
+      // Staff/Admins can read all profiles for management.
+      allow read: if isSignedIn() && (
+        getAuthEmail() == emailId.lower() || 
+        isMasterAdmin() ||
+        (exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) && 
+         get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager'])
+      );
       
-      // Write: Master admin or existing admins can manage profiles. Users can update their own.
-      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == emailId.lower()) || isAdmin();
+      // Write: Master admin can manage all. Users can update their own (e.g. for requiresPasswordReset).
+      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == emailId.lower());
     }
 
     match /salesTransactions/{transactionId} {
-      // Staff can read all; customers can read their own
+      // Staff can read all; customers can only read their own (filtered queries)
       allow read: if isSignedIn() && (
         isStaff() || 
         resource.data.customerId == getAuthEmail()

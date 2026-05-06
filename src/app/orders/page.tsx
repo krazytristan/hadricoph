@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
   Table, 
   TableBody, 
@@ -11,7 +11,6 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { 
   ShoppingBag, 
   ReceiptText, 
@@ -49,9 +48,11 @@ export default function MyOrdersPage() {
   }, []);
 
   const ordersQuery = useMemoFirebase(() => {
-    if (!mounted || !user) return null;
-    // Standardize to lowercase for perfect index matching with security rules
-    const customerId = (user.email || user.uid).toLowerCase();
+    // Only proceed if authenticated and mounted.
+    // The query filter MUST match the user's lowercased email to satisfy security rules.
+    if (!mounted || !user || !user.email) return null;
+    
+    const customerId = user.email.toLowerCase().trim();
     
     return query(
       collection(db, 'salesTransactions'),
@@ -94,7 +95,7 @@ export default function MyOrdersPage() {
                   <p className="text-xs text-muted-foreground max-w-xs mx-auto">Your boutique history is currently empty. Start your journey by browsing our collections.</p>
                 </div>
                 <Button asChild className="bg-primary text-black font-bold uppercase tracking-widest text-[10px] px-8 rounded-full h-11">
-                  <a href="/collections">Shop New Arrivals</a>
+                  <Link href="/collections">Shop New Arrivals</Link>
                 </Button>
               </div>
             ) : (

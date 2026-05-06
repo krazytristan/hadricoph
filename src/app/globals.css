@@ -24,20 +24,6 @@
     --input: 0 0% 15%;
     --ring: 43 70% 50%;
     --radius: 0.75rem;
-    --chart-1: 43 70% 50%;
-    --chart-2: 43 40% 30%;
-    --chart-3: 0 0% 40%;
-    --chart-4: 43 90% 60%;
-    --chart-5: 0 0% 20%;
-    
-    --sidebar-background: 0 0% 6%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 43 70% 50%;
-    --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 43 70% 50%;
-    --sidebar-border: 0 0% 15%;
-    --sidebar-ring: 43 70% 50%;
   }
 }
 
@@ -46,12 +32,13 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+    @apply bg-background text-foreground antialiased;
+    /* Hide scrollbar for all browsers */
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;     /* Firefox */
   }
   body::-webkit-scrollbar {
-    display: none;
+    display: none;             /* Chrome, Safari and Opera */
   }
 }
 

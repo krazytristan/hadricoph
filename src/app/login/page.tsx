@@ -46,7 +46,7 @@ export default function LoginPage() {
       try {
         userCredential = await initiateEmailSignIn(auth, targetEmail, password);
       } catch (signInError: any) {
-        // Special Master Admin Auto-Setup
+        // Special Master Admin Auto-Setup bypass
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
@@ -65,7 +65,7 @@ export default function LoginPage() {
       const user = userCredential.user;
       const userEmail = (user.email || targetEmail).toLowerCase();
 
-      // Ensure Master Admin is initialized in staff database
+      // Ensure Master Admin is correctly provisioned in staff database
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -79,12 +79,12 @@ export default function LoginPage() {
           updatedAt: new Date().toISOString(),
         }, { merge: true });
         
-        toast({ title: "Admin Portal Access", description: "Identity verified. Redirecting..." });
+        toast({ title: "Admin Portal Verified", description: "Identity confirmed. Redirecting to management..." });
         router.push('/dashboard');
         return;
       }
 
-      // Sync Profile: Ensure a Firestore entry exists for every Auth user
+      // Profile Recovery: Sync Firestore with Authentication identity
       const customerDocRef = doc(db, 'customers', userEmail);
       const staffDocRef = doc(db, 'staffMembers', userEmail);
       
@@ -93,6 +93,7 @@ export default function LoginPage() {
         getDoc(customerDocRef)
       ]);
 
+      // If user exists in Auth but not in Firestore, restore their Customer profile
       if (!staffDoc.exists() && !customerDoc.exists()) {
         setDocumentNonBlocking(customerDocRef, {
           id: userEmail,
@@ -106,7 +107,7 @@ export default function LoginPage() {
 
       toast({
         title: "Welcome Back",
-        description: "Successfully signed in to HadriCo Ph.",
+        description: "Successfully signed in to HadriCo Ph society.",
       });
 
       if (staffDoc.exists() || userEmail.endsWith('@hadrico.ph')) {
@@ -115,17 +116,10 @@ export default function LoginPage() {
         router.push('/collections');
       }
     } catch (error: any) {
-      let message = "Invalid email or password. Please check your credentials.";
-      if (error.code === 'auth/network-request-failed') {
-        message = "Connection error. Please try again.";
-      } else if (error.code === 'auth/too-many-requests') {
-        message = "Access restricted due to multiple failed attempts.";
-      }
-      
       toast({
         variant: "destructive",
         title: "Authentication Failed",
-        description: message,
+        description: "Incorrect credentials. Please verify your email and secret key.",
       });
     } finally {
       setIsLoading(false);
@@ -134,15 +128,15 @@ export default function LoginPage() {
 
   const handleForgotPassword = async () => {
     if (!resetEmail) {
-      toast({ variant: "destructive", title: "Missing Information", description: "Enter your email for the reset link." });
+      toast({ variant: "destructive", title: "Missing Email", description: "Provide your registered email for reset instructions." });
       return;
     }
     setIsResetLoading(true);
     try {
       await initiatePasswordReset(auth, resetEmail.toLowerCase().trim());
-      toast({ title: "Email Sent", description: "Instructions have been dispatched to your inbox." });
+      toast({ title: "Email Dispatched", description: "Check your inbox for the secure reset link." });
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to send reset email." });
+      toast({ variant: "destructive", title: "Error", description: "Could not send reset link at this time." });
     } finally {
       setIsResetLoading(false);
     }

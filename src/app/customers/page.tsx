@@ -16,7 +16,7 @@ import {
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Trash2, Mail, UserCircle, Loader2, Phone, Calendar, Users2, AlertTriangle } from 'lucide-react';
+import { Search, Trash2, Mail, UserCircle, Loader2, Phone, Calendar, Users2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Customer, StaffMember } from '../types';
 import { format } from 'date-fns';
@@ -57,7 +57,7 @@ export default function CustomersPage() {
     }
     if (!confirm('Are you sure you want to remove this customer profile?')) return;
     
-    // The ID in the customers collection is the lowercase email
+    // The ID in the customers collection is always the lowercase email
     const ref = doc(db, 'customers', id.toLowerCase().trim());
     deleteDocumentNonBlocking(ref);
     toast({ title: "Customer Removed", description: "Shopper profile deleted from database." });
@@ -65,23 +65,24 @@ export default function CustomersPage() {
 
   const handleResetSociety = () => {
     if (!isAdmin) {
-      toast({ variant: "destructive", title: "Action Denied", description: "Only administrators can reset the ledger." });
+      toast({ variant: "destructive", title: "Action Denied", description: "Only administrators can reset the registry." });
       return;
     }
     
     if (!customers || customers.length === 0) {
-      toast({ title: "No Records", description: "The shopper registry is currently empty." });
+      toast({ title: "Registry Empty", description: "No records to purge." });
       return;
     }
     
-    if (!confirm(`Are you sure you want to PERMANENTLY delete all ${customers.length} shopper records? This cannot be undone.`)) return;
+    if (!confirm(`Are you sure you want to PERMANENTLY delete all ${customers.length} shopper records? This action is irreversible.`)) return;
 
+    // Explicitly delete each document using its identity (lowercase email)
     customers.forEach(customer => {
       const ref = doc(db, 'customers', customer.id.toLowerCase().trim());
       deleteDocumentNonBlocking(ref);
     });
 
-    toast({ title: "Society Reset", description: "Clearing all shopper records..." });
+    toast({ title: "Society Reset", description: "Clearing all records from the society ledger..." });
   };
 
   return (
@@ -90,17 +91,17 @@ export default function CustomersPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Customer Society</h1>
-            <p className="text-sm text-muted-foreground font-medium">Manage registered shoppers and online boutique members.</p>
+            <p className="text-sm text-muted-foreground font-medium">Manage registered shoppers and boutique members.</p>
           </div>
           {isAdmin && customers && customers.length > 0 && (
             <Button 
               variant="destructive" 
               size="sm" 
-              className="gap-2 font-bold text-[10px] uppercase tracking-widest h-9"
+              className="gap-2 font-bold text-[10px] uppercase tracking-widest h-9 px-6 rounded-full"
               onClick={handleResetSociety}
             >
               <Trash2 className="size-3.5" />
-              Reset Society
+              Reset Society Ledger
             </Button>
           )}
         </div>
@@ -188,7 +189,7 @@ export default function CustomersPage() {
                 </div>
                 <div className="space-y-2">
                   <p className="text-sm font-bold uppercase tracking-widest text-white">Society Registry Empty</p>
-                  <p className="text-xs text-muted-foreground max-w-xs mx-auto">No shoppers have registered or been synchronized with the database yet.</p>
+                  <p className="text-xs text-muted-foreground max-w-xs mx-auto">No shopper records currently exist in the database ledger.</p>
                 </div>
               </div>
             )}

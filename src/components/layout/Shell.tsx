@@ -75,11 +75,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return !!staffProfile;
   }, [isMasterAdmin, staffProfile]);
 
-  // Determine if current path is a staff-only path
+  // Authorization gate logic
   const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/customers', '/testimonials', '/reports'];
   const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
   
-  // Authorization status
   const isAuthorized = useMemo(() => {
     if (isUserLoading || (user && isProfileLoading)) return false;
     if (isStaffPath) return isStaff;
@@ -96,7 +95,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           router.push('/login');
         }
       } else if (isStaffPath && !isAuthorized) {
-        toast({ variant: "destructive", title: "Access Restricted", description: "Authorized personnel only." });
+        toast({ variant: "destructive", title: "Access Restricted", description: "This portal is reserved for authorized boutique personnel." });
         router.push('/collections');
       }
       setIsCheckingAuth(false);
@@ -107,23 +106,23 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
       return [
-        { name: 'Boutique Shop', href: '/collections', icon: ShoppingBag },
-        { name: 'My Orders', href: '/orders', icon: ClipboardList },
+        { name: 'Boutique Catalog', href: '/collections', icon: ShoppingBag },
+        { name: 'My Order History', href: '/orders', icon: ClipboardList },
       ];
     }
 
     const items = [
       { name: 'POS Terminal', href: '/dashboard', icon: LayoutDashboard },
-      { name: 'Inventory', href: '/inventory', icon: Package },
-      { name: 'Order History', href: '/history', icon: History },
+      { name: 'Live Inventory', href: '/inventory', icon: Package },
+      { name: 'Transaction History', href: '/history', icon: History },
     ];
 
     if (isAdmin) {
       items.push(
-        { name: 'Staff Members', href: '/staff', icon: Users },
-        { name: 'Customer Database', href: '/customers', icon: UserCircle },
+        { name: 'Staff Management', href: '/staff', icon: Users },
+        { name: 'Customer Society', href: '/customers', icon: UserCircle },
         { name: 'Client Feedback', href: '/testimonials', icon: MessageSquare },
-        { name: 'Reports', href: '/reports', icon: BarChart3 }
+        { name: 'Intelligence Reports', href: '/reports', icon: BarChart3 }
       );
     }
     return items;
@@ -137,11 +136,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const handleSetupPassword = async () => {
     if (!auth.currentUser || !staffProfile) return;
     if (newPassword.length < 6) {
-      toast({ variant: "destructive", title: "Insecure", description: "Password must be at least 6 characters." });
+      toast({ variant: "destructive", title: "Insecure Key", description: "Password must be at least 6 characters." });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ variant: "destructive", title: "Mismatch", description: "Confirmation does not match." });
+      toast({ variant: "destructive", title: "Logic Mismatch", description: "Password confirmation does not match." });
       return;
     }
 
@@ -150,9 +149,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       await updatePassword(auth.currentUser, newPassword);
       const staffRef = doc(db, 'staffMembers', staffProfile.id);
       setDocumentNonBlocking(staffRef, { requiresPasswordReset: false, updatedAt: new Date().toISOString() }, { merge: true });
-      toast({ title: "Portal Activated", description: "Identity secured successfully." });
+      toast({ title: "Portal Access Secured", description: "Your identity has been fully authorized." });
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Setup Error", description: err.message });
+      toast({ variant: "destructive", title: "Setup Failed", description: "Authentication layer error. Please re-sign in." });
     } finally {
       setIsUpdatingPass(false);
     }
@@ -167,6 +166,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Prevent flicker of children during auth verification
   if (user && isStaffPath && !isAuthorized) return null;
 
   return (
@@ -212,7 +212,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email?.split('@')[0])}
               </p>
               <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Valued Member')}
+                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Boutique Member')}
               </p>
             </div>
           </div>
@@ -226,25 +226,26 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="p-4 md:p-8 max-w-[1600px] mx-auto">{children}</div>
       </main>
 
+      {/* Forced Password Reset for new Staff */}
       <Dialog open={!!staffProfile?.requiresPasswordReset}>
         <DialogContent className="sm:max-w-[425px] bg-card border-white/10 [&>button]:hidden">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2 font-headline uppercase tracking-tighter"><Lock className="size-5 text-primary" /> Secure Account</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs italic">A one-time password update is required for new boutique personnel.</DialogDescription>
+            <DialogTitle className="text-white flex items-center gap-2 font-headline uppercase tracking-tighter"><Lock className="size-5 text-primary" /> Secure Portal Access</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic">A one-time credential update is required for authorized boutique personnel.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Set Personal Password</Label>
-              <Input type="password" title="password123" className="bg-background border-white/10 h-11" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+              <Input type="password" placeholder="Minimum 6 characters" className="bg-background border-white/10 h-11" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Confirm Password</Label>
-              <Input type="password" reconcile-password="true" className="bg-background border-white/10 h-11" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+              <Input type="password" className="bg-background border-white/10 h-11" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
             <Button className="w-full bg-primary text-black font-bold h-12 uppercase tracking-widest text-[10px]" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
-              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Activate Portal Access"}
+              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Authorize Portal Entry"}
             </Button>
           </DialogFooter>
         </DialogContent>

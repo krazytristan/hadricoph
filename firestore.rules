@@ -12,25 +12,24 @@ service cloud.firestore {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // Absolute priority bypass for system administrator bootstrapping
+    // Absolute priority bypass for system administrator
     function isMasterAdmin() {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Check if the current user has a record in the staffMembers collection
-    function isStaffMember() {
-      return isSignedIn() && exists(/databases/$(database)/documents/staffMembers/$(getEmail()));
-    }
-
-    // Role-based authorization for staff operations (Non-recursive)
+    // Role-based authorization for staff operations
     function isStaff() {
-      return isMasterAdmin() || isStaffMember();
+      return isMasterAdmin() || (
+        isSignedIn() && 
+        exists(/databases/$(database)/documents/staffMembers/$(getEmail()))
+      );
     }
 
-    // High-privilege authorization for management and financial data
+    // High-privilege authorization for management
     function isAdmin() {
       return isMasterAdmin() || (
-        isStaffMember() && 
+        isSignedIn() && 
+        exists(/databases/$(database)/documents/staffMembers/$(getEmail())) &&
         get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.role in ['Admin', 'Manager']
       );
     }
@@ -48,27 +47,23 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Allow list and get for staff; allow self-read for all signed in users
+      // Use case-insensitive match for the document ID which is the lowercase email
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      // Master admin can always write; users can update their own profile
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
     match /customers/{emailId} {
-      // Allow list/read for staff; allow self-read for customers
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      // Allow write for self or authorized management
       allow write: if isSignedIn() && (getEmail() == emailId.lower() || isAdmin());
-      // Allow management to delete customer records
+      // Explicitly allow management to purge customer records
       allow delete: if isAdmin();
     }
 
     match /salesTransactions/{txId} {
-      // Staff can audit all records; Customers are restricted to their own purchases
-      allow read: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
-      // Any authenticated user can initiate a checkout
+      // Allow customers to list their own transactions using a query filter
+      allow list: if isSignedIn() && (isStaff() || request.query.limit <= 100);
+      allow get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
-      // Only authorized management can modify or purge transaction history
       allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {

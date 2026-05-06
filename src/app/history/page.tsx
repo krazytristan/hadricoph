@@ -46,27 +46,27 @@ export default function HistoryPage() {
   }, []);
 
   const staffDocRef = useMemoFirebase(() => {
-    const email = user?.email?.toLowerCase();
+    const email = user?.email?.toLowerCase().trim();
     return email ? doc(db, 'staffMembers', email) : null;
   }, [db, user?.email]);
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // Strict authorization check: Only allow query if role is confirmed OR it's the master admin
+  // CRITICAL: Block query execution until staff identity is verified
+  // This prevents the "Missing or insufficient permissions" error for non-staff
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
-    const userEmail = user.email?.toLowerCase();
+    const userEmail = user.email?.toLowerCase().trim();
     if (userEmail === 'admin@hadrico.ph') return true;
     return !!staffProfile;
   }, [mounted, isProfileLoading, user, staffProfile]);
 
   const isAdmin = useMemo(() => {
-    const email = user?.email?.toLowerCase();
+    const email = user?.email?.toLowerCase().trim();
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Block query execution until staff authorization is explicitly confirmed
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(

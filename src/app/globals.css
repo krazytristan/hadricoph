@@ -37,6 +37,7 @@
     @apply bg-background text-foreground antialiased;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
+    overflow-x: hidden;
   }
 
   /* Hide scrollbars across all modern browsers */

@@ -53,27 +53,26 @@ export default function ReportsPage() {
   }, []);
   
   const staffDocRef = useMemoFirebase(() => {
-    const email = user?.email?.toLowerCase();
+    const email = user?.email?.toLowerCase().trim();
     return email ? doc(db, 'staffMembers', email) : null;
   }, [db, user?.email]);
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // CRITICAL: Strict authorization check for administrative data
+  // CRITICAL: Block sensitive queries until staff identity is verified
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
-    const userEmail = user.email?.toLowerCase();
+    const userEmail = user.email?.toLowerCase().trim();
     const isMasterAdmin = userEmail === 'admin@hadrico.ph';
     return isMasterAdmin || !!staffProfile;
   }, [mounted, isProfileLoading, user, staffProfile]);
 
   const isAdmin = useMemo(() => {
-    const email = user?.email?.toLowerCase();
+    const email = user?.email?.toLowerCase().trim();
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // CRITICAL: Block query execution until staff authorization is explicitly confirmed
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(
@@ -86,7 +85,6 @@ export default function ReportsPage() {
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
   const productsQuery = useMemoFirebase(() => {
-    // CRITICAL: Block query execution until staff authorization is explicitly confirmed
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     return collection(db, 'products');
   }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);
@@ -285,7 +283,7 @@ export default function ReportsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
                   <defs>
-                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="barGradient" x1="0" x1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
                       <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.2}/>
                     </linearGradient>
@@ -467,26 +465,26 @@ export default function ReportsPage() {
       </div>
     </Shell>
   );
-}
 
-function StatCard({ title, value, icon: Icon, trend, description }: any) {
-  return (
-    <Card className="border-white/5 shadow-xl bg-card group hover:bg-white/[0.02] transition-all duration-300">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-[0_0_15px_rgba(212,175,55,0.05)] group-hover:scale-110 transition-transform">
-            <Icon className="size-6" />
+  function StatCard({ title, value, icon: Icon, trend, description }: any) {
+    return (
+      <Card className="border-white/5 shadow-xl bg-card group hover:bg-white/[0.02] transition-all duration-300">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-[0_0_15px_rgba(212,175,55,0.05)] group-hover:scale-110 transition-transform">
+              <Icon className="size-6" />
+            </div>
+            <div className="text-[9px] font-bold px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 uppercase tracking-widest">
+              {trend}
+            </div>
           </div>
-          <div className="text-[9px] font-bold px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 uppercase tracking-widest">
-            {trend}
-          </div>
-        </div>
-        <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-1">{title}</h3>
-        <p className="text-3xl font-headline font-bold text-white tracking-tight">{value}</p>
-        <p className="text-[10px] text-muted-foreground mt-2 font-medium uppercase tracking-tighter opacity-60 group-hover:opacity-100 transition-opacity">
-          {description}
-        </p>
-      </CardContent>
-    </Card>
-  );
+          <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-1">{title}</h3>
+          <p className="text-3xl font-headline font-bold text-white tracking-tight">{value}</p>
+          <p className="text-[10px] text-muted-foreground mt-2 font-medium uppercase tracking-tighter opacity-60 group-hover:opacity-100 transition-opacity">
+            {description}
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 }

@@ -63,7 +63,7 @@ export default function LoginPage() {
       }
 
       const user = userCredential.user;
-      const userEmail = (user.email || targetEmail).toLowerCase();
+      const userEmail = (user.email || targetEmail).toLowerCase().trim();
 
       // Ensure Master Admin is correctly provisioned in staff database
       if (userEmail === 'admin@hadrico.ph') {
@@ -85,6 +85,7 @@ export default function LoginPage() {
       }
 
       // Profile Recovery: Sync Firestore with Authentication identity
+      // This resolves "Already Registered" errors with missing database records
       const customerDocRef = doc(db, 'customers', userEmail);
       const staffDocRef = doc(db, 'staffMembers', userEmail);
       
@@ -93,7 +94,6 @@ export default function LoginPage() {
         getDoc(customerDocRef)
       ]);
 
-      // If user exists in Auth but not in Firestore, restore their Customer profile
       if (!staffDoc.exists() && !customerDoc.exists()) {
         setDocumentNonBlocking(customerDocRef, {
           id: userEmail,

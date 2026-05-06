@@ -12,12 +12,12 @@ service cloud.firestore {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // High-priority bypass for system administrator
+    // High-priority bypass for system administrator (No Document Lookups)
     function isMasterAdmin() {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Simplified staff check to avoid any logical recursion
+    // Standard check for boutique personnel
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -25,7 +25,7 @@ service cloud.firestore {
       );
     }
 
-    // Explicit role check for administrative actions
+    // Check for administrative/managerial privileges
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -47,8 +47,13 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Identity check using lowercase document IDs
-      allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
+      // BASE CASE: User can read their own profile without recursion
+      // ADMIN BYPASS: Master admin can read all
+      allow read: if isSignedIn() && (
+        getEmail() == emailId.lower() || 
+        getEmail() == 'admin@hadrico.ph' ||
+        (exists(/databases/$(database)/documents/staffMembers/$(getEmail())) && get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.role in ['Admin', 'Manager'])
+      );
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
@@ -60,6 +65,7 @@ service cloud.firestore {
 
     match /salesTransactions/{txId} {
       // Listing: Staff can list all; Customers can only list their own via filtered query
+      // Important: resource.data.customerId must match the lowercase email identity
       allow list, get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();

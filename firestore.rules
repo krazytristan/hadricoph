@@ -5,7 +5,7 @@ service cloud.firestore {
     // --- Core Helper Functions ---
 
     function isSignedIn() {
-      return request.auth != null && request.auth.token != null;
+      return request.auth != null && request.auth.uid != null;
     }
 
     function getEmail() {
@@ -17,8 +17,7 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Role-based authorization for staff operations
-    // Note: This check avoids recursion by using a direct exists() call
+    // Direct check for staff status to avoid circular logic
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -26,7 +25,7 @@ service cloud.firestore {
       );
     }
 
-    // High-privilege authorization for management
+    // Direct check for administrative privileges
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -48,7 +47,7 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Identity check using lowercase comparison
+      // Identity check using lowercase document IDs (email)
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
@@ -56,20 +55,18 @@ service cloud.firestore {
     match /customers/{emailId} {
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       allow write: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      // Explicitly allow management to purge records
       allow delete: if isAdmin();
     }
 
     match /salesTransactions/{txId} {
       // Listing: Staff can list all; Customers can only list their own (requires query filter)
+      // Note: Rules engine validates that query filters match the resource constraint
       allow list: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        // Nested access follows parent transaction ownership
         allow read: if isSignedIn() && (
           isStaff() || 
           get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail()

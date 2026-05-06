@@ -2,24 +2,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Helper Functions ---
+    // --- Core Helper Functions ---
 
     function isSignedIn() {
-      return request.auth != null && 
-             request.auth.token != null;
+      return request.auth != null && request.auth.token != null;
     }
 
     function getAuthEmail() {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // Check if user is the master system admin
+    // Direct check for master admin to avoid circular profile lookups
     function isMasterAdmin() {
       return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
     }
 
-    // Check if user is an authorized staff member
-    // Note: exists() does not trigger rules recursively on the target document
+    // Role-based authorization for all staff paths
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -27,8 +25,7 @@ service cloud.firestore {
       );
     }
 
-    // Check if user is an admin or manager
-    // Note: get() triggers rules on the target, so we must be careful with staffMembers rules
+    // High-privilege authorization for management
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -47,7 +44,7 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow create, delete: if isStaff();
-      // Allow stock updates for checkouts
+      // Allow specific updates (like stock) for checkouts even for customers
       allow update: if isSignedIn() && (
         isStaff() || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
@@ -55,9 +52,7 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Simplified read rule to avoid recursion with isAdmin()
-      // Users can always read their own profile. Master admin can read all.
-      // Staff/Admins can read all profiles for management.
+      // Simplified to prevent recursive isAdmin calls
       allow read: if isSignedIn() && (
         getAuthEmail() == emailId.lower() || 
         isMasterAdmin() ||
@@ -65,12 +60,12 @@ service cloud.firestore {
          get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager'])
       );
       
-      // Write: Master admin can manage all. Users can update their own (e.g. for requiresPasswordReset).
+      // Master admin can always create/update all; users can update their own activation status
       allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == emailId.lower());
     }
 
     match /salesTransactions/{transactionId} {
-      // Staff can read all; customers can only read their own (filtered queries)
+      // Staff can list all; Customers can only list their own using query filters
       allow read: if isSignedIn() && (
         isStaff() || 
         resource.data.customerId == getAuthEmail()

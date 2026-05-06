@@ -53,7 +53,6 @@ export default function HistoryPage() {
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
   // CRITICAL: Block query execution until staff identity is verified
-  // This prevents the "Missing or insufficient permissions" error for non-staff
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase().trim();
@@ -67,6 +66,7 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
+    // Strictly guard against unauthorized "list" queries
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(

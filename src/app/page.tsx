@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -94,7 +93,7 @@ export default function LandingPage() {
             <img
               alt="HadriCo Premium Apparel"
               className="object-cover w-full h-full opacity-40 grayscale"
-              src="https://picsum.photos/seed/hadr-clothes-hero/1920/1080"
+              src="https://picsum.photos/seed/hadr-hero-clothing/1920/1080"
               data-ai-hint="clothing display"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
@@ -210,10 +209,10 @@ export default function LandingPage() {
           <div className="container px-6 mx-auto grid lg:grid-cols-2 gap-16 items-center">
             <div className="relative group">
               <img 
-                src="https://picsum.photos/seed/hadr-boutique-edit/1200/1600" 
-                alt="HadriCo Boutique" 
+                src="https://picsum.photos/seed/hadr-studio-garments/1200/1600" 
+                alt="HadriCo Studio Garments" 
                 className="relative rounded-3xl object-cover aspect-[3/4] w-full grayscale shadow-2xl transition-transform duration-1000 group-hover:scale-105"
-                data-ai-hint="clothing boutique"
+                data-ai-hint="fashion garments"
               />
               <div className="absolute bottom-12 -right-8 bg-primary p-8 rounded-3xl text-black shadow-2xl hidden md:block">
                 <Camera className="size-8 mb-4" />

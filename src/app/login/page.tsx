@@ -52,7 +52,8 @@ export default function LoginPage() {
 
         const isCredentialError = signInError.code === 'auth/invalid-credential' || 
                                  signInError.code === 'auth/user-not-found' ||
-                                 signInError.code === 'auth/wrong-password';
+                                 signInError.code === 'auth/wrong-password' ||
+                                 signInError.code === 'auth/invalid-email';
 
         if (isCredentialError && isMasterAdmin && isDefaultPassword) {
           userCredential = await initiateEmailSignUp(auth, targetEmail, password);
@@ -64,7 +65,7 @@ export default function LoginPage() {
       const user = userCredential.user;
       const userEmail = (user.email || targetEmail).toLowerCase();
 
-      // Ensure Master Admin is initialized
+      // Ensure Master Admin is initialized in staff database
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -83,18 +84,16 @@ export default function LoginPage() {
         return;
       }
 
-      // Check for existing profiles (Staff or Customer)
-      const staffDocRef = doc(db, 'staffMembers', userEmail);
+      // Sync Profile: Ensure a Firestore entry exists for every Auth user
       const customerDocRef = doc(db, 'customers', userEmail);
+      const staffDocRef = doc(db, 'staffMembers', userEmail);
       
       const [staffDoc, customerDoc] = await Promise.all([
         getDoc(staffDocRef),
         getDoc(customerDocRef)
       ]);
 
-      // Synchronization Guard: Ensure a Firestore entry exists for every Auth user
       if (!staffDoc.exists() && !customerDoc.exists()) {
-        console.log('Synchronizing missing profile for:', userEmail);
         setDocumentNonBlocking(customerDocRef, {
           id: userEmail,
           firstName: user.displayName?.split(' ')[0] || 'Luxe',
@@ -162,7 +161,7 @@ export default function LoginPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-black via-black/80 to-transparent" />
         </div>
         
-        <div className="relative z-10 max-w-lg text-primary space-y-8">
+        <div className="relative z-10 max-w-[480px] text-primary space-y-8">
           <Link href="/" className="inline-flex items-center gap-3 group">
             <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-3xl shadow-[0_0_30px_rgba(212,175,55,0.3)] transition-transform group-hover:scale-105">
               H

@@ -49,8 +49,6 @@ export default function MyOrdersPage() {
   }, []);
 
   const ordersQuery = useMemoFirebase(() => {
-    // Only proceed if authenticated and mounted.
-    // The query filter MUST match the user's lowercased email to satisfy security rules.
     if (!mounted || !user || !user.email) return null;
     
     const customerId = user.email.toLowerCase().trim();

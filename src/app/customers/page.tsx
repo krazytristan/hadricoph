@@ -16,7 +16,7 @@ import {
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Trash2, Mail, UserCircle, Loader2, Phone, Calendar, Users2 } from 'lucide-react';
+import { Search, Trash2, Mail, UserCircle, Loader2, Phone, Calendar, Users2, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Customer, StaffMember } from '../types';
 import { format } from 'date-fns';
@@ -56,23 +56,32 @@ export default function CustomersPage() {
       return;
     }
     if (!confirm('Are you sure you want to remove this customer profile?')) return;
-    const ref = doc(db, 'customers', id);
+    
+    // The ID in the customers collection is the lowercase email
+    const ref = doc(db, 'customers', id.toLowerCase().trim());
     deleteDocumentNonBlocking(ref);
     toast({ title: "Customer Removed", description: "Shopper profile deleted from database." });
   };
 
   const handleResetSociety = () => {
-    if (!isAdmin) return;
-    if (!customers || customers.length === 0) return;
+    if (!isAdmin) {
+      toast({ variant: "destructive", title: "Action Denied", description: "Only administrators can reset the ledger." });
+      return;
+    }
+    
+    if (!customers || customers.length === 0) {
+      toast({ title: "No Records", description: "The shopper registry is currently empty." });
+      return;
+    }
     
     if (!confirm(`Are you sure you want to PERMANENTLY delete all ${customers.length} shopper records? This cannot be undone.`)) return;
 
     customers.forEach(customer => {
-      const ref = doc(db, 'customers', customer.id);
+      const ref = doc(db, 'customers', customer.id.toLowerCase().trim());
       deleteDocumentNonBlocking(ref);
     });
 
-    toast({ title: "Society Reset", description: "All shopper records have been purged." });
+    toast({ title: "Society Reset", description: "Clearing all shopper records..." });
   };
 
   return (
@@ -83,7 +92,7 @@ export default function CustomersPage() {
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Customer Society</h1>
             <p className="text-sm text-muted-foreground font-medium">Manage registered shoppers and online boutique members.</p>
           </div>
-          {isAdmin && filteredCustomers && filteredCustomers.length > 0 && (
+          {isAdmin && customers && customers.length > 0 && (
             <Button 
               variant="destructive" 
               size="sm" 

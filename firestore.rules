@@ -17,19 +17,20 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Role-based authorization for staff operations (Non-recursive)
-    function isStaff() {
-      return isMasterAdmin() || (
-        isSignedIn() && 
-        exists(/databases/$(database)/documents/staffMembers/$(getEmail()))
-      );
+    // Check if the current user has a record in the staffMembers collection
+    function isStaffMember() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staffMembers/$(getEmail()));
     }
 
-    // High-privilege authorization for management and financial data (Non-recursive)
+    // Role-based authorization for staff operations (Non-recursive)
+    function isStaff() {
+      return isMasterAdmin() || isStaffMember();
+    }
+
+    // High-privilege authorization for management and financial data
     function isAdmin() {
       return isMasterAdmin() || (
-        isSignedIn() && 
-        exists(/databases/$(database)/documents/staffMembers/$(getEmail())) &&
+        isStaffMember() && 
         get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.role in ['Admin', 'Manager']
       );
     }
@@ -54,7 +55,7 @@ service cloud.firestore {
     }
 
     match /customers/{emailId} {
-      // Allow list/read for staff to manage society; allow self-read for customers
+      // Allow list/read for staff; allow self-read for customers
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       // Allow write for self or authorized management
       allow write: if isSignedIn() && (getEmail() == emailId.lower() || isAdmin());
@@ -65,17 +66,13 @@ service cloud.firestore {
     match /salesTransactions/{txId} {
       // Staff can audit all records; Customers are restricted to their own purchases
       allow read: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
-      // Any authenticated user can initiate a selection checkout
+      // Any authenticated user can initiate a checkout
       allow create: if isSignedIn();
       // Only authorized management can modify or purge transaction history
       allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        // Inherit read access from parent transaction identity or staff role
-        allow read: if isSignedIn() && (
-          isStaff() || 
-          get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail()
-        );
+        allow read: if isSignedIn() && (isStaff() || get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail());
         allow create: if isSignedIn();
         allow update, delete: if isAdmin();
       }

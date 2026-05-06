@@ -25,7 +25,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { SalesTransaction, OrderStatus } from '../types';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -57,7 +57,8 @@ export default function MyOrdersPage() {
     return query(
       collection(db, 'salesTransactions'),
       where('customerId', '==', customerId),
-      orderBy('transactionDateTime', 'desc')
+      orderBy('transactionDateTime', 'desc'),
+      limit(50) // Satisfy standard list constraints
     );
   }, [db, user, mounted]);
 

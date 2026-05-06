@@ -17,7 +17,7 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Direct check for boutique personnel
+    // Direct check for boutique personnel (Staff/Management)
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -25,7 +25,7 @@ service cloud.firestore {
       );
     }
 
-    // Administrative privilege check
+    // Administrative privilege check for dangerous actions
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -47,8 +47,8 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Allow self-read and staff-read, preventing recursive rule evaluation
-      allow read: if isSignedIn() && (getEmail() == emailId.lower() || isMasterAdmin() || (exists(/databases/$(database)/documents/staffMembers/$(getEmail()))));
+      // Allow self-read and staff-read
+      allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
@@ -59,9 +59,17 @@ service cloud.firestore {
     }
 
     match /salesTransactions/{txId} {
-      // Support for filtered list queries (resource.data.customerId)
-      allow list: if isSignedIn() && (isStaff() || (request.query.limit <= 100 && request.query.filters.size() > 0));
-      allow get: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
+      // Allow list if staff, OR if query filters explicitly by current user's email
+      allow list: if isSignedIn() && (
+        isStaff() || 
+        (request.query.filters.customerId == getEmail())
+      );
+      
+      allow get: if isSignedIn() && (
+        isStaff() || 
+        resource.data.customerId == getEmail()
+      );
+      
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();
 

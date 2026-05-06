@@ -87,13 +87,13 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero Section */}
+        {/* Hero Section - Focused on Apparel */}
         <section className="relative w-full py-24 lg:py-48 flex items-center justify-center overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 z-0">
             <img
-              alt="HadriCo Premium Apparel"
+              alt="HadriCo Premium Apparel Display"
               className="object-cover w-full h-full opacity-40 grayscale"
-              src="https://picsum.photos/seed/hadr-hero-clothing/1920/1080"
+              src="https://picsum.photos/seed/hadr-hero-clothes/1920/1080"
               data-ai-hint="clothing display"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
@@ -101,7 +101,7 @@ export default function LandingPage() {
 
           <div className="container px-6 relative z-10 mx-auto text-center space-y-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest mb-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-              <Sparkles className="size-3" /> Curated Collection
+              <Sparkles className="size-3" /> Curated Collection Ph
             </div>
             
             <h1 className="text-5xl md:text-8xl font-bold tracking-tighter text-white font-headline leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-1000">
@@ -204,7 +204,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Editorial Narrative Section */}
+        {/* Editorial Narrative Section - Studio Garments */}
         <section className="w-full py-24 bg-background overflow-hidden">
           <div className="container px-6 mx-auto grid lg:grid-cols-2 gap-16 items-center">
             <div className="relative group">

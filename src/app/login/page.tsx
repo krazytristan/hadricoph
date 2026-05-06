@@ -50,7 +50,6 @@ export default function LoginPage() {
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
-        // auth/invalid-credential is the generic error for wrong email or password in newer SDKs
         const isCredentialError = signInError.code === 'auth/invalid-credential' || 
                                  signInError.code === 'auth/user-not-found' ||
                                  signInError.code === 'auth/wrong-password';
@@ -65,7 +64,7 @@ export default function LoginPage() {
       const user = userCredential.user;
       const userEmail = (user.email || targetEmail).toLowerCase();
 
-      // Handle Master Admin Identity First
+      // Ensure Master Admin is initialized
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -75,42 +74,58 @@ export default function LoginPage() {
           email: userEmail,
           role: 'Admin',
           status: 'Active',
-          // Force reset if using the default bootstrap password
           requiresPasswordReset: password === 'password123',
           updatedAt: new Date().toISOString(),
         }, { merge: true });
         
-        toast({ title: "Admin Identity Verified", description: "Accessing boutique management tools..." });
+        toast({ title: "Admin Portal Access", description: "Identity verified. Redirecting..." });
         router.push('/dashboard');
         return;
       }
 
-      // Check if user is staff or customer
-      const staffDoc = await getDoc(doc(db, 'staffMembers', userEmail));
+      // Check for existing profiles (Staff or Customer)
+      const staffDocRef = doc(db, 'staffMembers', userEmail);
+      const customerDocRef = doc(db, 'customers', userEmail);
       
+      const [staffDoc, customerDoc] = await Promise.all([
+        getDoc(staffDocRef),
+        getDoc(customerDocRef)
+      ]);
+
+      // Synchronization Guard: Ensure a Firestore entry exists for every Auth user
+      if (!staffDoc.exists() && !customerDoc.exists()) {
+        console.log('Synchronizing missing profile for:', userEmail);
+        setDocumentNonBlocking(customerDocRef, {
+          id: userEmail,
+          firstName: user.displayName?.split(' ')[0] || 'Luxe',
+          lastName: user.displayName?.split(' ')[1] || 'Member',
+          email: userEmail,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }, { merge: true });
+      }
+
       toast({
-        title: "Success",
-        description: "Welcome to the HadriCo Luxe Portal.",
+        title: "Welcome Back",
+        description: "Successfully signed in to HadriCo Ph.",
       });
 
-      if (staffDoc.exists()) {
+      if (staffDoc.exists() || userEmail.endsWith('@hadrico.ph')) {
         router.push('/dashboard');
       } else {
         router.push('/collections');
       }
     } catch (error: any) {
-      console.error('Login Error:', error);
       let message = "Invalid email or password. Please check your credentials.";
-      
       if (error.code === 'auth/network-request-failed') {
-        message = "Connection failed. Please check your internet or retry.";
+        message = "Connection error. Please try again.";
       } else if (error.code === 'auth/too-many-requests') {
-        message = "Too many failed attempts. Please try again later.";
+        message = "Access restricted due to multiple failed attempts.";
       }
       
       toast({
         variant: "destructive",
-        title: "Login failed",
+        title: "Authentication Failed",
         description: message,
       });
     } finally {
@@ -120,15 +135,15 @@ export default function LoginPage() {
 
   const handleForgotPassword = async () => {
     if (!resetEmail) {
-      toast({ variant: "destructive", title: "Email required", description: "Please enter your email address." });
+      toast({ variant: "destructive", title: "Missing Information", description: "Enter your email for the reset link." });
       return;
     }
     setIsResetLoading(true);
     try {
       await initiatePasswordReset(auth, resetEmail.toLowerCase().trim());
-      toast({ title: "Reset link sent", description: "Check your email for reset instructions." });
+      toast({ title: "Email Sent", description: "Instructions have been dispatched to your inbox." });
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: error.message || "Could not send reset link." });
+      toast({ variant: "destructive", title: "Error", description: "Failed to send reset email." });
     } finally {
       setIsResetLoading(false);
     }
@@ -136,11 +151,11 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-background text-foreground">
-      <div className="hidden lg:flex relative bg-black items-center justify-center p-12 overflow-hidden">
+      <div className="hidden lg:flex relative bg-black items-center justify-center p-12 overflow-hidden border-r border-white/5">
         <div className="absolute inset-0 z-0">
           <img 
             src="https://picsum.photos/seed/hadrico-login/1200/1200" 
-            alt="HadriCo Lifestyle" 
+            alt="HadriCo Editorial" 
             className="object-cover w-full h-full opacity-30 grayscale"
             data-ai-hint="luxury fashion"
           />
@@ -149,43 +164,43 @@ export default function LoginPage() {
         
         <div className="relative z-10 max-w-lg text-primary space-y-8">
           <Link href="/" className="inline-flex items-center gap-3 group">
-            <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-3xl shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-transform group-hover:scale-105">
+            <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-3xl shadow-[0_0_30px_rgba(212,175,55,0.3)] transition-transform group-hover:scale-105">
               H
             </div>
-            <span className="font-headline font-bold text-4xl tracking-tight text-white">HadriCo</span>
+            <span className="font-headline font-bold text-4xl tracking-tight text-white uppercase">HadriCo</span>
           </Link>
           
           <div className="space-y-4">
-            <h2 className="text-5xl font-bold font-headline leading-tight text-white">
-              Luxury <br /> <span className="text-primary">Experience.</span>
+            <h2 className="text-5xl font-bold font-headline leading-tight text-white uppercase tracking-tighter">
+              Bespoke <br /> <span className="text-primary">Elegance.</span>
             </h2>
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              Sign in to manage your premium orders or access the artisanal boutique inventory.
+            <p className="text-xl text-muted-foreground leading-relaxed font-medium">
+              Access your personalized society portal and manage your premium artisanal selections.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-center p-6 md:p-12 relative">
+      <div className="flex flex-col items-center justify-center p-6 md:p-12 relative bg-background">
         <div className="w-full max-w-[400px] space-y-8">
           <div className="space-y-2 text-center lg:text-left">
-            <h1 className="text-3xl font-bold tracking-tight text-white flex items-center justify-center lg:justify-start gap-2">
-              Luxe Portal Sign In <ShieldCheck className="size-6 text-primary" />
+            <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
+              Member Sign In <ShieldCheck className="size-6 text-primary" />
             </h1>
-            <p className="text-muted-foreground">Welcome back to the boutique experience.</p>
+            <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Welcome back to the HadriCo Society.</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-white">Email Address</Label>
+                <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Registered Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
                     id="email" 
                     type="email" 
                     placeholder="name@example.com" 
-                    className="pl-10 h-11 bg-card border-none text-white focus:ring-1 focus:ring-primary/50 transition-all"
+                    className="pl-10 h-12 bg-card border-white/5 text-white focus:ring-1 focus:ring-primary/50 transition-all rounded-xl"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -194,31 +209,31 @@ export default function LoginPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" title="default: password123" className="text-white">Password</Label>
+                  <Label htmlFor="password" title="Master Admin Pass: password123" className="text-white text-[10px] font-bold uppercase tracking-widest">Secret Key</Label>
                   <Dialog>
                     <DialogTrigger asChild>
-                      <button type="button" className="text-[10px] font-bold text-primary hover:underline uppercase tracking-widest">
-                        Forgot Password?
+                      <button type="button" className="text-[9px] font-bold text-primary hover:underline uppercase tracking-[0.2em]">
+                        Request Reset
                       </button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px] bg-card border-white/10">
+                    <DialogContent className="sm:max-w-[425px] bg-card border-white/10 text-white">
                       <DialogHeader>
-                        <DialogTitle className="text-white">Reset Password</DialogTitle>
-                        <DialogDescription className="text-muted-foreground text-xs">
-                          Enter your email address and we'll send you a link to reset your password.
+                        <DialogTitle className="text-white font-headline uppercase">Credential Reset</DialogTitle>
+                        <DialogDescription className="text-muted-foreground text-xs italic">
+                          Provide your registered email address to receive secure reset instructions.
                         </DialogDescription>
                       </DialogHeader>
                       <div className="py-4">
                         <Input 
-                          placeholder="name@example.com" 
+                          placeholder="name@hadrico.ph" 
                           value={resetEmail} 
-                          className="bg-background border-white/10 text-white"
+                          className="bg-background border-white/10 h-12 rounded-xl"
                           onChange={(e) => setResetEmail(e.target.value)}
                         />
                       </div>
                       <DialogFooter>
-                        <Button onClick={handleForgotPassword} disabled={isResetLoading} className="bg-primary text-black font-bold">
-                          {isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Send Reset Link"}
+                        <Button onClick={handleForgotPassword} disabled={isResetLoading} className="bg-primary text-black font-bold h-12 w-full uppercase tracking-widest text-[10px]">
+                          {isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Dispatch Reset Link"}
                         </Button>
                       </DialogFooter>
                     </DialogContent>
@@ -229,7 +244,7 @@ export default function LoginPage() {
                   <Input 
                     id="password" 
                     type="password" 
-                    className="pl-10 h-11 bg-card border-none text-white focus:ring-1 focus:ring-primary/50 transition-all"
+                    className="pl-10 h-12 bg-card border-white/5 text-white focus:ring-1 focus:ring-primary/50 transition-all rounded-xl"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -238,22 +253,22 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <Button className="w-full h-11 text-base font-bold bg-primary text-black hover:bg-primary/90 shadow-[0_4px_15px_rgba(212,175,55,0.2)]" type="submit" disabled={isLoading}>
+            <Button className="w-full h-14 text-xs font-bold bg-primary text-black hover:bg-primary/90 shadow-[0_4px_20px_rgba(212,175,55,0.2)] uppercase tracking-widest rounded-xl transition-all hover:scale-[1.01]" type="submit" disabled={isLoading}>
               {isLoading ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Authenticating...</>
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Syncing...</>
               ) : (
-                <><LogIn className="mr-2 h-4 w-4" />Enter Portal</>
+                <><LogIn className="mr-2 h-4 w-4" /> Enter Portal</>
               )}
             </Button>
           </form>
 
-          <div className="flex flex-col gap-4 items-center justify-center pt-4">
+          <div className="flex flex-col gap-6 items-center justify-center pt-4">
             <div className="flex items-center gap-4 w-full">
-              <div className="h-px bg-white/10 flex-1" />
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">New to HadriCo?</span>
-              <div className="h-px bg-white/10 flex-1" />
+              <div className="h-px bg-white/5 flex-1" />
+              <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">New Member?</span>
+              <div className="h-px bg-white/5 flex-1" />
             </div>
-            <Button asChild variant="outline" className="w-full h-11 border-white/10 text-white hover:bg-white/5 gap-2 font-bold uppercase tracking-widest text-xs">
+            <Button asChild variant="outline" className="w-full h-12 border-white/10 text-white hover:bg-white/5 gap-2 font-bold uppercase tracking-widest text-[10px] rounded-xl">
               <Link href="/register">
                 <UserPlus className="size-4 text-primary" /> Create Shopper Account
               </Link>
@@ -262,11 +277,11 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">
-          <div className="flex items-center gap-2 text-muted-foreground">
-             <MapPin className="size-3 text-primary" />
+          <div className="flex items-center gap-3 text-muted-foreground">
+             <MapPin className="size-4 text-primary opacity-50" />
              <div className="flex flex-col">
-               <span className="text-[10px] font-bold uppercase tracking-widest">61 A.Mabini St. Brgy 5 • Lipa City</span>
-               <span className="text-[8px] font-bold uppercase tracking-tighter opacity-60">Google Maps: HadriCo Clothing</span>
+               <span className="text-[10px] font-bold uppercase tracking-widest text-white">61 A.Mabini St. Brgy 5 • Lipa City</span>
+               <span className="text-[8px] font-bold uppercase tracking-tighter opacity-40">Google Maps: HadriCo Clothing</span>
              </div>
           </div>
         </div>

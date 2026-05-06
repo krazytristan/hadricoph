@@ -47,10 +47,17 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Users can always read their own record to verify portal access; Admins manage all
+      // Allow list and get for staff; allow self-read for all signed in users
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      // Master admin can always write; new staff can initialize their own profile
+      // Master admin can always write; users can update their own profile
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
+    }
+
+    match /customers/{emailId} {
+      // Allow list/read for staff to manage society; allow self-read for customers
+      allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
+      // Allow write for self or authorized management
+      allow write: if isSignedIn() && (getEmail() == emailId.lower() || isAdmin());
     }
 
     match /salesTransactions/{txId} {
@@ -62,7 +69,7 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        // Inherit read access from parent transaction identity
+        // Inherit read access from parent transaction identity or staff role
         allow read: if isSignedIn() && (
           isStaff() || 
           get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail()
@@ -70,12 +77,6 @@ service cloud.firestore {
         allow create: if isSignedIn();
         allow update, delete: if isAdmin();
       }
-    }
-
-    match /customers/{customerId} {
-      // Customers manage their own profiles; Management can view all for order fulfillment
-      allow read: if isSignedIn() && (getEmail() == customerId.lower() || isStaff());
-      allow write: if isSignedIn() && (getEmail() == customerId.lower() || isAdmin());
     }
 
     match /testimonials/{testimonialId} {

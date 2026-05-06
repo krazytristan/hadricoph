@@ -81,22 +81,30 @@ export function Shell({ children }: { children: React.ReactNode }) {
   
   // Authorization status
   const isAuthorized = useMemo(() => {
+    // If auth state is still loading, assume not authorized to prevent leakage
+    if (isUserLoading || (user && isProfileLoading)) return false;
+    
     // If it's a staff path, user MUST be staff.
-    // If it's NOT a staff path, everyone is authorized to see the frame.
-    if (!isStaffPath) return true;
-    if (isMasterAdmin || isStaff) return true;
-    return false;
-  }, [isStaffPath, isMasterAdmin, isStaff]);
+    if (isStaffPath) {
+      return isMasterAdmin || isStaff;
+    }
+    
+    // Non-staff paths are accessible to everyone once auth is settled
+    return true;
+  }, [isStaffPath, isMasterAdmin, isStaff, isUserLoading, user, isProfileLoading]);
 
   useEffect(() => {
     async function verifyAccess() {
       if (!mounted || isUserLoading || (user && isProfileLoading)) return;
 
       if (!user) {
-        if (pathname !== '/' && pathname !== '/login' && pathname !== '/register' && pathname !== '/collections') {
+        // Unauthenticated users can only see public pages
+        const publicPaths = ['/', '/login', '/register', '/collections'];
+        if (!publicPaths.includes(pathname)) {
           router.push('/login');
         }
       } else if (isStaffPath && !isAuthorized) {
+        // Authenticated but unauthorized for staff dashboard
         toast({ variant: "destructive", title: "Access Restricted", description: "Authorized personnel only." });
         router.push('/collections');
       }
@@ -169,8 +177,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Final check: if user is logged in but not authorized for this staff path, render NOTHING 
-  // to prevent the child components from firing their administrative Firestore queries.
+  // Final check: if user is logged in but not authorized for this staff path, return null to block data queries
   if (user && isStaffPath && !isAuthorized) {
     return null;
   }

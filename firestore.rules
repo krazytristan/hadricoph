@@ -8,29 +8,29 @@ service cloud.firestore {
       return request.auth != null && request.auth.token != null;
     }
 
-    function getAuthEmail() {
+    function getEmail() {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // Direct check for master admin to avoid circular profile lookups
+    // Direct identity check for master admin to prioritize bootstrapping
     function isMasterAdmin() {
-      return isSignedIn() && getAuthEmail() == 'admin@hadrico.ph';
+      return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Role-based authorization for all staff paths
+    // Role-based authorization for staff operations
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
-        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail()))
+        exists(/databases/$(database)/documents/staffMembers/$(getEmail()))
       );
     }
 
-    // High-privilege authorization for management
+    // High-privilege authorization for management tools
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
-        exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) &&
-        get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager']
+        exists(/databases/$(database)/documents/staffMembers/$(getEmail())) &&
+        get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.role in ['Admin', 'Manager']
       );
     }
 
@@ -43,41 +43,27 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow read: if true;
-      allow create, delete: if isStaff();
-      // Allow specific updates (like stock) for checkouts even for customers
-      allow update: if isSignedIn() && (
-        isStaff() || 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
-      );
+      allow write: if isStaff();
     }
 
     match /staffMembers/{emailId} {
-      // Simplified to prevent recursive isAdmin calls
-      allow read: if isSignedIn() && (
-        getAuthEmail() == emailId.lower() || 
-        isMasterAdmin() ||
-        (exists(/databases/$(database)/documents/staffMembers/$(getAuthEmail())) && 
-         get(/databases/$(database)/documents/staffMembers/$(getAuthEmail())).data.role in ['Admin', 'Manager'])
-      );
-      
-      // Master admin can always create/update all; users can update their own activation status
-      allow write: if isMasterAdmin() || (isSignedIn() && getAuthEmail() == emailId.lower());
+      // Users can always read their own record to verify role; Admins can manage all
+      allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
+      // Master admin can always write; users can initialize their own profile
+      allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
-    match /salesTransactions/{transactionId} {
-      // Staff can list all; Customers can only list their own using query filters
-      allow read: if isSignedIn() && (
-        isStaff() || 
-        resource.data.customerId == getAuthEmail()
-      );
-      
+    match /salesTransactions/{txId} {
+      // Staff can list all; Customers can only list their own (requires query filter)
+      allow read: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();
 
-      match /salesItems/{salesItemId} {
+      match /salesItems/{itemId} {
+        // Inherit access from parent transaction identity
         allow read: if isSignedIn() && (
           isStaff() || 
-          get(/databases/$(database)/documents/salesTransactions/$(transactionId)).data.customerId == getAuthEmail()
+          get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail()
         );
         allow create: if isSignedIn();
         allow update, delete: if isAdmin();
@@ -85,8 +71,8 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
-      allow read: if isSignedIn() && (getAuthEmail() == customerId.lower() || isStaff());
-      allow write: if isSignedIn() && (getAuthEmail() == customerId.lower() || isAdmin());
+      allow read: if isSignedIn() && (getEmail() == customerId.lower() || isStaff());
+      allow write: if isSignedIn() && (getEmail() == customerId.lower() || isAdmin());
     }
 
     match /testimonials/{testimonialId} {

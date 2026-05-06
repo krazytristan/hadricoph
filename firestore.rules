@@ -12,7 +12,7 @@ service cloud.firestore {
       return request.auth.token.email == null ? "" : request.auth.token.email.lower();
     }
 
-    // Direct identity check for master admin to prioritize bootstrapping
+    // Absolute priority bypass for system administrator bootstrapping
     function isMasterAdmin() {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
@@ -25,7 +25,7 @@ service cloud.firestore {
       );
     }
 
-    // High-privilege authorization for management tools
+    // High-privilege authorization for management and financial data
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -34,7 +34,7 @@ service cloud.firestore {
       );
     }
 
-    // --- Collection Rules ---
+    // --- Collection Access Policies ---
 
     match /categories/{categoryId} {
       allow read: if true;
@@ -47,20 +47,22 @@ service cloud.firestore {
     }
 
     match /staffMembers/{emailId} {
-      // Users can always read their own record to verify role; Admins can manage all
+      // Users can always read their own record to verify portal access; Admins manage all
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      // Master admin can always write; users can initialize their own profile
+      // Master admin can always write; new staff can initialize their own profile
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
     match /salesTransactions/{txId} {
-      // Staff can list all; Customers can only list their own (requires query filter)
+      // Staff can audit all records; Customers are restricted to their own purchases
       allow read: if isSignedIn() && (isStaff() || resource.data.customerId == getEmail());
+      // Any authenticated user can initiate a selection checkout
       allow create: if isSignedIn();
+      // Only authorized management can modify or purge transaction history
       allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        // Inherit access from parent transaction identity
+        // Inherit read access from parent transaction identity
         allow read: if isSignedIn() && (
           isStaff() || 
           get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail()
@@ -71,6 +73,7 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
+      // Customers manage their own profiles; Management can view all for order fulfillment
       allow read: if isSignedIn() && (getEmail() == customerId.lower() || isStaff());
       allow write: if isSignedIn() && (getEmail() == customerId.lower() || isAdmin());
     }

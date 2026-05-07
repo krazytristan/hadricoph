@@ -25,7 +25,8 @@ import {
   Palette,
   Upload,
   ImageIcon,
-  Smartphone
+  Smartphone,
+  CheckCircle2
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -52,6 +53,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Separator } from '@/components/ui/separator';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 const SIZES = ['Small', 'Medium', 'Large', 'XL', '2XL', '3XL', '4XL'];
@@ -68,6 +70,10 @@ export default function DashboardPage() {
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  // Cash Change State
+  const [showCashDialog, setShowCashDialog] = useState(false);
+  const [cashTendered, setCashTendered] = useState<string>('');
 
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
@@ -118,6 +124,7 @@ export default function DashboardPage() {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const changeDue = Math.max(0, (Number(cashTendered) || 0) - subtotal);
 
   useEffect(() => {
     async function fetchAiSuggestions() {
@@ -181,6 +188,8 @@ export default function DashboardPage() {
 
     toast({ title: "Authorized", description: `Transaction Reference: ${transactionId} via ${method}` });
     setCart([]);
+    setShowCashDialog(false);
+    setCashTendered('');
   };
 
   const handleUpdateProduct = () => {
@@ -414,10 +423,18 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex flex-col gap-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <Button className="h-12 gap-2 font-bold uppercase tracking-widest text-[10px]" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}>
+                    <Button 
+                      className="h-12 gap-2 font-bold uppercase tracking-widest text-[10px]" 
+                      disabled={cart.length === 0} 
+                      onClick={() => setShowCashDialog(true)}
+                    >
                       <Banknote className="size-4" /> Cash
                     </Button>
-                    <Button className="h-12 gap-2 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white uppercase tracking-widest text-[10px]" disabled={cart.length === 0} onClick={() => handleCheckout('GCash')}>
+                    <Button 
+                      className="h-12 gap-2 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white uppercase tracking-widest text-[10px]" 
+                      disabled={cart.length === 0} 
+                      onClick={() => handleCheckout('GCash')}
+                    >
                       <Smartphone className="size-4" /> GCash
                     </Button>
                   </div>
@@ -431,6 +448,60 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Cash Change Dialog */}
+      <Dialog open={showCashDialog} onOpenChange={setShowCashDialog}>
+        <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-white font-headline uppercase">Cash Payment Calculation</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic">Enter the amount received to calculate the change.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-6">
+             <div className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Total Due</span>
+                <span className="text-2xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
+             </div>
+             
+             <div className="space-y-2">
+                <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white">Amount Tendered (Received)</Label>
+                <div className="relative">
+                  <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <Input 
+                    type="number" 
+                    placeholder="0.00" 
+                    className="pl-10 h-14 bg-background border-white/10 text-xl font-bold text-white focus:ring-1 focus:ring-primary/50"
+                    value={cashTendered}
+                    onChange={(e) => setCashTendered(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+             </div>
+
+             <div className={cn(
+               "p-4 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all",
+               Number(cashTendered) >= subtotal ? "bg-emerald-500/10 border-emerald-500/20" : "bg-destructive/5 border-destructive/10 opacity-50"
+             )}>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Change Due (Sukli)</span>
+                <span className={cn(
+                  "text-3xl font-bold font-headline",
+                  Number(cashTendered) >= subtotal ? "text-emerald-500" : "text-muted-foreground"
+                )}>
+                  ₱{changeDue.toLocaleString()}
+                </span>
+             </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              className="w-full h-12 gap-2 font-bold uppercase tracking-widest text-[10px] bg-primary text-black"
+              disabled={!cashTendered || Number(cashTendered) < subtotal}
+              onClick={() => handleCheckout('Cash')}
+            >
+              <CheckCircle2 className="size-4" /> Finalize Cash Sale
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Product Edit Dialog */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
         <DialogContent className="sm:max-w-[650px] bg-card border-white/10 max-h-[90vh] overflow-y-auto">
           <DialogHeader>

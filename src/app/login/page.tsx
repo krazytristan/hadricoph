@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -105,7 +104,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "Authentication Failed",
-        description: "Incorrect credentials. Please verify your email and secret key.",
+        description: "Incorrect credentials. Please verify your identity.",
       });
     } finally {
       setIsLoading(false);
@@ -114,15 +113,15 @@ export default function LoginPage() {
 
   const handleForgotPassword = async () => {
     if (!resetEmail) {
-      toast({ variant: "destructive", title: "Missing Email", description: "Provide your registered email for reset instructions." });
+      toast({ variant: "destructive", title: "Missing Email", description: "Provide your registered email." });
       return;
     }
     setIsResetLoading(true);
     try {
       await initiatePasswordReset(auth, resetEmail.toLowerCase().trim());
-      toast({ title: "Email Dispatched", description: "Check your inbox for the secure reset link." });
+      toast({ title: "Email Dispatched", description: "Check your inbox for reset instructions." });
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: "Could not send reset link at this time." });
+      toast({ variant: "destructive", title: "Error", description: "Could not send reset link." });
     } finally {
       setIsResetLoading(false);
     }
@@ -133,10 +132,10 @@ export default function LoginPage() {
       <div className="hidden lg:flex relative bg-black items-center justify-center p-12 overflow-hidden border-r border-white/5">
         <div className="absolute inset-0 z-0">
           <img 
-            src="https://picsum.photos/seed/hadr-hero-clothing/1200/1200" 
+            src="https://picsum.photos/seed/hadr-studio-racks/1200/1200" 
             alt="HadriCo Editorial" 
             className="object-cover w-full h-full opacity-30 grayscale"
-            data-ai-hint="fashion clothes"
+            data-ai-hint="clothing racks"
           />
           <div className="absolute inset-0 bg-gradient-to-br from-black via-black/80 to-transparent" />
         </div>
@@ -151,10 +150,10 @@ export default function LoginPage() {
           
           <div className="space-y-4">
             <h2 className="text-5xl font-bold font-headline leading-tight text-white uppercase tracking-tighter">
-              Secure <br /> <span className="text-primary">Boutique</span> Access.
+              Private <br /> <span className="text-primary">Studio</span> Access.
             </h2>
             <p className="text-xl text-muted-foreground leading-relaxed font-medium">
-              Private access for HadriCo Ph boutique operations and in-studio management.
+              Authorized access for HadriCo Ph boutique operations and in-studio management.
             </p>
           </div>
         </div>
@@ -172,7 +171,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Authorized Email</Label>
+                <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Authorized Identifier</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
@@ -188,7 +187,7 @@ export default function LoginPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" title="Master Admin Pass: password123" className="text-white text-[10px] font-bold uppercase tracking-widest">Secret Key</Label>
+                  <Label htmlFor="password" title="Auth Secret" className="text-white text-[10px] font-bold uppercase tracking-widest">Secret Key</Label>
                   <Dialog>
                     <DialogTrigger asChild>
                       <button type="button" className="text-[9px] font-bold text-primary hover:underline uppercase tracking-[0.2em]">
@@ -199,7 +198,7 @@ export default function LoginPage() {
                       <DialogHeader>
                         <DialogTitle className="text-white font-headline uppercase">Credential Reset</DialogTitle>
                         <DialogDescription className="text-muted-foreground text-xs italic">
-                          Provide your registered email address to receive secure reset instructions.
+                          Provide your authorized identifier to receive reset instructions.
                         </DialogDescription>
                       </DialogHeader>
                       <div className="py-4">

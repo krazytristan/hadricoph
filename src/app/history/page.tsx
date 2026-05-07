@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -107,20 +106,20 @@ export default function HistoryPage() {
 
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {
-      toast({ variant: "destructive", title: "Access Denied", description: "Insufficient privileges." });
+      toast({ variant: "destructive", title: "Denied", description: "Insufficient credentials." });
       return;
     }
     if (!confirm(`Confirm deletion of transaction ${id}?`)) return;
     
     const txRef = doc(db, 'salesTransactions', id);
     deleteDocumentNonBlocking(txRef);
-    toast({ title: "Record Purged", description: `Transaction ${id} removed from database.` });
+    toast({ title: "Purged", description: `Transaction ${id} removed.` });
   };
 
   const handleUpdateStatus = (id: string, newStatus: OrderStatus) => {
     const txRef = doc(db, 'salesTransactions', id);
     updateDocumentNonBlocking(txRef, { status: newStatus });
-    toast({ title: "Status Synchronized", description: `Order ${id} marked as ${newStatus}.` });
+    toast({ title: "Updated", description: `Order ${id} marked as ${newStatus}.` });
   };
 
   return (
@@ -129,7 +128,7 @@ export default function HistoryPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tighter">Transaction Ledger</h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em]">Boutique Order History</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em]">Studio Order History</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="gap-2 border-white/10 hover:bg-white/5 text-[9px] font-bold uppercase tracking-widest h-9 px-6 rounded-full">
@@ -138,7 +137,7 @@ export default function HistoryPage() {
             </Button>
             <Button className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.1)] text-[9px] uppercase tracking-widest h-9 px-6 rounded-full">
               <Download className="size-3.5" />
-              Export CSV
+              Export Audit
             </Button>
           </div>
         </div>
@@ -148,25 +147,25 @@ export default function HistoryPage() {
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-32 gap-4">
                 <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="text-muted-foreground font-bold uppercase tracking-widest text-[9px]">Syncing Live Ledger...</p>
+                <p className="text-muted-foreground font-bold uppercase tracking-widest text-[9px]">Syncing Live Audit...</p>
               </div>
             ) : !sales || sales.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-32 gap-6 text-muted-foreground">
                 <div className="size-20 rounded-full bg-secondary/30 flex items-center justify-center border border-white/5">
                   <ShoppingBag className="size-10 opacity-10" />
                 </div>
-                <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">No transactions recorded in system</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">No transactions recorded</p>
               </div>
             ) : (
               <Table>
                 <TableHeader className="bg-white/[0.03]">
                   <TableRow className="border-white/5 hover:bg-transparent">
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground py-5 px-6">Order ID</TableHead>
-                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Transaction Time</TableHead>
-                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Payment Channel</TableHead>
-                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Fulfillment</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Timestamp</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Payment</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Status</TableHead>
                     <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Total</TableHead>
-                    <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground px-6">Manage</TableHead>
+                    <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground px-6">Audit</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -249,6 +248,9 @@ export default function HistoryPage() {
       {/* Invoice Modal */}
       <Dialog open={!!viewingSale} onOpenChange={(open) => !open && setViewingSale(null)}>
         <DialogContent className="sm:max-w-[500px] bg-card border-white/10 text-white p-0 overflow-hidden">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Electronic Sales Invoice Audit</DialogTitle>
+          </DialogHeader>
           <ReceiptModal sale={viewingSale} />
         </DialogContent>
       </Dialog>
@@ -278,7 +280,7 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
           <h2 className="text-xl font-headline font-bold uppercase tracking-tighter">HadriCo Clothing Ph</h2>
           <div className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.2em] space-y-1">
             <p>61 A. Mabini St. Brgy 5, Lipa City</p>
-            <p>TIN: 000-000-000-000-NV</p>
+            <p>ELECTRONIC SALES INVOICE</p>
           </div>
         </div>
 
@@ -287,22 +289,22 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
         {/* Transaction Metadata */}
         <div className="grid grid-cols-2 gap-4 text-[10px] font-bold uppercase tracking-widest">
           <div className="space-y-1">
-            <p className="text-muted-foreground">Invoice No.</p>
+            <p className="text-muted-foreground">Invoice Ref.</p>
             <p className="text-white font-mono">{sale.id}</p>
           </div>
           <div className="space-y-1 text-right">
-            <p className="text-muted-foreground">Date & Time</p>
+            <p className="text-muted-foreground">Session Timestamp</p>
             <p className="text-white">{format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}</p>
           </div>
           <div className="space-y-1">
-            <p className="text-muted-foreground">Processed By</p>
+            <p className="text-muted-foreground">Authorized By</p>
             <div className="flex items-center gap-1.5 text-primary">
               <User className="size-3" />
               <span>{sale.staffMemberId.split('@')[0]}</span>
             </div>
           </div>
           <div className="space-y-1 text-right">
-            <p className="text-muted-foreground">Payment Method</p>
+            <p className="text-muted-foreground">Payment Channel</p>
             <div className="flex items-center justify-end gap-1.5 text-white">
               {sale.paymentType === 'Cash' && <Banknote className="size-3" />}
               {sale.paymentType === 'GCash' && <Smartphone className="size-3 text-[#007DFE]" />}
@@ -316,7 +318,7 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
 
         {/* Line Items */}
         <div className="space-y-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Purchase Summary</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Audit Summary</p>
           {isLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="size-6 animate-spin text-primary opacity-20" />
@@ -349,11 +351,11 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
             <span>₱{sale.subtotalAmount.toLocaleString()}</span>
           </div>
           <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            <span>Discount</span>
+            <span>Discounts</span>
             <span>-₱{(sale.discountAmount || 0).toLocaleString()}</span>
           </div>
           <div className="flex justify-between text-xl font-headline font-bold text-white border-t border-white/5 pt-4">
-            <span className="uppercase tracking-tighter">Amount Due</span>
+            <span className="uppercase tracking-tighter">Net Total</span>
             <span className="text-primary">₱{sale.totalAmount.toLocaleString()}</span>
           </div>
         </div>
@@ -361,12 +363,11 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
         {/* Policy Footer */}
         <div className="pt-8 text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/5 text-[8px] font-bold uppercase tracking-widest text-muted-foreground">
-             <CheckCircle2 className="size-2.5 text-emerald-500" /> Authorized Sales Invoice
+             <CheckCircle2 className="size-2.5 text-emerald-500" /> Verified Audit Record
           </div>
           <p className="text-[9px] text-muted-foreground/40 font-bold uppercase tracking-[0.2em] leading-loose">
-            Thank you for choosing HadriCo Ph. <br />
-            Items are eligible for studio exchange within 7 days. <br />
-            Present this digital invoice for all claims.
+            Boutique Studio Exclusive. <br />
+            Lipa City Ph Operations.
           </p>
         </div>
       </div>
@@ -376,7 +377,7 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
           <Printer className="size-4 mr-2" /> Print PDF
         </Button>
         <Button className="flex-1 rounded-full bg-primary text-black font-bold text-[10px] uppercase tracking-widest h-11 shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-          <Download className="size-4 mr-2" /> Save Image
+          <Download className="size-4 mr-2" /> Save Audit
         </Button>
       </div>
     </div>

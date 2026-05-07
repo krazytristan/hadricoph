@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -11,7 +10,6 @@ import {
   BarChart3, 
   LogOut,
   Loader2,
-  Users,
   Lock,
   ShoppingBag
 } from 'lucide-react';
@@ -73,7 +71,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return !!staffProfile;
   }, [isMasterAdmin, staffProfile]);
 
-  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/reports'];
+  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports'];
   const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
   
   const isAuthorized = useMemo(() => {
@@ -92,7 +90,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           router.push('/login');
         }
       } else if (isStaffPath && !isAuthorized) {
-        toast({ variant: "destructive", title: "Access Restricted", description: "This portal is reserved for authorized boutique personnel." });
+        toast({ variant: "destructive", title: "Access Restricted", description: "Identity verification required." });
         router.push('/collections');
       }
       setIsCheckingAuth(false);
@@ -103,20 +101,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
       return [
-        { name: 'Studio Catalog', href: '/collections', icon: ShoppingBag },
+        { name: 'Collections', href: '/collections', icon: ShoppingBag },
       ];
     }
 
     const items = [
       { name: 'POS Terminal', href: '/dashboard', icon: LayoutDashboard },
-      { name: 'Live Inventory', href: '/inventory', icon: Package },
-      { name: 'Transaction History', href: '/history', icon: History },
+      { name: 'Inventory', href: '/inventory', icon: Package },
+      { name: 'Transactions', href: '/history', icon: History },
     ];
 
     if (isAdmin) {
       items.push(
-        { name: 'Team Access', href: '/staff', icon: Users },
-        { name: 'Studio Intel', href: '/reports', icon: BarChart3 }
+        { name: 'Business Intel', href: '/reports', icon: BarChart3 }
       );
     }
     return items;
@@ -143,9 +140,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       await updatePassword(auth.currentUser, newPassword);
       const staffRef = doc(db, 'staffMembers', staffProfile.id);
       setDocumentNonBlocking(staffRef, { requiresPasswordReset: false, updatedAt: new Date().toISOString() }, { merge: true });
-      toast({ title: "Portal Access Secured", description: "Your identity has been fully authorized." });
+      toast({ title: "Authorized", description: "Identity confirmed. Access granted." });
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Setup Failed", description: "Authentication layer error. Please re-sign in." });
+      toast({ variant: "destructive", title: "Setup Failed", description: "Authentication layer error." });
     } finally {
       setIsUpdatingPass(false);
     }
@@ -155,7 +152,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Portal...</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Luxe Portal...</p>
       </div>
     );
   }
@@ -205,7 +202,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email?.split('@')[0])}
               </p>
               <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Authorized')}
+                {staffProfile?.role || (isMasterAdmin ? 'Authorized' : 'Authorized')}
               </p>
             </div>
           </div>
@@ -224,22 +221,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <Dialog open={!!staffProfile?.requiresPasswordReset}>
         <DialogContent className="sm:max-w-[425px] bg-card border-white/10 [&>button]:hidden">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2 font-headline uppercase tracking-tighter"><Lock className="size-5 text-primary" /> Secure Portal Access</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs italic">A one-time credential update is required for authorized personnel.</DialogDescription>
+            <DialogTitle className="text-white flex items-center gap-2 font-headline uppercase tracking-tighter"><Lock className="size-5 text-primary" /> Secure Access Required</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic">Identity confirmation is required to access the studio portal.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Set Personal Password</Label>
+              <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Set Secret Key</Label>
               <Input type="password" placeholder="Minimum 6 characters" className="bg-background border-white/10 h-11" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Confirm Password</Label>
+              <Label className="text-[10px] font-bold uppercase text-white tracking-widest">Confirm Key</Label>
               <Input type="password" className="bg-background border-white/10 h-11" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
             <Button className="w-full bg-primary text-black font-bold h-12 uppercase tracking-widest text-[10px]" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
-              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Authorize Portal Entry"}
+              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Authorize Entry"}
             </Button>
           </DialogFooter>
         </DialogContent>

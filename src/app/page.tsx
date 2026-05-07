@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -65,7 +64,7 @@ export default function LandingPage() {
           <button onClick={() => scrollToSection('philosophy')} className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Philosophy</button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
           <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest gap-2">
-            <Link href="/login"><LogIn className="size-3" /> Portal Access</Link>
+            <Link href="/login"><LogIn className="size-3" /> Secure Access</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
             <Link href="/collections">Browse Catalog</Link>
@@ -221,6 +220,9 @@ export default function LandingPage() {
 
       <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
         <DialogContent className="sm:max-w-[800px] p-0 bg-card border-white/10 overflow-hidden shadow-2xl">
+          <DialogHeader className="sr-only">
+            <DialogTitle>{selectedProduct?.name}</DialogTitle>
+          </DialogHeader>
           {selectedProduct && (
             <div className="grid md:grid-cols-2 gap-0 h-full max-h-[90vh] overflow-y-auto md:overflow-hidden">
               <div className="relative aspect-square md:aspect-auto bg-secondary">
@@ -230,7 +232,7 @@ export default function LandingPage() {
               <div className="p-8 md:p-12 flex flex-col gap-8 bg-card relative">
                 <div className="space-y-4">
                   <p className="text-primary font-bold text-xs uppercase tracking-widest">HadriCo Luxe Piece</p>
-                  <DialogTitle className="text-3xl md:text-4xl font-headline font-bold text-white tracking-tight leading-none uppercase">{selectedProduct.name}</DialogTitle>
+                  <h2 className="text-3xl md:text-4xl font-headline font-bold text-white tracking-tight leading-none uppercase">{selectedProduct.name}</h2>
                   <p className="text-2xl font-headline font-bold text-primary">₱{selectedProduct.price.toLocaleString()}</p>
                 </div>
                 <div className="space-y-2">

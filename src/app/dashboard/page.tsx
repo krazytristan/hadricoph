@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -180,7 +179,7 @@ export default function DashboardPage() {
       });
     });
 
-    toast({ title: "Transaction Completed", description: `Reference: ${transactionId} via ${method}` });
+    toast({ title: "Authorized", description: `Transaction Reference: ${transactionId} via ${method}` });
     setCart([]);
   };
 
@@ -192,7 +191,7 @@ export default function DashboardPage() {
       price: Number(editingProduct.price),
       stock: Number(editingProduct.stock)
     });
-    toast({ title: "Product Updated", description: `${editingProduct.name} saved.` });
+    toast({ title: "Updated", description: `${editingProduct.name} saved.` });
     setEditingProduct(null);
   };
 
@@ -200,7 +199,7 @@ export default function DashboardPage() {
     if (!isAdmin) return;
     const prodRef = doc(db, 'products', id);
     deleteDocumentNonBlocking(prodRef);
-    toast({ title: "Deleted", description: "Product removed from database." });
+    toast({ title: "Deleted", description: "Record removed." });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -208,7 +207,7 @@ export default function DashboardPage() {
     if (!file || !editingProduct) return;
 
     if (file.size > 1024 * 1024) {
-      toast({ variant: "destructive", title: "File too large", description: "Select an image smaller than 1MB." });
+      toast({ variant: "destructive", title: "Limit Reached", description: "Select an image smaller than 1MB." });
       return;
     }
 
@@ -227,7 +226,7 @@ export default function DashboardPage() {
             <div className="relative w-full md:w-96">
               <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input 
-                placeholder="Search products or SKU..." 
+                placeholder="Search studio inventory..." 
                 className="pl-10 bg-card border-none shadow-sm h-11"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -261,7 +260,7 @@ export default function DashboardPage() {
               {isProductsLoading ? (
                 <div className="flex flex-col items-center justify-center py-24 gap-4">
                   <Loader2 className="size-10 animate-spin text-primary" />
-                  <p className="text-muted-foreground font-medium">Syncing inventory...</p>
+                  <p className="text-muted-foreground font-medium uppercase text-[10px] tracking-widest">Syncing Stock...</p>
                 </div>
               ) : (
                 <Table>
@@ -337,7 +336,7 @@ export default function DashboardPage() {
             <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="size-5" />
-                <h2 className="font-headline font-bold">POS Terminal</h2>
+                <h2 className="font-headline font-bold uppercase tracking-widest text-xs">Checkout Terminal</h2>
               </div>
               <Badge variant="secondary" className="bg-black/20 text-white border-none">{cart.length} items</Badge>
             </div>
@@ -350,8 +349,8 @@ export default function DashboardPage() {
                       <ShoppingBag className="size-8" />
                     </div>
                     <div>
-                      <p className="font-semibold text-sm">Terminal Ready</p>
-                      <p className="text-xs">Select items for checkout</p>
+                      <p className="font-bold text-[10px] uppercase tracking-widest">Ready for Session</p>
+                      <p className="text-[10px] opacity-40">Select apparel to begin</p>
                     </div>
                   </div>
                 ) : (
@@ -363,12 +362,12 @@ export default function DashboardPage() {
                         </div>
                         <div className="flex-1 min-w-0 flex flex-col justify-between">
                           <div className="flex justify-between items-start gap-2">
-                            <h4 className="text-sm font-semibold truncate leading-tight">{item.name}</h4>
+                            <h4 className="text-sm font-semibold truncate leading-tight uppercase">{item.name}</h4>
                             <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                               <Trash2 className="size-3.5" />
                             </button>
                           </div>
-                          <p className="text-[10px] text-muted-foreground">₱{item.price} • {item.size}</p>
+                          <p className="text-[10px] text-muted-foreground font-bold">₱{item.price} • {item.size}</p>
                           <div className="flex items-center justify-between mt-1">
                             <div className="flex items-center gap-1">
                               <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
@@ -388,7 +387,7 @@ export default function DashboardPage() {
                 <div className="p-4 bg-primary/5 border-y border-primary/20">
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles className="size-4 text-primary animate-pulse" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">Upsell Suggestions</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">Luxe Suggestions</h3>
                   </div>
                   {isAiLoading ? (
                     <div className="space-y-2">
@@ -397,14 +396,14 @@ export default function DashboardPage() {
                   ) : aiSuggestions.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {aiSuggestions.map((suggestion, idx) => (
-                        <div key={idx} className="px-2 py-1 bg-background border border-primary/30 rounded-md text-[10px] font-medium text-foreground flex items-center gap-1.5">
+                        <div key={idx} className="px-2 py-1 bg-background border border-primary/30 rounded-md text-[10px] font-bold text-foreground flex items-center gap-1.5">
                           <Tag className="size-3 text-primary" />
                           {suggestion}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-muted-foreground italic">Add items for AI ideas.</p>
+                    <p className="text-[10px] text-muted-foreground italic font-bold">Awaiting cart details...</p>
                   )}
                 </div>
               )}
@@ -415,14 +414,14 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex flex-col gap-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <Button className="h-12 gap-2 font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}>
+                    <Button className="h-12 gap-2 font-bold uppercase tracking-widest text-[10px]" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}>
                       <Banknote className="size-4" /> Cash
                     </Button>
-                    <Button className="h-12 gap-2 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white" disabled={cart.length === 0} onClick={() => handleCheckout('GCash')}>
+                    <Button className="h-12 gap-2 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white uppercase tracking-widest text-[10px]" disabled={cart.length === 0} onClick={() => handleCheckout('GCash')}>
                       <Smartphone className="size-4" /> GCash
                     </Button>
                   </div>
-                  <Button variant="outline" className="h-12 gap-2 font-bold border-primary/50 text-primary w-full" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}>
+                  <Button variant="outline" className="h-12 gap-2 font-bold border-primary/50 text-primary w-full uppercase tracking-widest text-[10px]" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}>
                     <CreditCard className="size-4" /> Card / Other
                   </Button>
                 </div>
@@ -435,14 +434,14 @@ export default function DashboardPage() {
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
         <DialogContent className="sm:max-w-[650px] bg-card border-white/10 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-white">Edit Product Details</DialogTitle>
-            <DialogDescription className="text-muted-foreground">Modify core inventory and visual data.</DialogDescription>
+            <DialogTitle className="text-white uppercase font-headline">Update Studio Piece</DialogTitle>
+            <DialogDescription className="text-muted-foreground italic">Modify core inventory and visual details.</DialogDescription>
           </DialogHeader>
           {editingProduct && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
               <div className="space-y-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="edit-name" className="text-white">Product Name</Label>
+                  <Label htmlFor="edit-name" className="text-white text-[10px] font-bold uppercase tracking-widest">Product Name</Label>
                   <Input 
                     id="edit-name" 
                     value={editingProduct.name} 
@@ -451,7 +450,7 @@ export default function DashboardPage() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="edit-sku" className="text-white">SKU Number</Label>
+                  <Label htmlFor="edit-sku" className="text-white text-[10px] font-bold uppercase tracking-widest">SKU ID</Label>
                   <div className="relative">
                     <Hash className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                     <Input 
@@ -464,7 +463,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="edit-category" className="text-white">Category</Label>
+                    <Label htmlFor="edit-category" className="text-white text-[10px] font-bold uppercase tracking-widest">Category</Label>
                     <Select value={editingProduct.category} onValueChange={(val: ProductCategory) => setEditingProduct({...editingProduct, category: val})}>
                       <SelectTrigger className="bg-background border-white/10"><SelectValue /></SelectTrigger>
                       <SelectContent className="bg-card">
@@ -473,7 +472,7 @@ export default function DashboardPage() {
                     </Select>
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="edit-size" className="text-white">Size</Label>
+                    <Label htmlFor="edit-size" className="text-white text-[10px] font-bold uppercase tracking-widest">Size</Label>
                     <Select value={editingProduct.size} onValueChange={(val) => setEditingProduct({...editingProduct, size: val})}>
                       <SelectTrigger className="bg-background border-white/10"><SelectValue /></SelectTrigger>
                       <SelectContent className="bg-card">
@@ -483,7 +482,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="edit-color" className="text-white">Color</Label>
+                  <Label htmlFor="edit-color" className="text-white text-[10px] font-bold uppercase tracking-widest">Color</Label>
                   <div className="relative">
                     <Palette className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                     <Input 
@@ -496,11 +495,11 @@ export default function DashboardPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="edit-price" className="text-white">Price (₱)</Label>
+                    <Label htmlFor="edit-price" className="text-white text-[10px] font-bold uppercase tracking-widest">Price (₱)</Label>
                     <Input type="number" value={editingProduct.price} onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})} className="bg-background border-white/10" />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="edit-stock" className="text-white">Stock</Label>
+                    <Label htmlFor="edit-stock" className="text-white text-[10px] font-bold uppercase tracking-widest">Stock</Label>
                     <Input type="number" value={editingProduct.stock} onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})} className="bg-background border-white/10" />
                   </div>
                 </div>
@@ -508,10 +507,10 @@ export default function DashboardPage() {
 
               <div className="space-y-4">
                 <div className="grid gap-2">
-                  <Label className="text-white">Product Image</Label>
+                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Visual Piece</Label>
                   <Input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-                  <Button variant="outline" className="w-full border-white/10 bg-background gap-2" onClick={() => fileInputRef.current?.click()}>
-                    <Upload className="size-4" /> Change Photo
+                  <Button variant="outline" className="w-full border-white/10 bg-background gap-2 uppercase text-[10px] font-bold" onClick={() => fileInputRef.current?.click()}>
+                    <Upload className="size-4" /> Replace Image
                   </Button>
                 </div>
                 <div className="aspect-square w-full rounded-lg border border-white/10 bg-secondary/20 flex items-center justify-center overflow-hidden relative">
@@ -522,19 +521,19 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="edit-desc" className="text-white">Description</Label>
+                  <Label htmlFor="edit-desc" className="text-white text-[10px] font-bold uppercase tracking-widest">Description</Label>
                   <Textarea 
                     id="edit-desc" 
                     value={editingProduct.description || ''} 
                     onChange={(e) => setEditingProduct({...editingProduct, description: e.target.value})}
-                    className="bg-background border-white/10 min-h-[100px]"
+                    className="bg-background border-white/10 min-h-[100px] text-xs"
                   />
                 </div>
               </div>
             </div>
           )}
           <DialogFooter>
-            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold w-full h-11">Save Product Changes</Button>
+            <Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold w-full h-11 uppercase tracking-widest text-[10px]">Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

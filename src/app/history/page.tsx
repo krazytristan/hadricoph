@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -290,6 +291,9 @@ SUMMARY:
 Subtotal: ₱${sale.subtotalAmount}
 Discount: ₱${sale.discountAmount || 0}
 Total: ₱${sale.totalAmount}
+${sale.paymentType === 'Cash' ? `
+Amount Received: ₱${sale.amountTendered || sale.totalAmount}
+Change Due: ₱${sale.changeDue || 0}` : ''}
 ---------------------------------
 Generated for Studio Record Keeping.
     `;
@@ -396,6 +400,19 @@ Generated for Studio Record Keeping.
             <span className="uppercase tracking-tighter">Net Total</span>
             <span className="text-primary">₱{sale.totalAmount.toLocaleString()}</span>
           </div>
+
+          {sale.paymentType === 'Cash' && sale.amountTendered !== undefined && (
+            <div className="pt-4 space-y-2 border-t border-white/5 border-dashed">
+              <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                <span>Amount Received</span>
+                <span className="text-white">₱{sale.amountTendered.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-emerald-500">
+                <span>Change Due</span>
+                <span>₱{sale.changeDue?.toLocaleString() || '0'}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Policy Footer */}

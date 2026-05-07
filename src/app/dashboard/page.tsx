@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -148,7 +149,7 @@ export default function DashboardPage() {
     return () => clearTimeout(timeout);
   }, [cart]);
 
-  const handleCheckout = (method: 'Cash' | 'Card' | 'GCash') => {
+  const handleCheckout = (method: 'Cash' | 'Card' | 'GCash', tendered?: number, change?: number) => {
     if (cart.length === 0 || !user) return;
 
     const transactionId = `TX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -162,7 +163,9 @@ export default function DashboardPage() {
       discountAmount: 0,
       totalAmount: subtotal,
       paymentType: method,
-      status: 'Completed'
+      status: 'Completed',
+      amountTendered: tendered !== undefined ? tendered : subtotal,
+      changeDue: change !== undefined ? change : 0
     }, { merge: true });
 
     cart.forEach(item => {
@@ -493,7 +496,7 @@ export default function DashboardPage() {
             <Button 
               className="w-full h-12 gap-2 font-bold uppercase tracking-widest text-[10px] bg-primary text-black"
               disabled={!cashTendered || Number(cashTendered) < subtotal}
-              onClick={() => handleCheckout('Cash')}
+              onClick={() => handleCheckout('Cash', Number(cashTendered), changeDue)}
             >
               <CheckCircle2 className="size-4" /> Finalize Cash Sale
             </Button>

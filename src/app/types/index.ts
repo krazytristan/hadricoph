@@ -55,6 +55,8 @@ export interface SalesTransaction {
   totalAmount: number;
   paymentType: 'Cash' | 'Card' | 'GCash' | 'Online';
   status: OrderStatus;
+  amountTendered?: number;
+  changeDue?: number;
 }
 
 export interface SalesItem {

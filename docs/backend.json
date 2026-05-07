@@ -53,7 +53,7 @@
         },
         "categoryId": {
           "type": "string",
-          "description": "Reference to the Category this product belongs to. (Relationship: Category 1:N Product)"
+          "description": "Reference to the Category this product belongs to."
         },
         "brand": {
           "type": "string",
@@ -66,55 +66,6 @@
         "description",
         "categoryId",
         "brand"
-      ]
-    },
-    "ProductVariant": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ProductVariant",
-      "type": "object",
-      "description": "Represents a specific version of a product, defined by attributes like color and size, with its own stock and price.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the ProductVariant entity."
-        },
-        "productId": {
-          "type": "string",
-          "description": "Reference to the parent Product. (Relationship: Product 1:N ProductVariant)"
-        },
-        "skuCode": {
-          "type": "string",
-          "description": "Stock Keeping Unit code, a unique identifier for this specific product variant."
-        },
-        "color": {
-          "type": "string",
-          "description": "The color of this product variant (e.g., 'Red', 'Blue')."
-        },
-        "size": {
-          "type": "string",
-          "description": "The size of this product variant (e.g., 'S', 'M', 'L', 'XL')."
-        },
-        "price": {
-          "type": "number",
-          "description": "The current selling price of this product variant."
-        },
-        "stockQuantity": {
-          "type": "number",
-          "description": "The current number of units of this variant in stock."
-        },
-        "barcode": {
-          "type": "string",
-          "description": "The barcode (e.g., EAN, UPC) associated with this product variant for scanning purposes."
-        }
-      },
-      "required": [
-        "id",
-        "productId",
-        "skuCode",
-        "color",
-        "size",
-        "price",
-        "stockQuantity"
       ]
     },
     "StaffMember": {
@@ -137,25 +88,23 @@
         },
         "email": {
           "type": "string",
-          "description": "The email address of the staff member, used for login and identification.",
+          "description": "The email address of the staff member.",
           "format": "email"
         },
         "role": {
           "type": "string",
-          "description": "The role or permission level of the staff member (e.g., 'Admin', 'Sales Associate', 'Manager')."
+          "description": "The role (Admin, Manager, Sales Associate)."
         },
         "status": {
           "type": "string",
-          "description": "The employment status of the staff member (e.g., 'Active', 'Inactive', 'On Leave')."
+          "description": "Active or Inactive."
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the staff member record was created.",
           "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Timestamp indicating the last time the staff member record was updated.",
           "format": "date-time"
         }
       },
@@ -166,56 +115,6 @@
         "email",
         "role",
         "status",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "Customer": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Customer",
-      "type": "object",
-      "description": "Represents a customer who may interact with the HadriCo Checkout system, potentially for loyalty or online services.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Customer entity."
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The first name of the customer."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the customer."
-        },
-        "email": {
-          "type": "string",
-          "description": "The email address of the customer.",
-          "format": "email"
-        },
-        "phoneNumber": {
-          "type": "string",
-          "description": "The phone number of the customer."
-        },
-        "address": {
-          "type": "string",
-          "description": "The physical address of the customer."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the customer record was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating the last time the customer record was updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "firstName",
-        "lastName",
         "createdAt",
         "updatedAt"
       ]
@@ -232,36 +131,34 @@
         },
         "transactionDateTime": {
           "type": "string",
-          "description": "The date and time when the sales transaction occurred.",
           "format": "date-time"
         },
         "staffMemberId": {
           "type": "string",
-          "description": "Reference to the StaffMember who processed this transaction. (Relationship: StaffMember 1:N SalesTransaction)"
-        },
-        "customerId": {
-          "type": "string",
-          "description": "Optional reference to the Customer involved in this transaction. (Relationship: Customer 0..1:N SalesTransaction)"
+          "description": "Reference to the StaffMember who processed this transaction."
         },
         "subtotalAmount": {
-          "type": "number",
-          "description": "The total sum of all items' prices before any transaction-level discounts."
+          "type": "number"
         },
         "discountAmount": {
-          "type": "number",
-          "description": "The total amount of discount applied to the entire transaction."
+          "type": "number"
         },
         "totalAmount": {
-          "type": "number",
-          "description": "The final amount paid by the customer after all discounts."
+          "type": "number"
         },
         "paymentType": {
-          "type": "string",
-          "description": "The method of payment used for the transaction (e.g., 'Cash', 'Card', 'Mobile Pay')."
+          "type": "string"
         },
         "status": {
-          "type": "string",
-          "description": "The current status of the transaction (e.g., 'Completed', 'Pending', 'Refunded', 'Voided')."
+          "type": "string"
+        },
+        "amountTendered": {
+          "type": "number",
+          "description": "The amount received from the customer for cash payments."
+        },
+        "changeDue": {
+          "type": "number",
+          "description": "The change returned to the customer for cash payments."
         }
       },
       "required": [
@@ -274,104 +171,11 @@
         "paymentType",
         "status"
       ]
-    },
-    "SalesItem": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SalesItem",
-      "type": "object",
-      "description": "Represents an individual product variant sold as part of a SalesTransaction.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the SalesItem entity."
-        },
-        "salesTransactionId": {
-          "type": "string",
-          "description": "Reference to the SalesTransaction this item belongs to. (Relationship: SalesTransaction 1:N SalesItem)"
-        },
-        "productVariantId": {
-          "type": "string",
-          "description": "Reference to the specific ProductVariant that was sold. (Relationship: ProductVariant 1:N SalesItem)"
-        },
-        "productName": {
-          "type": "string",
-          "description": "The name of the product at the time of sale (denormalized from Product)."
-        },
-        "variantDetails": {
-          "type": "string",
-          "description": "Details of the variant (e.g., 'Red, M') at the time of sale (denormalized from ProductVariant)."
-        },
-        "quantity": {
-          "type": "number",
-          "description": "The quantity of this specific product variant sold."
-        },
-        "unitPrice": {
-          "type": "number",
-          "description": "The price of a single unit of this product variant at the time of sale."
-        },
-        "itemDiscountAmount": {
-          "type": "number",
-          "description": "The amount of discount applied specifically to this line item."
-        },
-        "itemTotal": {
-          "type": "number",
-          "description": "The total amount for this line item (quantity * unitPrice - itemDiscountAmount)."
-        }
-      },
-      "required": [
-        "id",
-        "salesTransactionId",
-        "productVariantId",
-        "productName",
-        "variantDetails",
-        "quantity",
-        "unitPrice",
-        "itemTotal"
-      ]
-    },
-    "Testimonial": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Testimonial",
-      "type": "object",
-      "description": "Represents a customer review or feedback displayed on the landing page.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the testimonial."
-        },
-        "quote": {
-          "type": "string",
-          "description": "The feedback or quote provided by the customer."
-        },
-        "author": {
-          "type": "string",
-          "description": "The name of the customer."
-        },
-        "location": {
-          "type": "string",
-          "description": "The location of the customer (e.g., 'Lipa City')."
-        },
-        "role": {
-          "type": "string",
-          "description": "The professional role or title of the customer."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "quote",
-        "author",
-        "createdAt"
-      ]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
@@ -383,13 +187,7 @@
           "schema": {
             "$ref": "#/backend/entities/Category"
           },
-          "description": "Stores product categories.",
-          "params": [
-            {
-              "name": "categoryId",
-              "description": "Unique identifier for a product category."
-            }
-          ]
+          "description": "Stores product categories."
         }
       },
       {
@@ -399,13 +197,7 @@
           "schema": {
             "$ref": "#/backend/entities/Product"
           },
-          "description": "Contains core product details.",
-          "params": [
-            {
-              "name": "productId",
-              "description": "Unique identifier for a product."
-            }
-          ]
+          "description": "Contains core product details."
         }
       },
       {
@@ -415,29 +207,7 @@
           "schema": {
             "$ref": "#/backend/entities/StaffMember"
           },
-          "description": "Stores profiles for POS staff members.",
-          "params": [
-            {
-              "name": "staffMemberId",
-              "description": "The Firebase Authentication UID of the staff member."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/customers/{customerId}",
-        "definition": {
-          "entityName": "Customer",
-          "schema": {
-            "$ref": "#/backend/entities/Customer"
-          },
-          "description": "Stores customer profiles.",
-          "params": [
-            {
-              "name": "customerId",
-              "description": "The Firebase Authentication UID of the customer."
-            }
-          ]
+          "description": "Stores profiles for authorized staff."
         }
       },
       {
@@ -447,29 +217,7 @@
           "schema": {
             "$ref": "#/backend/entities/SalesTransaction"
           },
-          "description": "Records complete sales transactions.",
-          "params": [
-            {
-              "name": "transactionId",
-              "description": "Unique identifier for the sales transaction."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/testimonials/{testimonialId}",
-        "definition": {
-          "entityName": "Testimonial",
-          "schema": {
-            "$ref": "#/backend/entities/Testimonial"
-          },
-          "description": "Stores customer testimonials for the landing page.",
-          "params": [
-            {
-              "name": "testimonialId",
-              "description": "Unique identifier for the testimonial."
-            }
-          ]
+          "description": "Records complete sales transactions."
         }
       }
     ]

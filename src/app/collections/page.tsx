@@ -9,31 +9,14 @@ import {
   ChevronRight, 
   SearchIcon,
   Loader2,
-  X,
-  Plus,
-  Minus,
-  Trash2,
-  CheckCircle2,
-  CreditCard,
-  UserCircle,
-  ClipboardList,
-  LayoutDashboard
+  LayoutDashboard,
+  LogIn
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Product, ProductCategory, CartItem, StaffMember } from '../types';
+import { Product, ProductCategory, StaffMember } from '../types';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
@@ -44,9 +27,6 @@ export default function CollectionsPage() {
   
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
 
   // Check user role
   const staffDocRef = useMemoFirebase(() => {
@@ -68,100 +48,6 @@ export default function CollectionsPage() {
     return matchesSearch && matchesCategory;
   });
 
-  const addToCart = (product: Product) => {
-    if (!user) {
-      toast({ title: "Authentication Required", description: "Please login to add items to your cart." });
-      return;
-    }
-    if (product.stock <= 0) return;
-
-    setCart(prev => {
-      const existing = prev.find(item => item.id === product.id);
-      if (existing) {
-        if (existing.quantity >= product.stock) {
-          toast({ variant: "destructive", title: "Stock Limit", description: "Cannot add more than available stock." });
-          return prev;
-        }
-        return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
-      }
-      return [...prev, { ...product, quantity: 1 }];
-    });
-    
-    toast({ title: "Added to Cart", description: `${product.name} added to your selection.` });
-  };
-
-  const updateQuantity = (id: string, delta: number) => {
-    setCart(prev => prev.map(item => {
-      if (item.id === id) {
-        const product = products?.find(p => p.id === id);
-        const newQty = Math.max(1, item.quantity + delta);
-        if (product && newQty > product.stock) return item;
-        return { ...item, quantity: newQty };
-      }
-      return item;
-    }));
-  };
-
-  const removeFromCart = (id: string) => {
-    setCart(prev => prev.filter(item => item.id !== id));
-  };
-
-  const cartSubtotal = useMemo(() => cart.reduce((acc, item) => acc + (item.price * item.quantity), 0), [cart]);
-
-  const handleCheckout = async () => {
-    if (!user || cart.length === 0) return;
-
-    setIsCheckoutLoading(true);
-    const transactionId = `TX-ON-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-    const txRef = doc(db, 'salesTransactions', transactionId);
-    const customerId = (user.email || user.uid).toLowerCase();
-
-    // Save transaction
-    setDocumentNonBlocking(txRef, {
-      id: transactionId,
-      transactionDateTime: new Date().toISOString(),
-      staffMemberId: 'ONLINE_ORDER',
-      customerId,
-      subtotalAmount: cartSubtotal,
-      discountAmount: 0,
-      totalAmount: cartSubtotal,
-      paymentType: 'Online',
-      status: 'Completed'
-    }, { merge: true });
-
-    // Save line items and update inventory
-    cart.forEach(item => {
-      const itemRef = doc(collection(txRef, 'salesItems'));
-      setDocumentNonBlocking(itemRef, {
-        id: itemRef.id,
-        salesTransactionId: transactionId,
-        productVariantId: item.id,
-        productName: item.name,
-        variantDetails: `Size ${item.size}`,
-        quantity: item.quantity,
-        unitPrice: item.price,
-        itemDiscountAmount: 0,
-        itemTotal: item.price * item.quantity,
-        customerId,
-      }, { merge: true });
-
-      const productRef = doc(db, 'products', item.id);
-      const product = products?.find(p => p.id === item.id);
-      if (product) {
-        updateDocumentNonBlocking(productRef, {
-          stock: Math.max(0, product.stock - item.quantity)
-        });
-      }
-    });
-
-    setTimeout(() => {
-      setIsCheckoutLoading(false);
-      setIsSuccess(true);
-      setCart([]);
-      toast({ title: "Order Confirmed", description: "Your premium selection has been processed." });
-    }, 1500);
-  };
-
   return (
     <div className="flex flex-col min-h-screen bg-background">
       {/* Navigation */}
@@ -176,103 +62,13 @@ export default function CollectionsPage() {
           </div>
         </Link>
         <nav className="ml-auto flex gap-4 items-center">
-          {user ? (
-            <>
-              {isStaff ? (
-                <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest hidden md:flex gap-2">
-                  <Link href="/dashboard"><LayoutDashboard className="size-3" /> Management</Link>
-                </Button>
-              ) : (
-                <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest hidden md:flex gap-2">
-                  <Link href="/orders"><ClipboardList className="size-3" /> My Orders</Link>
-                </Button>
-              )}
-              
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button variant="outline" className="relative border-white/10 bg-white/5 hover:bg-white/10 text-white rounded-full px-6 gap-3 h-10">
-                    <ShoppingBag className="size-4 text-primary" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest">Cart</span>
-                    {cart.length > 0 && (
-                      <span className="absolute -top-1 -right-1 size-5 bg-primary text-black text-[10px] font-bold rounded-full flex items-center justify-center shadow-lg">
-                        {cart.length}
-                      </span>
-                    )}
-                  </Button>
-                </SheetTrigger>
-                <SheetContent className="bg-card border-white/10 text-white w-full sm:max-w-md p-0 flex flex-col">
-                  <SheetHeader className="p-6 border-b border-white/5 bg-white/[0.02]">
-                    <SheetTitle className="text-white font-headline uppercase tracking-tighter flex items-center gap-3">
-                      <ShoppingBag className="size-5 text-primary" /> Your Selection
-                    </SheetTitle>
-                  </SheetHeader>
-                  
-                  <ScrollArea className="flex-1">
-                    {cart.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center h-[60vh] gap-4 text-muted-foreground">
-                        <ShoppingBag className="size-12 opacity-10" />
-                        <p className="text-xs font-bold uppercase tracking-widest italic opacity-40">Your cart is empty</p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-white/5">
-                        {cart.map(item => (
-                          <div key={item.id} className="p-6 flex gap-4 hover:bg-white/[0.01] transition-colors">
-                            <div className="size-20 rounded-xl bg-secondary overflow-hidden border border-white/5 shrink-0">
-                              <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full grayscale" />
-                            </div>
-                            <div className="flex-1 min-w-0 space-y-2">
-                              <div className="flex justify-between items-start gap-4">
-                                <h4 className="text-sm font-bold text-white truncate uppercase">{item.name}</h4>
-                                <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                                  <Trash2 className="size-3.5" />
-                                </button>
-                              </div>
-                              <p className="text-[10px] text-primary font-bold uppercase">₱{item.price.toLocaleString()} • Size {item.size}</p>
-                              <div className="flex items-center gap-3">
-                                <div className="flex items-center border border-white/10 rounded-lg bg-background">
-                                  <button onClick={() => updateQuantity(item.id, -1)} className="p-2 hover:text-primary transition-colors"><Minus className="size-3" /></button>
-                                  <span className="w-8 text-center text-xs font-bold">{item.quantity}</span>
-                                  <button onClick={() => updateQuantity(item.id, 1)} className="p-2 hover:text-primary transition-colors"><Plus className="size-3" /></button>
-                                </div>
-                                <span className="text-xs font-bold text-white ml-auto">₱{(item.price * item.quantity).toLocaleString()}</span>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-
-                  {cart.length > 0 && (
-                    <div className="p-6 bg-white/[0.02] border-t border-white/5 space-y-6">
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                          <span>Subtotal</span>
-                          <span>₱{cartSubtotal.toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between text-lg font-bold text-white font-headline">
-                          <span>Total</span>
-                          <span className="text-primary">₱{cartSubtotal.toLocaleString()}</span>
-                        </div>
-                      </div>
-                      <Button 
-                        onClick={handleCheckout} 
-                        disabled={isCheckoutLoading}
-                        className="w-full h-14 rounded-xl bg-primary text-black font-bold uppercase tracking-widest text-xs gap-3 shadow-[0_0_30px_rgba(212,175,55,0.1)] hover:scale-[1.02] active:scale-[0.98] transition-all"
-                      >
-                        {isCheckoutLoading ? <Loader2 className="size-4 animate-spin" /> : <><CreditCard className="size-4" /> Finalize Selection</>}
-                      </Button>
-                      <p className="text-[9px] text-center text-muted-foreground font-bold uppercase tracking-tighter opacity-40">
-                        Secure SSL Checkout • HadriCo Ph Society
-                      </p>
-                    </div>
-                  )}
-                </SheetContent>
-              </Sheet>
-            </>
+          {user && isStaff ? (
+            <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest hidden md:flex gap-2">
+              <Link href="/dashboard"><LayoutDashboard className="size-3" /> Management</Link>
+            </Button>
           ) : (
             <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-              <Link href="/login">Login to Shop</Link>
+              <Link href="/login"><LogIn className="size-3 mr-2" /> Staff Portal</Link>
             </Button>
           )}
         </nav>
@@ -380,15 +176,9 @@ export default function CollectionsPage() {
                          <span className={product.stock > 0 ? "text-[9px] text-emerald-500 font-bold uppercase tracking-tighter" : "text-[9px] text-destructive font-bold uppercase tracking-tighter"}>
                            {product.stock > 0 ? `In Stock (${product.stock})` : "Archived Piece"}
                          </span>
-                         <Button 
-                            onClick={() => addToCart(product)} 
-                            disabled={product.stock <= 0}
-                            size="sm" 
-                            variant="ghost" 
-                            className="h-9 text-[10px] font-bold uppercase tracking-widest gap-2 text-white hover:text-primary hover:bg-primary/10 rounded-full px-4"
-                          >
-                           Add to Cart <ChevronRight className="size-3" />
-                         </Button>
+                         <Badge variant="outline" className="h-8 border-primary/20 text-[9px] uppercase font-bold text-primary px-3 rounded-full">
+                           Studio Piece
+                         </Badge>
                       </div>
                     </div>
                   </div>

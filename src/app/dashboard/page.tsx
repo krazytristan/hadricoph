@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -20,17 +21,14 @@ import {
   ShoppingBag, 
   SearchIcon,
   Loader2,
-  Ticket,
   Edit2,
   PlusCircle,
   Hash,
   Palette,
   Upload,
-  ImageIcon,
-  UserCircle,
-  Check
+  ImageIcon
 } from 'lucide-react';
-import { Product, CartItem, ProductCategory, StaffMember, Customer } from '../types';
+import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
@@ -43,7 +41,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/table";
 import {
   Dialog,
   DialogContent,
@@ -51,11 +49,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/dialog";
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 const SIZES = ['Small', 'Medium', 'Large', 'XL', '2XL', '3XL', '4XL'];
@@ -71,37 +68,25 @@ export default function DashboardPage() {
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [appliedDiscount, setAppliedDiscount] = useState(0);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   // Auth & Profile Check
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
-  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
+  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
 
   const isAdmin = useMemo(() => {
     const email = user?.email?.toLowerCase();
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
-  const isAuthorizedStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
-
-  // Data Queries - Strictly guard with isAuthorizedStaff to prevent permission errors
+  // Data Queries
   const productsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'products');
   }, [db, user]);
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
-
-  const customersQuery = useMemoFirebase(() => {
-    // CRITICAL: Block query execution until staff identity is verified
-    if (!user || isProfileLoading || !isAuthorizedStaff) return null;
-    return collection(db, 'customers');
-  }, [db, user, isProfileLoading, isAuthorizedStaff]);
-  const { data: customers } = useCollection<Customer>(customersQuery);
 
   const filteredProducts = products?.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -109,11 +94,6 @@ export default function DashboardPage() {
     const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
-
-  const filteredCustomers = customers?.filter(c => 
-    `${c.firstName} ${c.lastName}`.toLowerCase().includes(customerSearch.toLowerCase()) ||
-    c.email.toLowerCase().includes(customerSearch.toLowerCase())
-  );
 
   const addToCart = (product: Product) => {
     if (product.stock <= 0) return;
@@ -141,7 +121,6 @@ export default function DashboardPage() {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const total = subtotal - appliedDiscount;
 
   // AI Suggestions Effect
   useEffect(() => {
@@ -172,17 +151,13 @@ export default function DashboardPage() {
     const transactionId = `TX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
     const txRef = doc(db, 'salesTransactions', transactionId);
 
-    // CRITICAL: customerId must match token email for security rule filtered list
-    const customerIdentity = selectedCustomer?.email.toLowerCase().trim() || null;
-
     setDocumentNonBlocking(txRef, {
       id: transactionId,
       transactionDateTime: new Date().toISOString(),
       staffMemberId: user.email || user.uid,
-      customerId: customerIdentity,
       subtotalAmount: subtotal,
-      discountAmount: appliedDiscount,
-      totalAmount: total,
+      discountAmount: 0,
+      totalAmount: subtotal,
       paymentType: method,
       status: 'Completed'
     }, { merge: true });
@@ -200,7 +175,6 @@ export default function DashboardPage() {
         itemDiscountAmount: 0,
         itemTotal: item.price * item.quantity,
         staffMemberId: user.email || user.uid,
-        customerId: customerIdentity,
       }, { merge: true });
 
       const productRef = doc(db, 'products', item.id);
@@ -211,9 +185,6 @@ export default function DashboardPage() {
 
     toast({ title: "Transaction Completed", description: `Reference: ${transactionId}` });
     setCart([]);
-    setSelectedCustomer(null);
-    setAppliedDiscount(0);
-    setCustomerSearch('');
   };
 
   const handleUpdateProduct = () => {
@@ -375,71 +346,15 @@ export default function DashboardPage() {
             </div>
             
             <CardContent className="p-0">
-              <div className="p-4 bg-secondary/20 border-b border-border/50">
-                {selectedCustomer ? (
-                  <div className="flex items-center justify-between bg-background p-2 rounded-lg border border-primary/20 shadow-sm">
-                    <div className="flex items-center gap-3">
-                      <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
-                        {selectedCustomer.firstName[0]}
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold leading-none">{selectedCustomer.firstName} {selectedCustomer.lastName}</p>
-                        <p className="text-[10px] text-muted-foreground">{selectedCustomer.email}</p>
-                      </div>
-                    </div>
-                    <Button variant="ghost" size="icon" className="size-6" onClick={() => setSelectedCustomer(null)}>
-                      <PlusCircle className="size-3 rotate-45 text-destructive" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="relative group">
-                    <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                    <Input 
-                      placeholder="Identify Society Member..." 
-                      className="pl-9 h-9 text-xs bg-background"
-                      value={customerSearch}
-                      onChange={(e) => setCustomerSearch(e.target.value)}
-                    />
-                    {customerSearch && (
-                      <Card className="absolute z-50 w-full bg-popover border-white/10 shadow-2xl overflow-hidden mt-1">
-                        <ScrollArea className="max-h-[200px]">
-                          {filteredCustomers?.length ? filteredCustomers.map(c => (
-                            <button 
-                              key={c.id} 
-                              className="w-full p-3 text-left hover:bg-white/5 transition-colors flex items-center justify-between group"
-                              onClick={() => {
-                                setSelectedCustomer(c);
-                                setCustomerSearch('');
-                              }}
-                            >
-                              <div className="flex items-center gap-3">
-                                <UserCircle className="size-5 text-primary opacity-50" />
-                                <div className="flex flex-col text-left">
-                                  <span className="text-xs font-bold text-white">{c.firstName} {c.lastName}</span>
-                                  <span className="text-[10px] text-muted-foreground">{c.email}</span>
-                                </div>
-                              </div>
-                              <Check className="size-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </button>
-                          )) : (
-                            <div className="p-4 text-center text-xs text-muted-foreground italic">No members found</div>
-                          )}
-                        </ScrollArea>
-                      </Card>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <ScrollArea className="h-[300px]">
+              <ScrollArea className="h-[400px]">
                 {cart.length === 0 ? (
                   <div className="p-12 text-center flex flex-col items-center gap-4 text-muted-foreground">
                     <div className="size-16 rounded-full bg-secondary flex items-center justify-center">
                       <ShoppingBag className="size-8" />
                     </div>
                     <div>
-                      <p className="font-semibold text-sm">Cart is empty</p>
-                      <p className="text-xs">Add items from inventory</p>
+                      <p className="font-semibold text-sm">Terminal Ready</p>
+                      <p className="text-xs">Select items for checkout</p>
                     </div>
                   </div>
                 ) : (
@@ -499,8 +414,7 @@ export default function DashboardPage() {
 
               <div className="p-6 bg-secondary/10">
                 <div className="space-y-2 mb-6">
-                  <div className="flex justify-between text-sm text-muted-foreground"><span>Subtotal</span><span>₱{subtotal.toLocaleString()}</span></div>
-                  <div className="flex justify-between text-lg font-bold"><span>Total Due</span><span className="text-primary">₱{total.toLocaleString()}</span></div>
+                  <div className="flex justify-between text-lg font-bold"><span>Total Due</span><span className="text-primary">₱{subtotal.toLocaleString()}</span></div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Button className="h-12 gap-2 font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}><Banknote className="size-4" />Cash</Button>

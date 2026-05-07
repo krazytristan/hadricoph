@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn, initiateEmailSignUp, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, MapPin, UserPlus } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
@@ -85,36 +85,25 @@ export default function LoginPage() {
         return;
       }
 
-      // Profile Recovery: Sync Firestore with Authentication identity
-      const customerDocRef = doc(db, 'customers', userEmail);
+      // Check if user is staff
       const staffDocRef = doc(db, 'staffMembers', userEmail);
-      
-      const [staffDoc, customerDoc] = await Promise.all([
-        getDoc(staffDocRef),
-        getDoc(customerDocRef)
-      ]);
+      const staffDoc = await getDoc(staffDocRef);
 
-      if (!staffDoc.exists() && !customerDoc.exists()) {
-        setDocumentNonBlocking(customerDocRef, {
-          id: userEmail,
-          firstName: user.displayName?.split(' ')[0] || 'Luxe',
-          lastName: user.displayName?.split(' ')[1] || 'Member',
-          email: userEmail,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }, { merge: true });
+      if (!staffDoc.exists() && !userEmail.endsWith('@hadrico.ph')) {
+        toast({
+          variant: "destructive",
+          title: "Access Denied",
+          description: "This portal is reserved for authorized personnel only.",
+        });
+        return;
       }
 
       toast({
         title: "Welcome Back",
-        description: "Successfully signed in to HadriCo Ph society.",
+        description: "Successfully signed in to HadriCo Ph portal.",
       });
 
-      if (staffDoc.exists() || userEmail.endsWith('@hadrico.ph')) {
-        router.push('/dashboard');
-      } else {
-        router.push('/collections');
-      }
+      router.push('/dashboard');
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -165,10 +154,10 @@ export default function LoginPage() {
           
           <div className="space-y-4">
             <h2 className="text-5xl font-bold font-headline leading-tight text-white uppercase tracking-tighter">
-              Bespoke <br /> <span className="text-primary">Elegance.</span>
+              Personnel <br /> <span className="text-primary">Portal.</span>
             </h2>
             <p className="text-xl text-muted-foreground leading-relaxed font-medium">
-              Access your personalized society portal and manage your premium artisanal selections.
+              Secure access for HadriCo Ph authorized staff and boutique management.
             </p>
           </div>
         </div>
@@ -178,21 +167,21 @@ export default function LoginPage() {
         <div className="w-full max-w-[400px] space-y-8">
           <div className="space-y-2 text-center lg:text-left">
             <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
-              Member Sign In <ShieldCheck className="size-6 text-primary" />
+              Staff Sign In <ShieldCheck className="size-6 text-primary" />
             </h1>
-            <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Welcome back to the HadriCo Society.</p>
+            <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Authorize your session to manage inventory.</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Registered Email</Label>
+                <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Professional Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
                     id="email" 
                     type="email" 
-                    placeholder="name@example.com" 
+                    placeholder="name@hadrico.ph" 
                     className="pl-10 h-12 bg-card border-white/5 text-white focus:ring-1 focus:ring-primary/50 transition-all rounded-xl"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -254,19 +243,6 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
-
-          <div className="flex flex-col gap-6 items-center justify-center pt-4">
-            <div className="flex items-center gap-4 w-full">
-              <div className="h-px bg-white/5 flex-1" />
-              <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">New Member?</span>
-              <div className="h-px bg-white/5 flex-1" />
-            </div>
-            <Button asChild variant="outline" className="w-full h-12 border-white/10 text-white hover:bg-white/5 gap-2 font-bold uppercase tracking-widest text-[10px] rounded-xl">
-              <Link href="/register">
-                <UserPlus className="size-4 text-primary" /> Create Shopper Account
-              </Link>
-            </Button>
-          </div>
         </div>
 
         <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">

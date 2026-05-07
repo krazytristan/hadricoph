@@ -1,7 +1,8 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
-import Link from 'next/link';
+import Link from 'link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
@@ -12,10 +13,7 @@ import {
   Loader2,
   Users,
   Lock,
-  UserCircle,
-  MessageSquare,
-  ShoppingBag,
-  ClipboardList
+  ShoppingBag
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -76,7 +74,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [isMasterAdmin, staffProfile]);
 
   // Authorization gate logic
-  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/customers', '/testimonials', '/reports'];
+  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/reports'];
   const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
   
   // Guard content until profile check is complete
@@ -91,7 +89,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       if (!mounted || isUserLoading || (user && isProfileLoading)) return;
 
       if (!user) {
-        const publicPaths = ['/', '/login', '/register', '/collections'];
+        const publicPaths = ['/', '/login', '/collections'];
         if (!publicPaths.includes(pathname)) {
           router.push('/login');
         }
@@ -108,7 +106,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (!isStaff && !isMasterAdmin) {
       return [
         { name: 'Boutique Catalog', href: '/collections', icon: ShoppingBag },
-        { name: 'My Order History', href: '/orders', icon: ClipboardList },
       ];
     }
 
@@ -121,8 +118,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (isAdmin) {
       items.push(
         { name: 'Staff Management', href: '/staff', icon: Users },
-        { name: 'Customer Society', href: '/customers', icon: UserCircle },
-        { name: 'Client Feedback', href: '/testimonials', icon: MessageSquare },
         { name: 'Intelligence Reports', href: '/reports', icon: BarChart3 }
       );
     }
@@ -162,7 +157,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Society Portal...</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Portal...</p>
       </div>
     );
   }
@@ -178,7 +173,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl transition-transform group-hover:scale-105 shadow-[0_0_20px_rgba(212,175,55,0.2)]">H</div>
             <div>
               <h1 className="font-headline font-bold text-base leading-none text-white uppercase tracking-tighter">HadriCo</h1>
-              <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Luxe Society</p>
+              <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Personnel Portal</p>
             </div>
           </Link>
         </div>
@@ -213,7 +208,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email?.split('@')[0])}
               </p>
               <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Boutique Member')}
+                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Staff Member')}
               </p>
             </div>
           </div>

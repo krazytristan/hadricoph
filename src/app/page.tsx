@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -6,20 +7,18 @@ import { Button } from '@/components/ui/button';
 import { 
   ShoppingBag, 
   ChevronRight, 
-  Star, 
   ArrowRight, 
-  MapPin,
   Loader2,
   Sparkles,
   LogIn,
   Maximize2,
   Camera,
   Shirt,
-  Quote
+  MapPin
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit, orderBy } from 'firebase/firestore';
-import { Product, Testimonial } from './types';
+import { collection, query, where, limit } from 'firebase/firestore';
+import { Product } from './types';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -41,16 +40,6 @@ export default function LandingPage() {
   }, [db]);
 
   const { data: featuredProducts, isLoading: isProductsLoading } = useCollection<Product>(featuredQuery);
-
-  const testimonialsQuery = useMemoFirebase(() => {
-    return query(
-      collection(db, 'testimonials'),
-      orderBy('createdAt', 'desc'),
-      limit(3)
-    );
-  }, [db]);
-
-  const { data: testimonials, isLoading: isTestimonialsLoading } = useCollection<Testimonial>(testimonialsQuery);
 
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
@@ -74,13 +63,12 @@ export default function LandingPage() {
         <nav className="ml-auto flex gap-4 sm:gap-8 items-center">
           <button onClick={() => scrollToSection('featured')} className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Signature Pieces</button>
           <button onClick={() => scrollToSection('philosophy')} className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Philosophy</button>
-          <button onClick={() => scrollToSection('testimonials')} className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Reflections</button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
           <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest gap-2">
-            <Link href="/login"><LogIn className="size-3" /> Login</Link>
+            <Link href="/login"><LogIn className="size-3" /> Staff Portal</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-            <Link href="/collections">Shop Online</Link>
+            <Link href="/collections">Browse Catalog</Link>
           </Button>
         </nav>
       </header>
@@ -116,34 +104,9 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8 animate-in fade-in slide-in-from-bottom-16 duration-1000">
               <Button asChild size="lg" className="px-12 rounded-full h-14 text-base font-bold bg-primary text-black hover:bg-primary/90 transition-all hover:scale-105">
                 <Link href="/collections">
-                  Browse Boutique <ArrowRight className="ml-2 size-5" />
+                  View Collections <ArrowRight className="ml-2 size-5" />
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg" className="px-12 rounded-full h-14 border-white/10 text-white hover:bg-white/5 backdrop-blur-sm">
-                <Link href="/register">Join Luxe Society</Link>
-              </Button>
-            </div>
-          </div>
-        </section>
-
-        <section className="w-full py-16 border-b border-white/5 bg-background">
-          <div className="container px-6 mx-auto">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { name: 'Tops', id: 'tops', img: 'https://picsum.photos/seed/hadr-tops-coll/600/800' },
-                { name: 'Bottoms', id: 'bottoms', img: 'https://picsum.photos/seed/hadr-pants-coll/600/800' },
-                { name: 'Accessories', id: 'accessories', img: 'https://picsum.photos/seed/hadr-acc-coll/600/800' },
-                { name: 'Outerwear', id: 'outerwear', img: 'https://picsum.photos/seed/hadr-outer-coll/600/800' }
-              ].map((cat) => (
-                <Link key={cat.id} href={`/collections`} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary border border-white/5">
-                  <img src={cat.img} alt={cat.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700" data-ai-hint={`clothing ${cat.id}`} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
-                  <div className="absolute bottom-6 left-6">
-                    <h4 className="text-xl font-headline font-bold text-white uppercase tracking-tight group-hover:text-primary transition-colors">{cat.name}</h4>
-                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">Browse Pieces</p>
-                  </div>
-                </Link>
-              ))}
             </div>
           </div>
         </section>
@@ -160,7 +123,7 @@ export default function LandingPage() {
                 <p className="text-muted-foreground text-lg font-medium opacity-60 max-w-lg">Hand-selected highlights from our studio, representing the pinnacle of our clothing collections.</p>
               </div>
               <Link href="/collections" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-6 py-3 rounded-full hover:bg-primary/5 transition-all">
-                Browse Full Catalog <ChevronRight className="size-4" />
+                Full Catalog <ChevronRight className="size-4" />
               </Link>
             </div>
 
@@ -222,9 +185,6 @@ export default function LandingPage() {
               <p className="text-muted-foreground text-lg leading-relaxed max-w-md">
                 We believe clothing should be a reflection of identity. Our studio is dedicated to creating pieces that balance signature silhouettes with everyday comfort.
               </p>
-              <Button variant="ghost" className="group text-primary font-bold uppercase tracking-widest text-xs gap-3 p-0 hover:bg-transparent">
-                 Explore our craft narrative <ArrowRight className="size-4 group-hover:translate-x-2 transition-transform" />
-              </Button>
             </div>
           </div>
         </section>
@@ -245,7 +205,7 @@ export default function LandingPage() {
               </div>
               <div className="group space-y-6 text-center border-x border-white/5 px-6">
                 <div className="size-16 mx-auto rounded-3xl bg-primary/10 flex items-center justify-center text-primary mb-6 group-hover:bg-primary group-hover:text-black transition-all duration-500">
-                  <Star className="size-8" />
+                  <Sparkles className="size-8" />
                 </div>
                 <h3 className="text-xl font-bold text-white font-headline uppercase tracking-tight">Signature Fit</h3>
                 <p className="text-muted-foreground leading-relaxed text-sm opacity-80">Our patterns are engineered to provide a silhouette that is both contemporary and comfortable.</p>
@@ -258,38 +218,6 @@ export default function LandingPage() {
                 <p className="text-muted-foreground leading-relaxed text-sm opacity-80">Proudly rooted in Lipa City. Every piece supports our local artisans and reflects our commitment to home-grown quality.</p>
               </div>
             </div>
-          </div>
-        </section>
-
-        <section id="testimonials" className="w-auto py-24 bg-black overflow-hidden relative border-b border-white/5 scroll-mt-20">
-          <div className="container px-6 mx-auto relative z-10 space-y-16">
-            <div className="text-center space-y-4">
-              <h2 className="text-3xl md:text-5xl font-bold text-white font-headline uppercase tracking-tighter">Client <span className="text-primary">Reflections.</span></h2>
-            </div>
-            
-            {isTestimonialsLoading ? (
-               <div className="flex flex-col items-center justify-center py-24 gap-4">
-                 <Loader2 className="size-10 animate-spin text-primary" />
-                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Fetching reflections...</p>
-               </div>
-            ) : testimonials && testimonials.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {testimonials.map((t) => (
-                  <div key={t.id} className="bg-card/30 border border-white/5 p-8 rounded-3xl flex flex-col gap-6 relative group hover:border-primary/20 transition-all duration-500">
-                    <Quote className="size-8 text-primary opacity-20 absolute top-8 right-8 group-hover:opacity-40 transition-opacity" />
-                    <p className="text-muted-foreground italic leading-relaxed text-sm relative z-10 pt-4">"{t.quote}"</p>
-                    <div className="mt-auto pt-6 border-t border-white/5">
-                      <p className="text-white font-bold text-sm uppercase tracking-widest">{t.author}</p>
-                      <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-80">{t.location}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="py-24 text-center opacity-40 italic">
-                <p className="text-muted-foreground text-sm uppercase tracking-widest">Awaiting new society reflections.</p>
-              </div>
-            )}
           </div>
         </section>
       </main>
@@ -312,9 +240,10 @@ export default function LandingPage() {
                   <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">The Narrative</p>
                   <p className="text-sm text-muted-foreground leading-relaxed opacity-90">{selectedProduct.description || 'Premium apparel designed for longevity and timeless style. Hand-finished in our studio.'}</p>
                 </div>
-                <Button asChild className="w-full h-14 rounded-full bg-primary text-black font-bold text-xs uppercase tracking-widest shadow-lg transition-transform hover:scale-105 active:scale-95">
-                  <Link href="/login">Order Piece Online</Link>
-                </Button>
+                <div className="p-6 bg-primary/5 border border-primary/20 rounded-2xl">
+                   <p className="text-[10px] font-bold uppercase text-primary tracking-[0.2em] mb-1">Availability</p>
+                   <p className="text-xs text-white font-medium">This artisanal piece is available exclusively for in-studio selection at our Lipa City boutique.</p>
+                </div>
               </div>
             </div>
           )}

@@ -65,7 +65,7 @@ export default function LandingPage() {
           <button onClick={() => scrollToSection('philosophy')} className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Philosophy</button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
           <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest gap-2">
-            <Link href="/login"><LogIn className="size-3" /> Staff Portal</Link>
+            <Link href="/login"><LogIn className="size-3" /> Portal Access</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
             <Link href="/collections">Browse Catalog</Link>

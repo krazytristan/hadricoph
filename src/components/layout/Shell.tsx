@@ -105,7 +105,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
       return [
-        { name: 'Boutique Catalog', href: '/collections', icon: ShoppingBag },
+        { name: 'Studio Catalog', href: '/collections', icon: ShoppingBag },
       ];
     }
 
@@ -118,7 +118,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (isAdmin) {
       items.push(
         { name: 'Staff Management', href: '/staff', icon: Users },
-        { name: 'Intelligence Reports', href: '/reports', icon: BarChart3 }
+        { name: 'Business Intelligence', href: '/reports', icon: BarChart3 }
       );
     }
     return items;
@@ -173,7 +173,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl transition-transform group-hover:scale-105 shadow-[0_0_20px_rgba(212,175,55,0.2)]">H</div>
             <div>
               <h1 className="font-headline font-bold text-base leading-none text-white uppercase tracking-tighter">HadriCo</h1>
-              <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Personnel Portal</p>
+              <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Luxe Portal</p>
             </div>
           </Link>
         </div>
@@ -208,7 +208,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email?.split('@')[0])}
               </p>
               <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Staff Member')}
+                {staffProfile?.role || (isMasterAdmin ? 'System Admin' : 'Authorized')}
               </p>
             </div>
           </div>
@@ -229,7 +229,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <DialogContent className="sm:max-w-[425px] bg-card border-white/10 [&>button]:hidden">
           <DialogHeader>
             <DialogTitle className="text-white flex items-center gap-2 font-headline uppercase tracking-tighter"><Lock className="size-5 text-primary" /> Secure Portal Access</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs italic">A one-time credential update is required for authorized boutique personnel.</DialogDescription>
+            <DialogDescription className="text-muted-foreground text-xs italic">A one-time credential update is required for authorized personnel.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">

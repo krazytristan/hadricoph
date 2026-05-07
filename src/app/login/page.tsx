@@ -80,12 +80,12 @@ export default function LoginPage() {
           updatedAt: new Date().toISOString(),
         }, { merge: true });
         
-        toast({ title: "Admin Portal Verified", description: "Identity confirmed. Redirecting to management..." });
+        toast({ title: "Authorized", description: "Identity confirmed. Redirecting to management..." });
         router.push('/dashboard');
         return;
       }
 
-      // Check if user is staff
+      // Check if user is staff/admin
       const staffDocRef = doc(db, 'staffMembers', userEmail);
       const staffDoc = await getDoc(staffDocRef);
 
@@ -93,13 +93,13 @@ export default function LoginPage() {
         toast({
           variant: "destructive",
           title: "Access Denied",
-          description: "This portal is reserved for authorized personnel only.",
+          description: "This portal is restricted to authorized credentials.",
         });
         return;
       }
 
       toast({
-        title: "Welcome Back",
+        title: "Session Initialized",
         description: "Successfully signed in to HadriCo Ph portal.",
       });
 
@@ -139,7 +139,7 @@ export default function LoginPage() {
             src="https://picsum.photos/seed/hadr-hero-clothing/1200/1200" 
             alt="HadriCo Editorial" 
             className="object-cover w-full h-full opacity-30 grayscale"
-            data-ai-hint="clothing boutique"
+            data-ai-hint="fashion clothes"
           />
           <div className="absolute inset-0 bg-gradient-to-br from-black via-black/80 to-transparent" />
         </div>
@@ -154,10 +154,10 @@ export default function LoginPage() {
           
           <div className="space-y-4">
             <h2 className="text-5xl font-bold font-headline leading-tight text-white uppercase tracking-tighter">
-              Personnel <br /> <span className="text-primary">Portal.</span>
+              Boutique <br /> <span className="text-primary">Management.</span>
             </h2>
             <p className="text-xl text-muted-foreground leading-relaxed font-medium">
-              Secure access for HadriCo Ph authorized staff and boutique management.
+              Secure access for HadriCo Ph boutique operations and inventory management.
             </p>
           </div>
         </div>
@@ -167,15 +167,15 @@ export default function LoginPage() {
         <div className="w-full max-w-[400px] space-y-8">
           <div className="space-y-2 text-center lg:text-left">
             <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
-              Staff Sign In <ShieldCheck className="size-6 text-primary" />
+              Secure Access <ShieldCheck className="size-6 text-primary" />
             </h1>
-            <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Authorize your session to manage inventory.</p>
+            <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Authorize your session to manage operations.</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Professional Email</Label>
+                <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Authorized Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input 
@@ -195,7 +195,7 @@ export default function LoginPage() {
                   <Dialog>
                     <DialogTrigger asChild>
                       <button type="button" className="text-[9px] font-bold text-primary hover:underline uppercase tracking-[0.2em]">
-                        Request Reset
+                        Reset Key
                       </button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[425px] bg-card border-white/10 text-white">
@@ -215,7 +215,7 @@ export default function LoginPage() {
                       </div>
                       <DialogFooter>
                         <Button onClick={handleForgotPassword} disabled={isResetLoading} className="bg-primary text-black font-bold h-12 w-full uppercase tracking-widest text-[10px]">
-                          {isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Dispatch Reset Link"}
+                          {isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Dispatch Reset"}
                         </Button>
                       </DialogFooter>
                     </DialogContent>
@@ -250,7 +250,7 @@ export default function LoginPage() {
              <MapPin className="size-4 text-primary opacity-50" />
              <div className="flex flex-col">
                <span className="text-[10px] font-bold uppercase tracking-widest text-white">61 A.Mabini St. Brgy 5 • Lipa City</span>
-               <span className="text-[8px] font-bold uppercase tracking-tighter opacity-40">Google Maps: HadriCo Clothing</span>
+               <span className="text-[8px] font-bold uppercase tracking-tighter opacity-40">HadriCo Clothing Studio</span>
              </div>
           </div>
         </div>

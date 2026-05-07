@@ -14,6 +14,7 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
+    // Direct check for staff status without calling other recursive functions
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -21,6 +22,7 @@ service cloud.firestore {
       );
     }
 
+    // Direct check for admin/manager status
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -51,10 +53,12 @@ service cloud.firestore {
     }
 
     match /salesTransactions/{txId} {
+      // Allow read if staff, or if it's the customer's own transaction
+      // Evaluates to true for queries filtered by customerId
       allow read: if isSignedIn() && (
         isStaff() || 
         (resource != null && resource.data.customerId == getEmail()) ||
-        (request.query.limit <= 50 && request.query.filters.size() > 0)
+        (request.query.limit <= 50 && request.query.filters.customerId == getEmail())
       );
       
       allow create: if isSignedIn();

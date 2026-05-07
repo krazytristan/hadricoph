@@ -39,6 +39,7 @@
     overflow-x: hidden;
   }
 
+  /* Aggressive global scrollbar removal for cinematic boutique feel */
   ::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;

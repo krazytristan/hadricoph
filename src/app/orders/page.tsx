@@ -49,6 +49,7 @@ export default function MyOrdersPage() {
   }, []);
 
   const ordersQuery = useMemoFirebase(() => {
+    // Strictly wait for identity confirmation
     if (!mounted || !user || !user.email) return null;
     
     const customerId = user.email.toLowerCase().trim();

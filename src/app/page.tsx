@@ -86,6 +86,7 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
+        {/* Cinematic Hero */}
         <section className="relative w-full py-24 lg:py-48 flex items-center justify-center overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 z-0">
             <img
@@ -99,7 +100,7 @@ export default function LandingPage() {
 
           <div className="container px-6 relative z-10 mx-auto text-center space-y-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest mb-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-              <Sparkles className="size-3" /> Curated Clothing Ph
+              <Sparkles className="size-3" /> Artisanal Clothing Ph
             </div>
             
             <h1 className="text-5xl md:text-8xl font-bold tracking-tighter text-white font-headline leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-1000">
@@ -108,14 +109,14 @@ export default function LandingPage() {
 
             <div className="space-y-6 max-w-[800px] mx-auto pt-6">
               <p className="text-muted-foreground md:text-xl font-medium leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-1000">
-                Premium minimalist essentials curated for the modern lifestyle. Experience the intersection of artisanal craft and signature contemporary clothing.
+                Premium minimalist essentials curated for the modern lifestyle. Experience the intersection of artisanal craft and signature contemporary garments.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8 animate-in fade-in slide-in-from-bottom-16 duration-1000">
               <Button asChild size="lg" className="px-12 rounded-full h-14 text-base font-bold bg-primary text-black hover:bg-primary/90 transition-all hover:scale-105">
                 <Link href="/collections">
-                  Shop Full Boutique <ArrowRight className="ml-2 size-5" />
+                  Browse Boutique <ArrowRight className="ml-2 size-5" />
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="px-12 rounded-full h-14 border-white/10 text-white hover:bg-white/5 backdrop-blur-sm">
@@ -147,6 +148,7 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Featured Showcase */}
         <section id="featured" className="w-auto py-24 bg-card border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
@@ -200,6 +202,7 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Editorial Section */}
         <section className="w-full py-24 bg-background overflow-hidden">
           <div className="container px-6 mx-auto grid lg:grid-cols-2 gap-16 items-center">
             <div className="relative group">

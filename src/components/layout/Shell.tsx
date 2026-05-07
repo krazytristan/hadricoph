@@ -11,7 +11,8 @@ import {
   LogOut,
   Loader2,
   Lock,
-  ShoppingBag
+  ShoppingBag,
+  Users
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -71,7 +72,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return !!staffProfile;
   }, [isMasterAdmin, staffProfile]);
 
-  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports'];
+  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff'];
   const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
   
   const isAuthorized = useMemo(() => {
@@ -113,6 +114,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
     if (isAdmin) {
       items.push(
+        { name: 'Team Registry', href: '/staff', icon: Users },
         { name: 'Business Intel', href: '/reports', icon: BarChart3 }
       );
     }
@@ -202,7 +204,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (user?.email?.split('@')[0])}
               </p>
               <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                {staffProfile?.role || (isMasterAdmin ? 'Authorized' : 'Authorized')}
+                {staffProfile?.role || (isMasterAdmin ? 'Administrator' : 'Authorized')}
               </p>
             </div>
           </div>

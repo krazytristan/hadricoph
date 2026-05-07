@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { 
   Plus, 
   Minus, 
@@ -26,7 +25,8 @@ import {
   Hash,
   Palette,
   Upload,
-  ImageIcon
+  ImageIcon,
+  Smartphone
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -145,7 +145,7 @@ export default function DashboardPage() {
     return () => clearTimeout(timeout);
   }, [cart]);
 
-  const handleCheckout = (method: 'Cash' | 'Card') => {
+  const handleCheckout = (method: 'Cash' | 'Card' | 'GCash') => {
     if (cart.length === 0 || !user) return;
 
     const transactionId = `TX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -183,7 +183,7 @@ export default function DashboardPage() {
       });
     });
 
-    toast({ title: "Transaction Completed", description: `Reference: ${transactionId}` });
+    toast({ title: "Transaction Completed", description: `Reference: ${transactionId} via ${method}` });
     setCart([]);
   };
 
@@ -416,9 +416,18 @@ export default function DashboardPage() {
                 <div className="space-y-2 mb-6">
                   <div className="flex justify-between text-lg font-bold"><span>Total Due</span><span className="text-primary">₱{subtotal.toLocaleString()}</span></div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <Button className="h-12 gap-2 font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}><Banknote className="size-4" />Cash</Button>
-                  <Button variant="outline" className="h-12 gap-2 font-bold border-primary/50 text-primary" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}><CreditCard className="size-4" />Other</Button>
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button className="h-12 gap-2 font-bold" disabled={cart.length === 0} onClick={() => handleCheckout('Cash')}>
+                      <Banknote className="size-4" /> Cash
+                    </Button>
+                    <Button className="h-12 gap-2 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white" disabled={cart.length === 0} onClick={() => handleCheckout('GCash')}>
+                      <Smartphone className="size-4" /> GCash
+                    </Button>
+                  </div>
+                  <Button variant="outline" className="h-12 gap-2 font-bold border-primary/50 text-primary w-full" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}>
+                    <CreditCard className="size-4" /> Card / Other
+                  </Button>
                 </div>
               </div>
             </CardContent>

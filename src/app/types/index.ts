@@ -53,7 +53,7 @@ export interface SalesTransaction {
   subtotalAmount: number;
   discountAmount: number;
   totalAmount: number;
-  paymentType: 'Cash' | 'Card' | 'Online';
+  paymentType: 'Cash' | 'Card' | 'GCash' | 'Online';
   status: OrderStatus;
 }
 

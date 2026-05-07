@@ -39,7 +39,7 @@
     overflow-x: hidden;
   }
 
-  /* Comprehensive global scrollbar removal for cinematic boutique feel */
+  /* Global scrollbar removal */
   ::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;
@@ -58,6 +58,30 @@
     scrollbar-width: none !important;
   }
   .scrollbar-hide::-webkit-scrollbar {
+    display: none !important;
+  }
+}
+
+/* Print Specific Styles */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-receipt, .print-receipt * {
+    visibility: visible;
+  }
+  .print-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white !important;
+    color: black !important;
+  }
+  .print-receipt * {
+    color: black !important;
+  }
+  .print-receipt button, .print-receipt .no-print {
     display: none !important;
   }
 }

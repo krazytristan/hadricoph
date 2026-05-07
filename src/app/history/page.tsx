@@ -24,7 +24,6 @@ import {
   RefreshCw, 
   XCircle, 
   Clock,
-  MapPin,
   User,
   CreditCard,
   Banknote,
@@ -58,7 +57,7 @@ const STATUS_CONFIG: Record<OrderStatus, { label: string, color: string, icon: a
   Pending: { label: 'Pending', color: 'bg-yellow-500/10 text-yellow-500', icon: Clock },
   Processing: { label: 'Processing', color: 'bg-blue-500/10 text-blue-500', icon: RefreshCw },
   Completed: { label: 'Completed', color: 'bg-emerald-500/10 text-emerald-500', icon: CheckCircle2 },
-  Refunded: { label: 'Refunded', color: 'bg-purple-500/10 text-purple-500', icon: Printer },
+  Refunded: { label: 'Refunded', color: 'bg-purple-500/10 text-purple-500', icon: RefreshCw },
   Cancelled: { label: 'Cancelled', color: 'bg-destructive/10 text-destructive', icon: XCircle },
 };
 
@@ -247,8 +246,8 @@ export default function HistoryPage() {
 
       {/* Invoice Modal */}
       <Dialog open={!!viewingSale} onOpenChange={(open) => !open && setViewingSale(null)}>
-        <DialogContent className="sm:max-w-[500px] bg-card border-white/10 text-white p-0 overflow-hidden">
-          <DialogHeader className="sr-only">
+        <DialogContent className="sm:max-w-[500px] bg-card border-white/10 text-white p-0 overflow-hidden print-receipt">
+          <DialogHeader className="p-0 h-0 overflow-hidden">
             <DialogTitle>Electronic Sales Invoice Audit</DialogTitle>
           </DialogHeader>
           <ReceiptModal sale={viewingSale} />
@@ -260,12 +259,51 @@ export default function HistoryPage() {
 
 function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
   const db = useFirestore();
+  const { toast } = useToast();
+  
   const itemsQuery = useMemoFirebase(() => {
     if (!sale) return null;
     return collection(db, 'salesTransactions', sale.id, 'salesItems');
   }, [db, sale?.id]);
 
   const { data: items, isLoading } = useCollection<SalesItem>(itemsQuery);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleSaveAudit = () => {
+    if (!sale || !items) return;
+    
+    const auditText = `
+HADRICO CLOTHING PH - SALES AUDIT
+---------------------------------
+Invoice Ref: ${sale.id}
+Date: ${format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}
+Authorized: ${sale.staffMemberId}
+Payment: ${sale.paymentType}
+
+ITEMS:
+${items.map(item => `- ${item.productName} (${item.variantDetails}): ${item.quantity}x @ ₱${item.unitPrice} = ₱${item.unitPrice * item.quantity}`).join('\n')}
+
+SUMMARY:
+Subtotal: ₱${sale.subtotalAmount}
+Discount: ₱${sale.discountAmount || 0}
+Total: ₱${sale.totalAmount}
+---------------------------------
+Generated for Studio Record Keeping.
+    `;
+
+    const blob = new Blob([auditText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Audit-${sale.id}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+    
+    toast({ title: "Audit Saved", description: `Transaction record ${sale.id} downloaded.` });
+  };
 
   if (!sale) return null;
 
@@ -372,11 +410,11 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
         </div>
       </div>
 
-      <div className="p-4 bg-white/5 border-t border-white/5 flex gap-2">
-        <Button variant="outline" className="flex-1 rounded-full border-white/10 text-[10px] font-bold uppercase tracking-widest h-11">
+      <div className="p-4 bg-white/5 border-t border-white/5 flex gap-2 no-print">
+        <Button variant="outline" className="flex-1 rounded-full border-white/10 text-[10px] font-bold uppercase tracking-widest h-11" onClick={handlePrint}>
           <Printer className="size-4 mr-2" /> Print PDF
         </Button>
-        <Button className="flex-1 rounded-full bg-primary text-black font-bold text-[10px] uppercase tracking-widest h-11 shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
+        <Button className="flex-1 rounded-full bg-primary text-black font-bold text-[10px] uppercase tracking-widest h-11 shadow-[0_4px_20px_rgba(212,175,55,0.2)]" onClick={handleSaveAudit}>
           <Download className="size-4 mr-2" /> Save Audit
         </Button>
       </div>

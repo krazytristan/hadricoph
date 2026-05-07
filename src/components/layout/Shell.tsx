@@ -103,6 +103,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [mounted, isUserLoading, isProfileLoading, user, isAuthorized, router, toast, pathname, isStaffPath]);
 
   const NAV_ITEMS = useMemo(() => {
+    // Only show POS related items to authorized staff
     if (!isStaff && !isMasterAdmin) {
       return [
         { name: 'Studio Catalog', href: '/collections', icon: ShoppingBag },
@@ -117,8 +118,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
     if (isAdmin) {
       items.push(
-        { name: 'Staff Management', href: '/staff', icon: Users },
-        { name: 'Business Intelligence', href: '/reports', icon: BarChart3 }
+        { name: 'Team Access', href: '/staff', icon: Users },
+        { name: 'Studio Intel', href: '/reports', icon: BarChart3 }
       );
     }
     return items;
@@ -162,7 +163,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Hide protected content entirely during check to prevent flickering permission errors
   const shouldHideProtectedContent = isStaffPath && !isAuthorized;
 
   return (

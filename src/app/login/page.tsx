@@ -47,7 +47,6 @@ export default function LoginPage() {
       try {
         userCredential = await initiateEmailSignIn(auth, targetEmail, password);
       } catch (signInError: any) {
-        // Special Master Admin Auto-Setup bypass
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
@@ -66,7 +65,6 @@ export default function LoginPage() {
       const user = userCredential.user;
       const userEmail = (user.email || targetEmail).toLowerCase().trim();
 
-      // Ensure Master Admin is correctly provisioned in staff database
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -85,7 +83,6 @@ export default function LoginPage() {
         return;
       }
 
-      // Check if user is staff/admin
       const staffDocRef = doc(db, 'staffMembers', userEmail);
       const staffDoc = await getDoc(staffDocRef);
 
@@ -132,7 +129,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-background text-foreground" suppressHydrationWarning>
+    <div className="min-h-screen grid lg:grid-cols-2 bg-background text-foreground">
       <div className="hidden lg:flex relative bg-black items-center justify-center p-12 overflow-hidden border-r border-white/5">
         <div className="absolute inset-0 z-0">
           <img 
@@ -154,10 +151,10 @@ export default function LoginPage() {
           
           <div className="space-y-4">
             <h2 className="text-5xl font-bold font-headline leading-tight text-white uppercase tracking-tighter">
-              Boutique <br /> <span className="text-primary">Management.</span>
+              Secure <br /> <span className="text-primary">Boutique</span> Access.
             </h2>
             <p className="text-xl text-muted-foreground leading-relaxed font-medium">
-              Secure access for HadriCo Ph boutique operations and inventory management.
+              Private access for HadriCo Ph boutique operations and in-studio management.
             </p>
           </div>
         </div>
@@ -167,7 +164,7 @@ export default function LoginPage() {
         <div className="w-full max-w-[400px] space-y-8">
           <div className="space-y-2 text-center lg:text-left">
             <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
-              Secure Access <ShieldCheck className="size-6 text-primary" />
+              Portal Login <ShieldCheck className="size-6 text-primary" />
             </h1>
             <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Authorize your session to manage operations.</p>
           </div>

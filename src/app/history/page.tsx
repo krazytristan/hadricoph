@@ -24,13 +24,18 @@ import {
   CheckCircle2, 
   RefreshCw, 
   XCircle, 
-  Clock 
+  Clock,
+  MapPin,
+  User,
+  CreditCard,
+  Banknote,
+  Smartphone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
-import { SalesTransaction, StaffMember, OrderStatus } from '../types';
+import { SalesTransaction, StaffMember, OrderStatus, SalesItem } from '../types';
 import { format } from 'date-fns';
 import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
@@ -41,6 +46,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Separator } from '@/components/ui/separator';
 
 const STATUS_CONFIG: Record<OrderStatus, { label: string, color: string, icon: any }> = {
   Pending: { label: 'Pending', color: 'bg-yellow-500/10 text-yellow-500', icon: Clock },
@@ -55,6 +68,7 @@ export default function HistoryPage() {
   const db = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
+  const [viewingSale, setViewingSale] = useState<SalesTransaction | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -118,11 +132,11 @@ export default function HistoryPage() {
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em]">Boutique Order History</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="gap-2 border-white/10 hover:bg-white/5 text-[9px] font-bold uppercase tracking-widest h-9">
+            <Button variant="outline" className="gap-2 border-white/10 hover:bg-white/5 text-[9px] font-bold uppercase tracking-widest h-9 px-6 rounded-full">
               <Calendar className="size-3.5 text-primary" />
               Filter Records
             </Button>
-            <Button className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.1)] text-[9px] uppercase tracking-widest h-9">
+            <Button className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.1)] text-[9px] uppercase tracking-widest h-9 px-6 rounded-full">
               <Download className="size-3.5" />
               Export CSV
             </Button>
@@ -202,7 +216,12 @@ export default function HistoryPage() {
                         </TableCell>
                         <TableCell className="text-right px-6">
                           <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" className="size-8 text-white hover:text-primary rounded-full">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="size-8 text-white hover:text-primary rounded-full"
+                              onClick={() => setViewingSale(sale)}
+                            >
                               <Eye className="size-3.5" />
                             </Button>
                             {isAdmin && (
@@ -226,6 +245,140 @@ export default function HistoryPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Invoice Modal */}
+      <Dialog open={!!viewingSale} onOpenChange={(open) => !open && setViewingSale(null)}>
+        <DialogContent className="sm:max-w-[500px] bg-card border-white/10 text-white p-0 overflow-hidden">
+          <ReceiptModal sale={viewingSale} />
+        </DialogContent>
+      </Dialog>
     </Shell>
+  );
+}
+
+function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
+  const db = useFirestore();
+  const itemsQuery = useMemoFirebase(() => {
+    if (!sale) return null;
+    return collection(db, 'salesTransactions', sale.id, 'salesItems');
+  }, [db, sale?.id]);
+
+  const { data: items, isLoading } = useCollection<SalesItem>(itemsQuery);
+
+  if (!sale) return null;
+
+  return (
+    <div className="flex flex-col h-full bg-card">
+      <div className="p-8 space-y-8 max-h-[80vh] overflow-y-auto scrollbar-hide">
+        {/* Boutique Header */}
+        <div className="text-center space-y-2">
+          <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-2xl mx-auto shadow-[0_0_20px_rgba(212,175,55,0.2)]">
+            H
+          </div>
+          <h2 className="text-xl font-headline font-bold uppercase tracking-tighter">HadriCo Clothing Ph</h2>
+          <div className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.2em] space-y-1">
+            <p>61 A. Mabini St. Brgy 5, Lipa City</p>
+            <p>TIN: 000-000-000-000-NV</p>
+          </div>
+        </div>
+
+        <Separator className="bg-white/5" />
+
+        {/* Transaction Metadata */}
+        <div className="grid grid-cols-2 gap-4 text-[10px] font-bold uppercase tracking-widest">
+          <div className="space-y-1">
+            <p className="text-muted-foreground">Invoice No.</p>
+            <p className="text-white font-mono">{sale.id}</p>
+          </div>
+          <div className="space-y-1 text-right">
+            <p className="text-muted-foreground">Date & Time</p>
+            <p className="text-white">{format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-muted-foreground">Processed By</p>
+            <div className="flex items-center gap-1.5 text-primary">
+              <User className="size-3" />
+              <span>{sale.staffMemberId.split('@')[0]}</span>
+            </div>
+          </div>
+          <div className="space-y-1 text-right">
+            <p className="text-muted-foreground">Payment Method</p>
+            <div className="flex items-center justify-end gap-1.5 text-white">
+              {sale.paymentType === 'Cash' && <Banknote className="size-3" />}
+              {sale.paymentType === 'GCash' && <Smartphone className="size-3 text-[#007DFE]" />}
+              {sale.paymentType === 'Card' && <CreditCard className="size-3" />}
+              <span>{sale.paymentType}</span>
+            </div>
+          </div>
+        </div>
+
+        <Separator className="bg-white/5" />
+
+        {/* Line Items */}
+        <div className="space-y-4">
+          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Purchase Summary</p>
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="size-6 animate-spin text-primary opacity-20" />
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {items?.map((item) => (
+                <div key={item.id} className="flex justify-between items-start group">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-white uppercase tracking-tight">{item.productName}</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">
+                      {item.variantDetails} • Qty: {item.quantity}
+                    </p>
+                  </div>
+                  <p className="text-xs font-bold text-white font-mono">
+                    ₱{(item.unitPrice * item.quantity).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <Separator className="bg-white/5" />
+
+        {/* Totals */}
+        <div className="space-y-2">
+          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <span>Subtotal</span>
+            <span>₱{sale.subtotalAmount.toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <span>Discount</span>
+            <span>-₱{(sale.discountAmount || 0).toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between text-xl font-headline font-bold text-white border-t border-white/5 pt-4">
+            <span className="uppercase tracking-tighter">Amount Due</span>
+            <span className="text-primary">₱{sale.totalAmount.toLocaleString()}</span>
+          </div>
+        </div>
+
+        {/* Policy Footer */}
+        <div className="pt-8 text-center space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/5 text-[8px] font-bold uppercase tracking-widest text-muted-foreground">
+             <CheckCircle2 className="size-2.5 text-emerald-500" /> Authorized Sales Invoice
+          </div>
+          <p className="text-[9px] text-muted-foreground/40 font-bold uppercase tracking-[0.2em] leading-loose">
+            Thank you for choosing HadriCo Ph. <br />
+            Items are eligible for studio exchange within 7 days. <br />
+            Present this digital invoice for all claims.
+          </p>
+        </div>
+      </div>
+
+      <div className="p-4 bg-white/5 border-t border-white/5 flex gap-2">
+        <Button variant="outline" className="flex-1 rounded-full border-white/10 text-[10px] font-bold uppercase tracking-widest h-11">
+          <Printer className="size-4 mr-2" /> Print PDF
+        </Button>
+        <Button className="flex-1 rounded-full bg-primary text-black font-bold text-[10px] uppercase tracking-widest h-11 shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
+          <Download className="size-4 mr-2" /> Save Image
+        </Button>
+      </div>
+    </div>
   );
 }

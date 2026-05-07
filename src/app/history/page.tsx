@@ -12,7 +12,20 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
-import { Eye, Calendar, Printer, Loader2, ShoppingBag, ReceiptText, Download, Trash2, CheckCircle2, RefreshCw, XCircle, Clock } from 'lucide-react';
+import { 
+  Eye, 
+  Calendar, 
+  Printer, 
+  Loader2, 
+  ShoppingBag, 
+  ReceiptText, 
+  Download, 
+  Trash2, 
+  CheckCircle2, 
+  RefreshCw, 
+  XCircle, 
+  Clock 
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
@@ -101,8 +114,8 @@ export default function HistoryPage() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tighter">Order Management</h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em]">Boutique Transaction Ledger</p>
+            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tighter">Transaction Ledger</h1>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em]">Boutique Order History</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="gap-2 border-white/10 hover:bg-white/5 text-[9px] font-bold uppercase tracking-widest h-9">
@@ -136,7 +149,7 @@ export default function HistoryPage() {
                   <TableRow className="border-white/5 hover:bg-transparent">
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground py-5 px-6">Order ID</TableHead>
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Transaction Time</TableHead>
-                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Channel</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Payment Channel</TableHead>
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Fulfillment</TableHead>
                     <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Total</TableHead>
                     <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground px-6">Manage</TableHead>
@@ -160,7 +173,7 @@ export default function HistoryPage() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[8px] font-bold text-white uppercase tracking-tighter border-white/10 bg-white/5">
-                            In-Studio
+                            {sale.paymentType}
                           </Badge>
                         </TableCell>
                         <TableCell>

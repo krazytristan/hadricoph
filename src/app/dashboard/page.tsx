@@ -70,7 +70,6 @@ export default function DashboardPage() {
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-  // Auth & Profile Check
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
@@ -81,7 +80,6 @@ export default function DashboardPage() {
     return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
   }, [user?.email, staffProfile?.role]);
 
-  // Data Queries
   const productsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'products');
@@ -122,7 +120,6 @@ export default function DashboardPage() {
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
 
-  // AI Suggestions Effect
   useEffect(() => {
     async function fetchAiSuggestions() {
       if (cart.length === 0) {

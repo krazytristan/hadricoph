@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import { Eye, Calendar, Printer, Loader2, ShoppingBag, ReceiptText, Download, Trash2, CheckCircle2, RefreshCw, XCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
 import { SalesTransaction, StaffMember, OrderStatus } from '../types';
@@ -52,7 +54,6 @@ export default function HistoryPage() {
   
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // CRITICAL: Block query execution until staff identity is verified
   const isAuthorizedStaff = useMemo(() => {
     if (!mounted || isProfileLoading || !user) return false;
     const userEmail = user.email?.toLowerCase().trim();
@@ -66,7 +67,6 @@ export default function HistoryPage() {
   }, [user?.email, staffProfile?.role]);
 
   const salesQuery = useMemoFirebase(() => {
-    // Strictly guard against unauthorized "list" queries
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     
     return query(
@@ -160,7 +160,7 @@ export default function HistoryPage() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[8px] font-bold text-white uppercase tracking-tighter border-white/10 bg-white/5">
-                            {sale.staffMemberId === 'ONLINE_ORDER' ? 'Digital' : 'In-Studio'}
+                            In-Studio
                           </Badge>
                         </TableCell>
                         <TableCell>

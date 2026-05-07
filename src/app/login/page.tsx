@@ -164,7 +164,7 @@ export default function LoginPage() {
         <div className="w-full max-w-[400px] space-y-8">
           <div className="space-y-2 text-center lg:text-left">
             <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
-              Portal Login <ShieldCheck className="size-6 text-primary" />
+              Secure Access <ShieldCheck className="size-6 text-primary" />
             </h1>
             <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Authorize your session to manage operations.</p>
           </div>

@@ -73,11 +73,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return !!staffProfile;
   }, [isMasterAdmin, staffProfile]);
 
-  // Authorization gate logic
   const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/staff', '/reports'];
   const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
   
-  // Guard content until profile check is complete
   const isAuthorized = useMemo(() => {
     if (isUserLoading || (user && isProfileLoading)) return false;
     if (isStaffPath) return isStaff;
@@ -103,7 +101,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [mounted, isUserLoading, isProfileLoading, user, isAuthorized, router, toast, pathname, isStaffPath]);
 
   const NAV_ITEMS = useMemo(() => {
-    // Only show POS related items to authorized staff
     if (!isStaff && !isMasterAdmin) {
       return [
         { name: 'Studio Catalog', href: '/collections', icon: ShoppingBag },
@@ -224,7 +221,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* Forced Password Reset for new Staff */}
       <Dialog open={!!staffProfile?.requiresPasswordReset}>
         <DialogContent className="sm:max-w-[425px] bg-card border-white/10 [&>button]:hidden">
           <DialogHeader>

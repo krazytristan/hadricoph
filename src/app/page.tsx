@@ -65,7 +65,7 @@ export default function LandingPage() {
           <button onClick={() => scrollToSection('philosophy')} className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Philosophy</button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
           <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-xs font-bold uppercase tracking-widest gap-2">
-            <Link href="/login"><LogIn className="size-3" /> Secure Login</Link>
+            <Link href="/login"><LogIn className="size-3" /> Portal Access</Link>
           </Button>
           <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
             <Link href="/collections">Browse Catalog</Link>
@@ -74,14 +74,13 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Cinematic Hero */}
         <section className="relative w-full py-24 lg:py-48 flex items-center justify-center overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 z-0">
             <img
               alt="HadriCo Premium Apparel Display"
               className="object-cover w-full h-full opacity-40 grayscale"
-              src="https://picsum.photos/seed/hadr-hero-clothing/1920/1080"
-              data-ai-hint="clothing display"
+              src="https://picsum.photos/seed/hadr-studio-racks/1920/1080"
+              data-ai-hint="clothing racks"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
           </div>
@@ -111,7 +110,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Featured Showcase */}
         <section id="featured" className="w-auto py-24 bg-card border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
@@ -165,15 +163,14 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Editorial Section */}
         <section className="w-full py-24 bg-background overflow-hidden">
           <div className="container px-6 mx-auto grid lg:grid-cols-2 gap-16 items-center">
             <div className="relative group">
               <img 
-                src="https://picsum.photos/seed/hadr-studio-edit/1200/1600" 
+                src="https://picsum.photos/seed/hadr-apparel-folded/1200/1600" 
                 alt="HadriCo Studio Garments" 
                 className="relative rounded-3xl object-cover aspect-[3/4] w-full grayscale shadow-2xl transition-transform duration-1000 group-hover:scale-105"
-                data-ai-hint="fashion garments"
+                data-ai-hint="folded clothes"
               />
               <div className="absolute bottom-12 -right-8 bg-primary p-8 rounded-3xl text-black shadow-2xl hidden md:block">
                 <Camera className="size-8 mb-4" />

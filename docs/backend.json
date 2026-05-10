@@ -135,28 +135,17 @@
     "providers": ["password"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/products/{productId}",
-        "definition": {
-          "schema": { "$ref": "#/backend/entities/Product" },
-          "description": "Studio inventory items."
-        }
-      },
-      {
-        "path": "/staffMembers/{emailId}",
-        "definition": {
-          "schema": { "$ref": "#/backend/entities/StaffMember" },
-          "description": "Authorized personnel registry."
-        }
-      },
-      {
-        "path": "/salesTransactions/{transactionId}",
-        "definition": {
-          "schema": { "$ref": "#/backend/entities/SalesTransaction" },
-          "description": "Boutique sales records."
-        }
-      }
-    ]
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Studio inventory items."
+    },
+    "/staffMembers/{emailId}": {
+      "schema": "StaffMember",
+      "description": "Authorized personnel registry."
+    },
+    "/salesTransactions/{transactionId}": {
+      "schema": "SalesTransaction",
+      "description": "Boutique sales records."
+    }
   }
 }

@@ -248,8 +248,9 @@ export default function HistoryPage() {
       {/* Invoice Modal */}
       <Dialog open={!!viewingSale} onOpenChange={(open) => !open && setViewingSale(null)}>
         <DialogContent className="sm:max-w-[500px] bg-card border-white/10 text-white p-0 overflow-hidden print-receipt">
-          <DialogHeader className="p-0 h-0 overflow-hidden sr-only">
-            <DialogTitle>Electronic Sales Invoice Audit</DialogTitle>
+          <DialogHeader className="p-0 h-0 overflow-hidden">
+             <DialogTitle className="sr-only">Electronic Sales Invoice Audit</DialogTitle>
+             <DialogDescription className="sr-only">Detailed breakdown of transaction record.</DialogDescription>
           </DialogHeader>
           <ReceiptModal sale={viewingSale} />
         </DialogContent>

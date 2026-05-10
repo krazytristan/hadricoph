@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -74,7 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [isMasterAdmin, staffProfile]);
 
   const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff', '/generate-reports'];
-  const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
+  const isStaffPath = staffOnlyPaths.some(p => pathname?.startsWith(p));
   
   const isAuthorized = useMemo(() => {
     if (isUserLoading || (user && isProfileLoading)) return false;
@@ -88,7 +89,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       if (!user) {
         const publicPaths = ['/', '/login', '/collections'];
-        if (!publicPaths.includes(pathname)) {
+        if (!publicPaths.includes(pathname || '')) {
           router.push('/login');
         }
       } else if (isStaffPath && !isAuthorized) {

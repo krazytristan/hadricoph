@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { 
@@ -35,6 +35,11 @@ import { Separator } from '@/components/ui/separator';
 export default function LandingPage() {
   const db = useFirestore();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const featuredQuery = useMemoFirebase(() => {
     return query(
@@ -52,6 +57,14 @@ export default function LandingPage() {
       element.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  if (!mounted) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background">
+        <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary selection:text-black">
@@ -244,7 +257,7 @@ export default function LandingPage() {
         {/* Visit Us Section */}
         <section id="studio" className="w-full py-32 bg-card/30 scroll-mt-20">
           <div className="container px-6 mx-auto">
-             <div className="bg-background rounded-[4rem] overflow-hidden border border-white/5 shadow-3xl grid lg:grid-cols-12">
+             <div className="bg-background rounded-[4rem] overflow-hidden border border-white/5 shadow-2xl grid lg:grid-cols-12">
                 <div className="lg:col-span-7 p-12 md:p-24 space-y-12">
                    <div className="space-y-6">
                       <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
@@ -327,7 +340,7 @@ export default function LandingPage() {
 
       {/* Product Narrative Modal */}
       <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
-        <DialogContent className="sm:max-w-[900px] p-0 bg-card border-white/10 overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.8)]">
+        <DialogContent className="sm:max-w-[900px] p-0 bg-card border-white/10 overflow-hidden shadow-2xl">
           <DialogHeader className="sr-only">
             <DialogTitle>{selectedProduct?.name}</DialogTitle>
           </DialogHeader>

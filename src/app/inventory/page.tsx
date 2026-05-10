@@ -368,7 +368,7 @@ export default function InventoryPage() {
         <DialogContent className="sm:max-w-[750px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-white">Edit Product</DialogTitle>
-            <DialogDescription>Update inventory and showcase settings for this luxury piece.</DialogDescription>
+            <DialogDescription>Update inventory and showcase settings for this premium piece.</DialogDescription>
           </DialogHeader>
           {editingProduct && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">

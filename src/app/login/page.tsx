@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -291,7 +290,7 @@ export default function LoginPage() {
               <p className="text-[9px] text-muted-foreground leading-relaxed">
                 Use <b>admin@hadrico.ph</b> with the default key <b>password123</b>. 
                 <br /><br />
-                <b>Important:</b> If you receive a configuration error, ensure <b>Email/Password</b> sign-in is enabled in your Firebase Console (Authentication > Sign-in method).
+                <b>Important:</b> If you receive a configuration error, ensure <b>Email/Password</b> sign-in is enabled in your Firebase Console (Authentication &gt; Sign-in method).
               </p>
             </div>
           </div>

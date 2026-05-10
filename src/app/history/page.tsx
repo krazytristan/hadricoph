@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -330,7 +329,7 @@ ${sale.paymentType === 'Cash' ? `
 Amount Received: ₱${sale.amountTendered || sale.totalAmount}
 Change Due: ₱${sale.changeDue || 0}` : ''}
 ---------------------------------
-Generated for Studio Record Keeping.
+Generated for Boutique Portal Archive.
     `;
 
     const blob = new Blob([auditText], { type: 'text/plain' });

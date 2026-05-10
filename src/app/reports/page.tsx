@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -172,7 +171,7 @@ export default function IntelligencePage() {
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight flex items-center gap-3">
               <Sparkles className="size-6 text-primary" /> Studio Intelligence
             </h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Luxe Performance Insights • Updated: {syncTime}</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Premium Performance Insights • Updated: {syncTime}</p>
           </div>
           <Button asChild className="bg-primary text-black font-bold text-[10px] uppercase tracking-widest h-9 px-6 rounded-full shadow-lg">
             <Link href="/generate-reports"><FileText className="size-3.5 mr-2" /> Document Generator</Link>
@@ -230,7 +229,7 @@ export default function IntelligencePage() {
                   <CardDescription className="text-[10px] uppercase tracking-widest">Transaction velocity</CardDescription>
                 </div>
                 <Activity className="size-4 text-emerald-500" />
-             </CardHeader>
+             </Header>
              <CardContent className="h-[300px] p-6">
                 <ResponsiveContainer width="100%" height="100%">
                    <LineChart data={chartData}>

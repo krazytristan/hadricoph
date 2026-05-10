@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -225,7 +224,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <DialogContent className="sm:max-w-[425px] bg-card border-white/10 [&>button]:hidden">
           <DialogHeader>
             <DialogTitle className="text-white flex items-center gap-2 font-headline uppercase tracking-tighter"><Lock className="size-5 text-primary" /> Secure Access Required</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs italic">Identity confirmation is required to access the studio portal.</DialogDescription>
+            <DialogDescription className="text-muted-foreground text-xs italic">Identity confirmation is required to access the boutique portal.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">

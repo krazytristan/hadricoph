@@ -6,33 +6,36 @@ A premium Point of Sale (POS) and Administrative Portal for HadriCo Clothing Sho
 
 To host your boutique portal publicly on the Firebase Free Tier, follow these exact steps:
 
-### 1. Download Your Code
-Click the **"Export"** or **"Download"** button in your Firebase Studio interface to download the entire project as a ZIP file to your computer.
+### 1. Export Your Project
+1.  In the Firebase Studio interface, click the **"Export"** or **"Download"** button.
+2.  Save the ZIP file to your computer and extract it into a new folder.
 
 ### 2. Prepare Your GitHub Repository
-1.  Extract the ZIP file.
-2.  Open your terminal in that folder and run:
+1.  Go to [GitHub](https://github.com/) and create a new **Private** repository named `hadrico-portal`.
+2.  Open a terminal (command prompt) in your project folder.
+3.  Initialize Git and push your code:
     ```bash
     git init
     git add .
     git commit -m "Initial boutique portal launch"
+    git branch -M main
+    git remote add origin https://github.com/YOUR_USERNAME/hadrico-portal.git
+    git push -u origin main
     ```
-3.  Go to [GitHub](https://github.com/), create a new **Private** repository named `hadrico-portal`.
-4.  Follow the instructions on GitHub to "push an existing repository from the command line."
 
 ### 3. Firebase Console Setup
 1.  Go to the [Firebase Console](https://console.firebase.com/).
-2.  Select your project.
+2.  Select your boutique project.
 3.  Navigate to **Build > App Hosting** in the sidebar.
 4.  Click **"Get Started"** and connect your GitHub account.
 
 ### 4. Create Your Backend
-1.  Select your GitHub repository (`hadrico-portal`) and the branch (usually `main`).
-2.  The root directory should be `/`.
+1.  Select your `hadrico-portal` repository and the `main` branch.
+2.  Leave the root directory as `/`.
 3.  Click **"Finish and Deploy"**.
 
 ### 5. Access Your Portal
-Once the build completes (3-5 minutes), Firebase will provide a URL like `https://hadrico-portal.web.app`. Your boutique is now live!
+Once the build completes (usually 3-5 minutes), Firebase will provide a live URL like `https://hadrico-portal.web.app`. Your boutique is now live!
 
 ## 🛠 Features
 

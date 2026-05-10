@@ -146,7 +146,7 @@ export default function CustomersPage() {
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm uppercase tracking-tight">{customer.firstName} {customer.lastName}</span>
-                            <span className="text-[9px] text-primary font-bold uppercase tracking-tighter opacity-70">Luxe Member</span>
+                            <span className="text-[9px] text-primary font-bold uppercase tracking-tighter opacity-70">Premium Member</span>
                           </div>
                         </div>
                       </TableCell>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -104,7 +103,7 @@ export default function TestimonialsPage() {
       quote: quote.trim(),
       author: `${selectedCustomer.firstName} ${selectedCustomer.lastName}`,
       location: selectedCustomer.address || 'Lipa City',
-      role: 'Luxe Society Member',
+      role: 'Premium Society Member',
       customerId: selectedCustomer.id,
       createdAt: new Date().toISOString()
     });
@@ -284,7 +283,7 @@ export default function TestimonialsPage() {
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm font-bold text-white uppercase tracking-tight">{t.author || 'Unknown Member'}</span>
-                            <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-70">Luxe Society</span>
+                            <span className="text-[10px] text-primary font-bold uppercase tracking-tighter opacity-70">Premium Society</span>
                           </div>
                         </div>
                       </TableCell>

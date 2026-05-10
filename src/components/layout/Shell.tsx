@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -13,7 +12,8 @@ import {
   Loader2,
   Lock,
   ShoppingBag,
-  Users
+  Users,
+  FileText
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -116,7 +116,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (isAdmin) {
       items.push(
         { name: 'Team Registry', href: '/staff', icon: Users },
-        { name: 'Business Intel', href: '/reports', icon: BarChart3 }
+        { name: 'Intelligence Reports', href: '/reports', icon: FileText }
       );
     }
     return items;
@@ -164,7 +164,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
-      <aside className="hidden md:flex w-64 flex-col bg-card border-r border-white/5 shadow-2xl">
+      <aside className="hidden md:flex w-64 flex-col bg-card border-r border-white/5 shadow-2xl no-print">
         <div className="p-6 flex flex-col gap-1">
           <Link href="/" className="flex items-center gap-3 mb-6 group">
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl transition-transform group-hover:scale-105 shadow-[0_0_20px_rgba(212,175,55,0.2)]">H</div>
@@ -216,7 +216,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.03),transparent_50%)] scrollbar-hide">
-        <div className="p-4 md:p-8 max-w-[1600px] mx-auto">
+        <div className="p-4 md:p-8 max-w-[1600px] mx-auto print-section">
           {shouldHideProtectedContent ? null : children}
         </div>
       </main>

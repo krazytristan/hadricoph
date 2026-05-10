@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -37,7 +36,9 @@ import {
   Activity,
   CreditCard,
   PieChartIcon,
-  FileText
+  FileText,
+  Printer,
+  Sparkles
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
@@ -184,6 +185,10 @@ export default function ReportsPage() {
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [sales]);
 
+  const handlePrintReport = () => {
+    window.print();
+  };
+
   const handleGenerateFullAudit = () => {
     if (!sales || !products || !mounted) return;
 
@@ -270,37 +275,47 @@ END OF AUDIT
   return (
     <Shell>
       <div className="space-y-6">
+        {/* Report Header for Screen and Print */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Business Intelligence</h1>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex items-center gap-3 mb-2 print-section">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-lg">H</div>
+              <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Intelligence Reports</h1>
+            </div>
+            <div className="flex items-center gap-2 mt-1 no-print">
               <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
                 Luxe performance insights • Last Synced: {syncTime}
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 no-print">
             <Button 
               variant="outline" 
               size="sm" 
               className="font-bold text-[10px] uppercase border-white/10 text-white tracking-widest gap-2 h-9 rounded-full px-6"
-              onClick={() => {
-                setSyncTime(format(new Date(), 'hh:mm:ss a'));
-                toast({ title: "Ledger Synced", description: "The intelligence report has been refreshed." });
-              }}
+              onClick={handlePrintReport}
             >
-              <History className="size-3.5" />
-              Sync Ledger
+              <Printer className="size-3.5 text-primary" />
+              Print Audit Template
             </Button>
             <Button 
               className="font-bold text-[10px] uppercase tracking-widest bg-primary text-black gap-2 h-9 rounded-full px-6 shadow-[0_4px_20px_rgba(212,175,55,0.2)]"
               onClick={handleGenerateFullAudit}
             >
               <FileText className="size-3.5" />
-              Generate Full Audit
+              Export Full Audit
             </Button>
           </div>
+        </div>
+
+        {/* Studio Branding for Print Only */}
+        <div className="hidden print:block text-center border-b pb-8 mb-8">
+           <h2 className="text-3xl font-headline font-bold uppercase tracking-tighter">HadriCo Clothing Ph</h2>
+           <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground mt-2">
+             Studio Audit Report • Lipa City Operations
+           </p>
+           <p className="text-[9px] uppercase font-bold mt-4 opacity-40">Generated on {format(new Date(), 'PPP p')}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -339,7 +354,7 @@ END OF AUDIT
                     Performance Period: {weekRange}
                   </CardDescription>
                 </div>
-                <Zap className="size-4 text-primary animate-pulse" />
+                <Zap className="size-4 text-primary animate-pulse no-print" />
               </div>
             </CardHeader>
             <CardContent className="h-[350px] p-6">
@@ -439,7 +454,7 @@ END OF AUDIT
                     <CardTitle className="text-lg text-white font-headline">Order Volume Cycle</CardTitle>
                     <CardDescription className="text-muted-foreground font-medium uppercase text-[10px] tracking-widest">Transaction count per day</CardDescription>
                   </div>
-                  <Activity className="size-4 text-emerald-500" />
+                  <Activity className="size-4 text-emerald-500 no-print" />
                 </div>
              </CardHeader>
              <CardContent className="h-[300px] p-6">
@@ -525,8 +540,8 @@ END OF AUDIT
           </div>
         </div>
 
-        {/* Recent Activity Ledger */}
-        <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
+        {/* Recent Activity Ledger - Hidden on Print */}
+        <Card className="border-white/5 shadow-2xl bg-card overflow-hidden no-print">
           <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg text-white font-headline">Recent Studio Activity</CardTitle>
@@ -625,7 +640,7 @@ END OF AUDIT
           </p>
         </CardContent>
         {isHighlight && (
-          <div className="absolute top-0 right-0 p-2">
+          <div className="absolute top-0 right-0 p-2 no-print">
             <div className="size-2 rounded-full bg-primary animate-ping" />
           </div>
         )}

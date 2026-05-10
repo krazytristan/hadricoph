@@ -67,21 +67,27 @@
   body * {
     visibility: hidden;
   }
-  .print-receipt, .print-receipt * {
+  .print-section, .print-section * {
     visibility: visible;
   }
-  .print-receipt {
+  .print-section {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
     background: white !important;
     color: black !important;
+    padding: 20px !important;
   }
-  .print-receipt * {
+  .print-section * {
     color: black !important;
+    border-color: #eee !important;
   }
-  .print-receipt button, .print-receipt .no-print {
+  .no-print {
     display: none !important;
+  }
+  .recharts-responsive-container {
+    width: 100% !important;
+    height: 300px !important;
   }
 }

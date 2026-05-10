@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -229,7 +230,7 @@ export default function IntelligencePage() {
                   <CardDescription className="text-[10px] uppercase tracking-widest">Transaction velocity</CardDescription>
                 </div>
                 <Activity className="size-4 text-emerald-500" />
-             </Header>
+             </CardHeader>
              <CardContent className="h-[300px] p-6">
                 <ResponsiveContainer width="100%" height="100%">
                    <LineChart data={chartData}>

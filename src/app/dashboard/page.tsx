@@ -157,6 +157,7 @@ export default function DashboardPage() {
   const handleCheckout = (method: 'Cash' | 'Card' | 'GCash' | 'Maya', tendered?: number, change?: number, reference?: string) => {
     if (cart.length === 0 || !user) return;
 
+    // HD + 8 digits format
     const randomDigits = Math.floor(Math.random() * 100000000).toString().padStart(8, '0');
     const transactionId = `HD${randomDigits}`;
     

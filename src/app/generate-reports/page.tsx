@@ -15,7 +15,11 @@ import {
   Info,
   Users,
   Package,
-  DollarSign
+  DollarSign,
+  TrendingUp,
+  CreditCard,
+  Hash,
+  Receipt
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
@@ -75,15 +79,33 @@ export default function GenerateReportsPage() {
 
     if (reportType === 'Financial') {
       const totalRev = sales.reduce((acc, s) => acc + s.totalAmount, 0);
+      const totalDiscounts = sales.reduce((acc, s) => acc + (s.discountAmount || 0), 0);
       content += `TOTAL REVENUE: ₱${totalRev.toLocaleString()}\n`;
+      content += `TOTAL DISCOUNTS: ₱${totalDiscounts.toLocaleString()}\n`;
+      content += `TOTAL TRANSACTIONS: ${sales.length}\n`;
+      content += `AVG ORDER VALUE: ₱${(sales.length > 0 ? totalRev / sales.length : 0).toLocaleString()}\n`;
     } else if (reportType === 'Staff') {
       content += `STAFF PERFORMANCE BREAKDOWN:\n`;
-      const staffMap: Record<string, number> = {};
-      sales.forEach(s => staffMap[s.staffMemberId] = (staffMap[s.staffMemberId] || 0) + s.totalAmount);
-      Object.entries(staffMap).forEach(([id, amt]) => content += `- ${id}: ₱${amt.toLocaleString()}\n`);
+      const staffMap: Record<string, { revenue: number, count: number }> = {};
+      sales.forEach(s => {
+        if (!staffMap[s.staffMemberId]) staffMap[s.staffMemberId] = { revenue: 0, count: 0 };
+        staffMap[s.staffMemberId].revenue += s.totalAmount;
+        staffMap[s.staffMemberId].count += 1;
+      });
+      Object.entries(staffMap).forEach(([id, data]) => {
+        content += `- ${id}: ₱${data.revenue.toLocaleString()} (${data.count} Sales)\n`;
+      });
     } else if (reportType === 'Inventory') {
-      content += `TOTAL ITEMS: ${products.length}\n`;
+      const totalStockVal = products.reduce((acc, p) => acc + (p.price * p.stock), 0);
+      content += `TOTAL UNIQUE SKUS: ${products.length}\n`;
+      content += `ESTIMATED STOCK VALUE: ₱${totalStockVal.toLocaleString()}\n\n`;
+      content += `CRITICAL STOCK ALERT (UNDER 10 UNITS):\n`;
       products.filter(p => p.stock < 10).forEach(p => content += `- ${p.name}: ${p.stock} units\n`);
+    } else if (reportType === 'Sales') {
+      content += `DETAILED SALES LEDGER:\n`;
+      sales.forEach(s => {
+        content += `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd')}] ID: ${s.id} | ${s.paymentType} | ₱${s.totalAmount.toLocaleString()}\n`;
+      });
     }
 
     const blob = new Blob([content], { type: 'text/plain' });
@@ -93,7 +115,7 @@ export default function GenerateReportsPage() {
     link.download = `HadriCo-${reportType}-${now}.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    toast({ title: "Audit Saved", description: "Document downloaded for records." });
+    toast({ title: "Audit Saved", description: "Document downloaded for boutique records." });
   };
 
   if (!mounted || isSalesLoading || isProductsLoading) {
@@ -119,10 +141,10 @@ export default function GenerateReportsPage() {
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="h-11 rounded-full border-white/10 text-white font-bold text-[10px] uppercase tracking-widest px-8" onClick={handlePrint}>
-              <Printer className="size-4 mr-2 text-primary" /> Print Template
+              <Printer className="size-4 mr-2 text-primary" /> Print Audit
             </Button>
             <Button className="h-11 rounded-full bg-primary text-black font-bold text-[10px] uppercase tracking-widest px-8 shadow-xl" onClick={handleSaveAudit}>
-              <Download className="size-4 mr-2" /> Save Audit
+              <Download className="size-4 mr-2" /> Save Audit (TXT)
             </Button>
           </div>
         </div>
@@ -164,7 +186,7 @@ export default function GenerateReportsPage() {
                     <span className="text-[10px] font-bold uppercase tracking-widest">Doc Info</span>
                   </div>
                   <p className="text-[10px] text-muted-foreground leading-relaxed italic">
-                    All generated reports are verified by the {staffProfile?.role || 'authorized'} session.
+                    All reports are generated in real-time and verified by the authorized session of {staffProfile?.firstName || 'System'}.
                   </p>
                 </div>
               </CardContent>
@@ -172,7 +194,7 @@ export default function GenerateReportsPage() {
           </div>
 
           <div className="lg:col-span-8">
-            <div className="bg-white text-black min-h-[1000px] shadow-[0_0_50px_rgba(0,0,0,0.5)] rounded-sm p-12 mx-auto relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section">
+            <div className="bg-white text-black min-h-[1050px] shadow-[0_0_50px_rgba(0,0,0,0.5)] rounded-sm p-12 mx-auto relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section">
               <div className="flex justify-between items-start border-b-2 border-black pb-8 mb-12">
                 <div className="space-y-2">
                   <div className="w-16 h-16 bg-black text-white flex items-center justify-center font-bold text-4xl mb-4">H</div>
@@ -183,8 +205,8 @@ export default function GenerateReportsPage() {
                   </div>
                 </div>
                 <div className="text-right space-y-1">
-                  <Badge variant="outline" className="border-black text-black font-bold uppercase text-[10px] px-4 py-1 rounded-none">Studio Copy</Badge>
-                  <p className="text-[10px] font-bold uppercase tracking-widest pt-4">Ref: {format(new Date(), 'yyyy-MM-dd')}/AUDIT</p>
+                  <Badge variant="outline" className="border-black text-black font-bold uppercase text-[10px] px-4 py-1 rounded-none">Studio Archive Copy</Badge>
+                  <p className="text-[10px] font-bold uppercase tracking-widest pt-4">Ref: {format(new Date(), 'yyyy-MM-dd')}/AUDIT-{reportType.toUpperCase()}</p>
                 </div>
               </div>
 
@@ -193,45 +215,87 @@ export default function GenerateReportsPage() {
                   <h3 className="text-4xl font-headline font-bold uppercase tracking-tighter border-y border-black/10 py-4">
                     {reportType} Studio Audit
                   </h3>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.3em] mt-4 opacity-60">Reporting Period: {format(new Date(), 'MMMM 01')} - {format(new Date(), 'MMMM dd, yyyy')}</p>
                 </div>
 
                 {reportType === 'Financial' && (
-                  <div className="space-y-8">
+                  <div className="space-y-10">
                     <div className="grid grid-cols-2 gap-8">
-                      <div className="p-8 border-2 border-black space-y-2 text-center">
+                      <div className="p-8 border-2 border-black space-y-2 text-center bg-black/5">
                         <DollarSign className="size-6 mx-auto mb-2" />
-                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Total Revenue</p>
+                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Gross Revenue</p>
                         <p className="text-3xl font-headline font-bold">₱{sales?.reduce((acc, s) => acc + s.totalAmount, 0).toLocaleString()}</p>
                       </div>
                       <div className="p-8 border-2 border-black space-y-2 text-center">
-                        <Package className="size-6 mx-auto mb-2" />
-                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Orders Processed</p>
-                        <p className="text-3xl font-headline font-bold">{sales?.length} Items</p>
+                        <TrendingUp className="size-6 mx-auto mb-2" />
+                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Avg Order Value</p>
+                        <p className="text-3xl font-headline font-bold">
+                           ₱{(sales && sales.length > 0 ? sales.reduce((acc, s) => acc + s.totalAmount, 0) / sales.length : 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                        </p>
                       </div>
                     </div>
+                    
+                    <div className="space-y-4">
+                       <h4 className="text-xs font-bold uppercase tracking-widest border-b border-black pb-2">Financial Breakdown</h4>
+                       <div className="grid grid-cols-2 gap-x-12 gap-y-4 text-[11px] font-medium">
+                          <div className="flex justify-between border-b border-black/5 pb-2"><span>Total Transactions</span><span className="font-bold">{sales?.length}</span></div>
+                          <div className="flex justify-between border-b border-black/5 pb-2"><span>Applied Discounts</span><span className="font-bold">₱{sales?.reduce((acc, s) => acc + (s.discountAmount || 0), 0).toLocaleString()}</span></div>
+                          <div className="flex justify-between border-b border-black/5 pb-2"><span>Digital Channel (Maya/GCash)</span><span className="font-bold">₱{sales?.filter(s => s.paymentType !== 'Cash').reduce((acc, s) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
+                          <div className="flex justify-between border-b border-black/5 pb-2"><span>Physical Cash (Vault)</span><span className="font-bold">₱{sales?.filter(s => s.paymentType === 'Cash').reduce((acc, s) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
+                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {reportType === 'Sales' && (
+                  <div className="space-y-6">
+                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Transaction Ledger (Recent)</h4>
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
+                          <th className="py-3">Date</th>
+                          <th className="py-3">Reference ID</th>
+                          <th className="py-3">Method</th>
+                          <th className="py-3 text-right">Net Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sales?.slice(0, 15).map(s => (
+                          <tr key={s.id} className="border-b border-black/5 text-[10px] font-bold">
+                            <td className="py-3">{format(new Date(s.transactionDateTime), 'MMM dd')}</td>
+                            <td className="py-3 font-mono">{s.id}</td>
+                            <td className="py-3 uppercase">{s.paymentType}</td>
+                            <td className="py-3 text-right">₱{s.totalAmount.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="text-[8px] italic opacity-40 text-center mt-4">* Displaying top 15 records. See TXT export for full ledger.</p>
                   </div>
                 )}
 
                 {reportType === 'Staff' && (
                   <div className="space-y-8">
-                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black/5 pb-2">Staff Sales Ranking</h4>
+                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Staff Sales Ranking</h4>
                     <table className="w-full text-left">
                       <thead>
-                        <tr className="border-b border-black/10 text-[10px] font-bold uppercase">
-                          <th className="py-2">Staff Identity</th>
-                          <th className="py-2 text-right">Transaction Count</th>
-                          <th className="py-2 text-right">Total Revenue</th>
+                        <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
+                          <th className="py-3">Staff Identity</th>
+                          <th className="py-3 text-center">Volume</th>
+                          <th className="py-3 text-right">Revenue Share</th>
                         </tr>
                       </thead>
                       <tbody>
                         {Object.entries(sales?.reduce((acc, s) => {
-                          acc[s.staffMemberId] = (acc[s.staffMemberId] || 0) + s.totalAmount;
+                          if (!acc[s.staffMemberId]) acc[s.staffMemberId] = { rev: 0, count: 0 };
+                          acc[s.staffMemberId].rev += s.totalAmount;
+                          acc[s.staffMemberId].count += 1;
                           return acc;
-                        }, {} as Record<string, number>) || {}).map(([id, amt]) => (
+                        }, {} as Record<string, { rev: number, count: number }>) || {}).sort((a, b) => b[1].rev - a[1].rev).map(([id, data]) => (
                           <tr key={id} className="border-b border-black/5 text-[11px] font-bold">
-                            <td className="py-3 uppercase">{id.split('@')[0]}</td>
-                            <td className="py-3 text-right">{sales?.filter(s => s.staffMemberId === id).length}</td>
-                            <td className="py-3 text-right">₱{amt.toLocaleString()}</td>
+                            <td className="py-4 uppercase">{id.split('@')[0]}</td>
+                            <td className="py-4 text-center">{data.count}</td>
+                            <td className="py-4 text-right">₱{data.rev.toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -240,22 +304,37 @@ export default function GenerateReportsPage() {
                 )}
 
                 {reportType === 'Inventory' && (
-                  <div className="space-y-8">
-                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black/5 pb-2">Critical Stock Levels</h4>
+                  <div className="space-y-10">
+                    <div className="grid grid-cols-2 gap-8">
+                      <div className="p-8 border-2 border-black space-y-2 text-center bg-black/5">
+                         <Package className="size-6 mx-auto mb-2" />
+                         <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Unique SKUs</p>
+                         <p className="text-3xl font-headline font-bold">{products?.length}</p>
+                      </div>
+                      <div className="p-8 border-2 border-black space-y-2 text-center">
+                         <DollarSign className="size-6 mx-auto mb-2" />
+                         <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Total Stock Value</p>
+                         <p className="text-3xl font-headline font-bold">
+                           ₱{products?.reduce((acc, p) => acc + (p.price * p.stock), 0).toLocaleString()}
+                         </p>
+                      </div>
+                    </div>
+
+                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Critical Stock Levels (Reorder Alert)</h4>
                     <table className="w-full text-left">
                       <thead>
-                        <tr className="border-b border-black/10 text-[10px] font-bold uppercase">
-                          <th className="py-2">Item</th>
-                          <th className="py-2">SKU</th>
-                          <th className="py-2 text-right">Stock</th>
+                        <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
+                          <th className="py-3">Item Name</th>
+                          <th className="py-3">SKU</th>
+                          <th className="py-3 text-right">Current Stock</th>
                         </tr>
                       </thead>
                       <tbody>
                         {products?.filter(p => p.stock < 10).map(p => (
                           <tr key={p.id} className="border-b border-black/5 text-[11px] font-bold">
-                            <td className="py-3 uppercase">{p.name}</td>
-                            <td className="py-3 font-mono text-[9px]">{p.sku || 'N/A'}</td>
-                            <td className="py-3 text-right text-red-600">{p.stock}</td>
+                            <td className="py-4 uppercase">{p.name}</td>
+                            <td className="py-4 font-mono text-[9px]">{p.sku || 'N/A'}</td>
+                            <td className="py-4 text-right text-red-600 font-bold">{p.stock} Units</td>
                           </tr>
                         ))}
                       </tbody>
@@ -263,13 +342,18 @@ export default function GenerateReportsPage() {
                   </div>
                 )}
 
-                <div className="pt-24 grid grid-cols-2 gap-12">
+                <div className="pt-32 grid grid-cols-2 gap-12">
                   <div className="space-y-8">
                     <div className="border-b border-black w-full" />
-                    <div className="text-[10px] font-bold uppercase tracking-widest">
-                      <p>Authorized Signature</p>
-                      <p className="opacity-40">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System Admin'}</p>
+                    <div className="text-[9px] font-bold uppercase tracking-widest">
+                      <p>Authorized Studio Signature</p>
+                      <p className="opacity-40">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System Administrator'}</p>
                     </div>
+                  </div>
+                  <div className="space-y-8 flex flex-col items-end justify-end">
+                     <p className="text-[8px] font-bold uppercase tracking-widest opacity-30 text-right">
+                       Document Authenticated via <br /> HadriCo Luxe Cloud Portal
+                     </p>
                   </div>
                 </div>
               </div>

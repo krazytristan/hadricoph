@@ -28,7 +28,8 @@ import {
   User,
   CreditCard,
   Banknote,
-  Smartphone
+  Smartphone,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -104,6 +105,31 @@ export default function HistoryPage() {
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
   const isLoading = isSalesLoading || isProfileLoading || !mounted;
 
+  const handleFullLedgerExport = () => {
+    if (!sales || sales.length === 0) return;
+
+    const header = "TRANSACTION LEDGER EXPORT - HADRICO CLOTHING PH\n";
+    const subheader = `Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}\n`;
+    const separator = "--------------------------------------------------\n";
+    
+    const content = sales.map(s => {
+      return `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | Status: ${s.status} | Total: ₱${s.totalAmount} | Payment: ${s.paymentType}`;
+    }).join('\n');
+
+    const totalRevenue = sales.reduce((acc, s) => acc + s.totalAmount, 0);
+    const summary = `\n${separator}Total Transactions: ${sales.length}\nGross Revenue: ₱${totalRevenue.toLocaleString()}\n${separator}`;
+
+    const blob = new Blob([header + subheader + separator + content + summary], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Studio-Ledger-${format(new Date(), 'yyyy-MM-dd')}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+    
+    toast({ title: "Ledger Exported", description: "The full transaction history has been saved." });
+  };
+
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {
       toast({ variant: "destructive", title: "Denied", description: "Insufficient credentials." });
@@ -135,9 +161,12 @@ export default function HistoryPage() {
               <Calendar className="size-3.5 text-primary" />
               Filter Records
             </Button>
-            <Button className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.1)] text-[9px] uppercase tracking-widest h-9 px-6 rounded-full">
+            <Button 
+              className="gap-2 bg-primary text-black font-bold shadow-[0_0_15px_rgba(212,175,55,0.1)] text-[9px] uppercase tracking-widest h-9 px-6 rounded-full"
+              onClick={handleFullLedgerExport}
+            >
               <Download className="size-3.5" />
-              Export Audit
+              Export Bulk Audit
             </Button>
           </div>
         </div>

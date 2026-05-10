@@ -36,7 +36,8 @@ import {
   History,
   Activity,
   CreditCard,
-  PieChartIcon
+  PieChartIcon,
+  FileText
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
@@ -140,6 +141,13 @@ export default function ReportsPage() {
     return { totalRevenue, totalSales, avgOrderValue, totalDiscounts, monthlyRevenue, annualRevenue };
   }, [sales]);
 
+  const weekRange = useMemo(() => {
+    if (!mounted) return '';
+    const start = startOfWeek(new Date(), { weekStartsOn: 1 });
+    const end = endOfWeek(new Date(), { weekStartsOn: 1 });
+    return `${format(start, 'MMM dd')} - ${format(end, 'MMM dd, yyyy')}`;
+  }, [mounted]);
+
   const chartData = useMemo(() => {
     if (!sales || !mounted) return [];
     
@@ -160,7 +168,7 @@ export default function ReportsPage() {
       const totalCount = daySales.length;
 
       return {
-        day: format(day, 'EEE'),
+        day: format(day, 'EEE dd'),
         revenue: totalRevenue,
         volume: totalCount
       };
@@ -175,6 +183,49 @@ export default function ReportsPage() {
     });
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [sales]);
+
+  const handleGenerateFullAudit = () => {
+    if (!sales || !products || !mounted) return;
+
+    const financialSummary = `
+FINANCIAL SUMMARY
+-----------------
+Total Revenue: ₱${stats.totalRevenue.toLocaleString()}
+Annual Revenue (${format(new Date(), 'yyyy')}): ₱${stats.annualRevenue.toLocaleString()}
+Monthly Revenue (${format(new Date(), 'MMM')}): ₱${stats.monthlyRevenue.toLocaleString()}
+Average Order Value: ₱${Math.round(stats.avgOrderValue).toLocaleString()}
+Total Sales Volume: ${stats.totalSales}
+Total Discounts Given: ₱${stats.totalDiscounts.toLocaleString()}
+    `;
+
+    const inventoryAudit = `
+INVENTORY HEALTH
+----------------
+Total Products: ${products.length}
+Low Stock Items (<10):
+${products.filter(p => p.stock < 10).map(p => `- ${p.name}: ${p.stock} units left`).join('\n') || 'None'}
+    `;
+
+    const fullReport = `
+HADRICO CLOTHING SHOP - CONSOLIDATED STUDIO AUDIT
+Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}
+--------------------------------------------------
+${financialSummary}
+${inventoryAudit}
+--------------------------------------------------
+END OF AUDIT
+    `;
+
+    const blob = new Blob([fullReport], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Full-Studio-Audit-${format(new Date(), 'yyyy-MM-dd')}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+    
+    toast({ title: "Audit Generated", description: "Consolidated studio report has been downloaded." });
+  };
 
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {
@@ -244,10 +295,10 @@ export default function ReportsPage() {
             </Button>
             <Button 
               className="font-bold text-[10px] uppercase tracking-widest bg-primary text-black gap-2 h-9 rounded-full px-6 shadow-[0_4px_20px_rgba(212,175,55,0.2)]"
-              onClick={() => toast({ title: "Report Generated", description: "CSV export ready for download." })}
+              onClick={handleGenerateFullAudit}
             >
-              <Download className="size-3.5" />
-              Export CSV
+              <FileText className="size-3.5" />
+              Generate Full Audit
             </Button>
           </div>
         </div>
@@ -284,7 +335,9 @@ export default function ReportsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="text-lg text-white font-headline">Weekly Revenue Flow</CardTitle>
-                  <CardDescription className="text-muted-foreground font-medium uppercase text-[10px] tracking-widest">Performance trend by day</CardDescription>
+                  <CardDescription className="text-muted-foreground font-medium uppercase text-[10px] tracking-widest">
+                    Performance Period: {weekRange}
+                  </CardDescription>
                 </div>
                 <Zap className="size-4 text-primary animate-pulse" />
               </div>

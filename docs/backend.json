@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "Product": {
@@ -141,6 +140,34 @@
         }
       },
       "required": ["id", "transactionDateTime", "staffMemberId", "totalAmount", "paymentType", "status"]
+    },
+    "Testimonial": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Testimonial",
+      "type": "object",
+      "description": "Client feedback and reflection narrative.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "author", "quote", "createdAt"]
     }
   },
   "auth": {
@@ -158,6 +185,10 @@
     "/salesTransactions/{transactionId}": {
       "schema": "SalesTransaction",
       "description": "Boutique sales records."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": "Testimonial",
+      "description": "Public client reflections."
     }
   }
 }

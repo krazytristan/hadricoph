@@ -18,11 +18,12 @@ import {
   Facebook,
   Smartphone,
   CheckCircle2,
-  ImageIcon
+  ImageIcon,
+  Quote
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit } from 'firebase/firestore';
-import { Product } from './types';
+import { collection, query, where, limit, orderBy } from 'firebase/firestore';
+import { Product, Testimonial } from './types';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -52,6 +53,18 @@ export default function LandingPage() {
   }, [db, mounted]);
 
   const { data: featuredProducts, isLoading: isProductsLoading } = useCollection<Product>(featuredQuery);
+
+  // Fetch Testimonials
+  const testimonialsQuery = useMemoFirebase(() => {
+    if (!mounted) return null;
+    return query(
+      collection(db, 'testimonials'),
+      orderBy('createdAt', 'desc'),
+      limit(3)
+    );
+  }, [db, mounted]);
+
+  const { data: testimonials, isLoading: isTestimonialsLoading } = useCollection<Testimonial>(testimonialsQuery);
 
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
@@ -84,6 +97,7 @@ export default function LandingPage() {
         <nav className="ml-auto flex gap-4 sm:gap-8 items-center">
           <button onClick={() => scrollToSection('featured')} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Signature Edit</button>
           <button onClick={() => scrollToSection('philosophy')} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Philosophy</button>
+          <button onClick={() => scrollToSection('reflections')} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">Reflections</button>
           <button onClick={() => scrollToSection('studio')} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors hidden lg:block">The Studio</button>
           <div className="h-4 w-px bg-white/10 hidden md:block" />
           <Button asChild variant="ghost" className="text-white hover:text-primary hover:bg-white/5 text-[10px] font-bold uppercase tracking-widest gap-2">
@@ -275,6 +289,51 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Client Reflections (Testimonials) */}
+        <section id="reflections" className="w-auto py-24 md:py-32 bg-card border-b border-white/5 scroll-mt-20">
+          <div className="container px-6 mx-auto">
+             <div className="text-center space-y-6 mb-16 md:mb-24">
+                <div className="inline-flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
+                  <div className="h-px w-8 bg-primary" /> Client Reflections
+                </div>
+                <h2 className="text-3xl md:text-6xl font-bold text-white font-headline uppercase leading-none tracking-tighter">Voices of the <span className="text-primary">Studio</span></h2>
+                <p className="max-w-2xl mx-auto text-muted-foreground text-sm md:text-lg font-medium opacity-60">Experiences curated from our Lipa City boutique patrons.</p>
+             </div>
+
+             {isTestimonialsLoading ? (
+               <div className="flex justify-center py-24">
+                  <Loader2 className="size-10 animate-spin text-primary opacity-20" />
+               </div>
+             ) : testimonials && testimonials.length > 0 ? (
+               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+                  {testimonials.map((t) => (
+                    <div key={t.id} className="relative group p-8 rounded-[2rem] bg-background/50 border border-white/5 hover:border-primary/20 transition-all duration-500">
+                       <Quote className="absolute top-8 right-8 size-10 text-primary/10 group-hover:text-primary/20 transition-colors" />
+                       <div className="space-y-6 relative z-10">
+                          <p className="text-white text-sm md:text-base leading-relaxed font-medium italic opacity-80">
+                            "{t.quote}"
+                          </p>
+                          <div className="pt-4 flex items-center gap-4">
+                             <div className="size-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary font-bold text-sm uppercase border border-white/5 shadow-inner">
+                                {t.author?.[0]}
+                             </div>
+                             <div className="flex flex-col">
+                                <span className="text-sm font-bold text-white uppercase tracking-tight">{t.author}</span>
+                                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">{t.location || 'Patron'}</span>
+                             </div>
+                          </div>
+                       </div>
+                    </div>
+                  ))}
+               </div>
+             ) : (
+               <div className="py-24 text-center border border-dashed border-white/10 rounded-[2rem] opacity-30">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.3em]">Reflections Arriving Soon</p>
+               </div>
+             )}
+          </div>
+        </section>
+
         {/* Visit Us Section */}
         <section id="studio" className="w-full py-24 md:py-32 bg-card/30 scroll-mt-20">
           <div className="container px-6 mx-auto">
@@ -348,14 +407,14 @@ export default function LandingPage() {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[300px] md:size-[600px] bg-primary/5 blur-[100px] md:blur-[150px] rounded-full pointer-events-none" />
           <div className="container px-6 mx-auto space-y-8 md:space-y-12 relative z-10">
              <h2 className="text-4xl sm:text-5xl md:text-8xl font-headline font-bold text-white uppercase tracking-tighter leading-none">
-                Join the <br /> <span className="text-primary italic">HadriCo</span> Society.
+                Experience <br /> <span className="text-primary italic">HadriCo</span> Ph.
              </h2>
              <p className="max-w-2xl mx-auto text-muted-foreground text-sm md:text-lg font-medium opacity-60 uppercase tracking-[0.2em] px-4">
                 Elevate your everyday with HadriCo Ph artisanal minimalist essentials.
              </p>
              <div className="pt-8">
                 <Button asChild size="lg" className="w-full sm:w-auto bg-primary text-black font-bold h-16 px-16 rounded-full text-base uppercase tracking-widest shadow-[0_10px_40px_rgba(212,175,55,0.3)] hover:scale-105 transition-all">
-                   <Link href="/collections">Shop Catalog</Link>
+                   <Link href="/collections">Explore Catalog</Link>
                 </Button>
              </div>
           </div>

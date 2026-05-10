@@ -6,28 +6,22 @@ import { Shell } from '@/components/layout/Shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { 
   FileText, 
   Printer, 
   Download, 
   Loader2, 
   Calendar, 
-  ChevronRight, 
-  CheckCircle2, 
-  Package, 
-  DollarSign, 
-  ShoppingBag,
-  Clock,
-  User,
-  Info
+  Info,
+  Users,
+  Package,
+  DollarSign
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { collection, query, orderBy, doc, where } from 'firebase/firestore';
+import { collection, query, orderBy, doc } from 'firebase/firestore';
 import { SalesTransaction, Product, StaffMember } from '../types';
-import { format, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import {
   Select,
   SelectContent,
@@ -36,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type ReportType = 'Financial' | 'Inventory' | 'Sales';
+type ReportType = 'Financial' | 'Inventory' | 'Sales' | 'Staff';
 
 export default function GenerateReportsPage() {
   const db = useFirestore();
@@ -44,7 +38,6 @@ export default function GenerateReportsPage() {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [reportType, setReportType] = useState<ReportType>('Financial');
-  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -83,14 +76,14 @@ export default function GenerateReportsPage() {
     if (reportType === 'Financial') {
       const totalRev = sales.reduce((acc, s) => acc + s.totalAmount, 0);
       content += `TOTAL REVENUE: ₱${totalRev.toLocaleString()}\n`;
-      content += `TRANSACTION COUNT: ${sales.length}\n`;
+    } else if (reportType === 'Staff') {
+      content += `STAFF PERFORMANCE BREAKDOWN:\n`;
+      const staffMap: Record<string, number> = {};
+      sales.forEach(s => staffMap[s.staffMemberId] = (staffMap[s.staffMemberId] || 0) + s.totalAmount);
+      Object.entries(staffMap).forEach(([id, amt]) => content += `- ${id}: ₱${amt.toLocaleString()}\n`);
     } else if (reportType === 'Inventory') {
       content += `TOTAL ITEMS: ${products.length}\n`;
-      content += `LOW STOCK ALERT (<10):\n`;
       products.filter(p => p.stock < 10).forEach(p => content += `- ${p.name}: ${p.stock} units\n`);
-    } else {
-      content += `SALES HISTORY:\n`;
-      sales.slice(0, 20).forEach(s => content += `[${s.id}] ${s.paymentType} - ₱${s.totalAmount}\n`);
     }
 
     const blob = new Blob([content], { type: 'text/plain' });
@@ -100,7 +93,7 @@ export default function GenerateReportsPage() {
     link.download = `HadriCo-${reportType}-${now}.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    toast({ title: "Audit Saved", description: "Document downloaded for studio records." });
+    toast({ title: "Audit Saved", description: "Document downloaded for records." });
   };
 
   if (!mounted || isSalesLoading || isProductsLoading) {
@@ -135,7 +128,6 @@ export default function GenerateReportsPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Controls Sidebar */}
           <div className="lg:col-span-4 space-y-6 no-print">
             <Card className="bg-card border-white/5 shadow-2xl overflow-hidden">
               <CardHeader className="bg-white/5 border-b border-white/5">
@@ -152,7 +144,8 @@ export default function GenerateReportsPage() {
                     <SelectContent className="bg-card border-white/10">
                       <SelectItem value="Financial">Financial Performance</SelectItem>
                       <SelectItem value="Inventory">Inventory Health</SelectItem>
-                      <SelectItem value="Sales">Detailed Sales Audit</SelectItem>
+                      <SelectItem value="Staff">Staff Performance Audit</SelectItem>
+                      <SelectItem value="Sales">Detailed Sales Ledger</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -171,17 +164,15 @@ export default function GenerateReportsPage() {
                     <span className="text-[10px] font-bold uppercase tracking-widest">Doc Info</span>
                   </div>
                   <p className="text-[10px] text-muted-foreground leading-relaxed italic">
-                    All generated reports are verified by the {staffProfile?.role || 'authorized'} session and include the professional HD-format transaction identifiers.
+                    All generated reports are verified by the {staffProfile?.role || 'authorized'} session.
                   </p>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Document Preview Area */}
           <div className="lg:col-span-8">
             <div className="bg-white text-black min-h-[1000px] shadow-[0_0_50px_rgba(0,0,0,0.5)] rounded-sm p-12 mx-auto relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section">
-              {/* Boutique Header */}
               <div className="flex justify-between items-start border-b-2 border-black pb-8 mb-12">
                 <div className="space-y-2">
                   <div className="w-16 h-16 bg-black text-white flex items-center justify-center font-bold text-4xl mb-4">H</div>
@@ -194,30 +185,84 @@ export default function GenerateReportsPage() {
                 <div className="text-right space-y-1">
                   <Badge variant="outline" className="border-black text-black font-bold uppercase text-[10px] px-4 py-1 rounded-none">Studio Copy</Badge>
                   <p className="text-[10px] font-bold uppercase tracking-widest pt-4">Ref: {format(new Date(), 'yyyy-MM-dd')}/AUDIT</p>
-                  <p className="text-[10px] font-bold uppercase tracking-widest">Date: {format(new Date(), 'PPPP')}</p>
                 </div>
               </div>
 
-              {/* Report Body */}
               <div className="space-y-12">
                 <div className="text-center">
                   <h3 className="text-4xl font-headline font-bold uppercase tracking-tighter border-y border-black/10 py-4">
                     {reportType} Studio Audit
                   </h3>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.4em] pt-4 opacity-40">Verified Studio Intelligence Report</p>
                 </div>
 
                 {reportType === 'Financial' && (
-                  <FinancialReportBody sales={sales || []} />
-                )}
-                {reportType === 'Inventory' && (
-                  <InventoryReportBody products={products || []} />
-                )}
-                {reportType === 'Sales' && (
-                  <SalesReportBody sales={sales || []} />
+                  <div className="space-y-8">
+                    <div className="grid grid-cols-2 gap-8">
+                      <div className="p-8 border-2 border-black space-y-2 text-center">
+                        <DollarSign className="size-6 mx-auto mb-2" />
+                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Total Revenue</p>
+                        <p className="text-3xl font-headline font-bold">₱{sales?.reduce((acc, s) => acc + s.totalAmount, 0).toLocaleString()}</p>
+                      </div>
+                      <div className="p-8 border-2 border-black space-y-2 text-center">
+                        <Package className="size-6 mx-auto mb-2" />
+                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Orders Processed</p>
+                        <p className="text-3xl font-headline font-bold">{sales?.length} Items</p>
+                      </div>
+                    </div>
+                  </div>
                 )}
 
-                {/* Authentication Footer */}
+                {reportType === 'Staff' && (
+                  <div className="space-y-8">
+                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black/5 pb-2">Staff Sales Ranking</h4>
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b border-black/10 text-[10px] font-bold uppercase">
+                          <th className="py-2">Staff Identity</th>
+                          <th className="py-2 text-right">Transaction Count</th>
+                          <th className="py-2 text-right">Total Revenue</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(sales?.reduce((acc, s) => {
+                          acc[s.staffMemberId] = (acc[s.staffMemberId] || 0) + s.totalAmount;
+                          return acc;
+                        }, {} as Record<string, number>) || {}).map(([id, amt]) => (
+                          <tr key={id} className="border-b border-black/5 text-[11px] font-bold">
+                            <td className="py-3 uppercase">{id.split('@')[0]}</td>
+                            <td className="py-3 text-right">{sales?.filter(s => s.staffMemberId === id).length}</td>
+                            <td className="py-3 text-right">₱{amt.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {reportType === 'Inventory' && (
+                  <div className="space-y-8">
+                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black/5 pb-2">Critical Stock Levels</h4>
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b border-black/10 text-[10px] font-bold uppercase">
+                          <th className="py-2">Item</th>
+                          <th className="py-2">SKU</th>
+                          <th className="py-2 text-right">Stock</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {products?.filter(p => p.stock < 10).map(p => (
+                          <tr key={p.id} className="border-b border-black/5 text-[11px] font-bold">
+                            <td className="py-3 uppercase">{p.name}</td>
+                            <td className="py-3 font-mono text-[9px]">{p.sku || 'N/A'}</td>
+                            <td className="py-3 text-right text-red-600">{p.stock}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
                 <div className="pt-24 grid grid-cols-2 gap-12">
                   <div className="space-y-8">
                     <div className="border-b border-black w-full" />
@@ -226,138 +271,12 @@ export default function GenerateReportsPage() {
                       <p className="opacity-40">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System Admin'}</p>
                     </div>
                   </div>
-                  <div className="space-y-8">
-                    <div className="border-b border-black w-full" />
-                    <div className="text-[10px] font-bold uppercase tracking-widest">
-                      <p>Official Studio Stamp</p>
-                      <p className="opacity-40">Lipa City Operations</p>
-                    </div>
-                  </div>
                 </div>
-              </div>
-
-              {/* Watermark Overlay (Hidden on Print) */}
-              <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.03] rotate-[-45deg] select-none no-print">
-                <span className="text-9xl font-bold uppercase tracking-[0.2em]">HadriCo Ph</span>
               </div>
             </div>
           </div>
         </div>
       </div>
     </Shell>
-  );
-}
-
-function FinancialReportBody({ sales }: { sales: SalesTransaction[] }) {
-  const stats = useMemo(() => {
-    const total = sales.reduce((acc, s) => acc + s.totalAmount, 0);
-    const gcash = sales.filter(s => s.paymentType === 'GCash').reduce((acc, s) => acc + s.totalAmount, 0);
-    const cash = sales.filter(s => s.paymentType === 'Cash').reduce((acc, s) => acc + s.totalAmount, 0);
-    const card = sales.filter(s => s.paymentType === 'Card').reduce((acc, s) => acc + s.totalAmount, 0);
-    return { total, gcash, cash, card };
-  }, [sales]);
-
-  return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-8">
-        <div className="p-8 border-2 border-black space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Gross Transaction Total</p>
-          <p className="text-4xl font-headline font-bold">₱{stats.total.toLocaleString()}</p>
-        </div>
-        <div className="p-8 border-2 border-black space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Audit Sample Size</p>
-          <p className="text-4xl font-headline font-bold">{sales.length} Sales</p>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black/5 pb-2">Revenue Distribution</h4>
-        <div className="grid grid-cols-3 gap-4">
-           {[
-             { label: 'Digital (GCash)', val: stats.gcash },
-             { label: 'Cash Handling', val: stats.cash },
-             { label: 'Electronic (Card)', val: stats.card }
-           ].map(item => (
-             <div key={item.label} className="space-y-1">
-               <p className="text-[9px] font-bold uppercase opacity-40">{item.label}</p>
-               <p className="text-lg font-bold">₱{item.val.toLocaleString()}</p>
-             </div>
-           ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function InventoryReportBody({ products }: { products: Product[] }) {
-  const lowStock = products.filter(p => p.stock < 10);
-  
-  return (
-    <div className="space-y-8">
-      <div className="space-y-4">
-        <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black/5 pb-2">Critical Stock Alerts</h4>
-        {lowStock.length > 0 ? (
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-black/10 text-[10px] font-bold uppercase">
-                <th className="py-2">Item Identity</th>
-                <th className="py-2">Category</th>
-                <th className="py-2 text-right">Current Stock</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lowStock.map(p => (
-                <tr key={p.id} className="border-b border-black/5 text-[11px] font-bold">
-                  <td className="py-3 uppercase tracking-tight">{p.name} <span className="text-[9px] opacity-40 font-mono">({p.sku || '---'})</span></td>
-                  <td className="py-3 uppercase opacity-60">{p.category}</td>
-                  <td className="py-3 text-right text-red-600">{p.stock} Units</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-xs italic opacity-40">All inventory levels are within signature showcase standards.</p>
-        )}
-      </div>
-
-      <div className="p-8 bg-black/5 border-l-4 border-black space-y-2">
-        <p className="text-[10px] font-bold uppercase tracking-widest opacity-60">Inventory Health Score</p>
-        <p className="text-lg font-bold">Optimal Operating Capacity</p>
-        <p className="text-[9px] uppercase tracking-tighter opacity-40 max-w-sm leading-relaxed">Studio stock reflects curated collections across all major boutique categories.</p>
-      </div>
-    </div>
-  );
-}
-
-function SalesReportBody({ sales }: { sales: SalesTransaction[] }) {
-  return (
-    <div className="space-y-6">
-      <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black/5 pb-2">Audit Ledger (Recent Session)</h4>
-      <table className="w-full text-left">
-        <thead>
-          <tr className="border-b border-black/10 text-[10px] font-bold uppercase">
-            <th className="py-2">Ref ID</th>
-            <th className="py-2">Timestamp</th>
-            <th className="py-2">Authorized</th>
-            <th className="py-2 text-right">Method</th>
-            <th className="py-2 text-right">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sales.slice(0, 15).map(s => (
-            <tr key={s.id} className="border-b border-black/5 text-[10px] font-bold">
-              <td className="py-3 font-mono">{s.id}</td>
-              <td className="py-3 uppercase opacity-60">{format(new Date(s.transactionDateTime), 'MMM dd HH:mm')}</td>
-              <td className="py-3 uppercase tracking-tighter opacity-60">{s.staffMemberId.split('@')[0]}</td>
-              <td className="py-3 text-right uppercase">{s.paymentType}</td>
-              <td className="py-3 text-right">₱{s.totalAmount.toLocaleString()}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="text-[9px] text-center opacity-40 font-bold uppercase tracking-[0.2em] pt-4 italic">
-        Report limited to top 15 records for visual clarity. Save Audit for full ledger.
-      </p>
-    </div>
   );
 }

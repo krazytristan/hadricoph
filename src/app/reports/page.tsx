@@ -26,13 +26,14 @@ import {
   DollarSign, 
   Loader2, 
   Zap, 
-  ArrowRight,
   Activity,
   CalendarDays,
   Sparkles,
   Lock,
   FileText,
-  Package
+  Package,
+  Users,
+  Layers
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
@@ -41,7 +42,7 @@ import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'da
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const COLORS = ['#D4AF37', '#7C3AED', '#007DFE', '#10B981', '#F59E0B'];
+const COLORS = ['#D4AF37', '#10B981', '#007DFE', '#7C3AED', '#F59E0B', '#EF4444'];
 
 export default function IntelligencePage() {
   const db = useFirestore();
@@ -67,11 +68,19 @@ export default function IntelligencePage() {
     return userEmail === 'admin@hadrico.ph' || !!staffProfile;
   }, [mounted, isProfileLoading, user, staffProfile]);
 
+  // Sales Query
   const salesQuery = useMemoFirebase(() => {
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     return query(collection(db, 'salesTransactions'), orderBy('transactionDateTime', 'desc'), limit(1000));
   }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
+
+  // Products Query for Inventory Analytics
+  const productsQuery = useMemoFirebase(() => {
+    if (!mounted || !user || !isAuthorizedStaff) return null;
+    return collection(db, 'products');
+  }, [db, mounted, user, isAuthorizedStaff]);
+  const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   const stats = useMemo(() => {
     if (!sales) return { totalRevenue: 0, totalSales: 0, avgOrderValue: 0, monthlyRevenue: 0, annualRevenue: 0 };
@@ -99,9 +108,35 @@ export default function IntelligencePage() {
 
     return days.map(day => {
       const daySales = sales.filter(s => isSameDay(new Date(s.transactionDateTime), day));
-      return { day: format(day, 'EEE dd'), revenue: daySales.reduce((acc, s) => acc + s.totalAmount, 0), volume: daySales.length };
+      return { 
+        day: format(day, 'EEE dd'), 
+        revenue: daySales.reduce((acc, s) => acc + s.totalAmount, 0), 
+        volume: daySales.length 
+      };
     });
   }, [sales, mounted]);
+
+  const categoryDistribution = useMemo(() => {
+    if (!products) return [];
+    const dist: Record<string, number> = {};
+    products.forEach(p => dist[p.category] = (dist[p.category] || 0) + p.stock);
+    return Object.entries(dist).map(([name, value]) => ({ name, value }));
+  }, [products]);
+
+  const staffPerformance = useMemo(() => {
+    if (!sales) return [];
+    const perf: Record<string, { revenue: number, sales: number }> = {};
+    sales.forEach(s => {
+      const staffKey = s.staffMemberId.split('@')[0];
+      if (!perf[staffKey]) perf[staffKey] = { revenue: 0, sales: 0 };
+      perf[staffKey].revenue += s.totalAmount;
+      perf[staffKey].sales += 1;
+    });
+    return Object.entries(perf)
+      .map(([name, data]) => ({ name, revenue: data.revenue, sales: data.sales }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5);
+  }, [sales]);
 
   const paymentData = useMemo(() => {
     if (!sales) return [];
@@ -125,7 +160,7 @@ export default function IntelligencePage() {
     );
   }
 
-  if (isSalesLoading || isProfileLoading || !mounted) {
+  if (isSalesLoading || isProfileLoading || isProductsLoading || !mounted) {
     return (
       <Shell><div className="h-[60vh] flex flex-col items-center justify-center gap-4"><Loader2 className="size-10 animate-spin text-primary" /><p className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Syncing Intelligence...</p></div></Shell>
     );
@@ -137,12 +172,12 @@ export default function IntelligencePage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight flex items-center gap-3">
-              <Sparkles className="size-6 text-primary" /> Intelligence Analytics
+              <Sparkles className="size-6 text-primary" /> Studio Intelligence
             </h1>
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Luxe Performance Insights • Updated: {syncTime}</p>
           </div>
           <Button asChild className="bg-primary text-black font-bold text-[10px] uppercase tracking-widest h-9 px-6 rounded-full shadow-lg">
-            <Link href="/generate-reports"><FileText className="size-3.5 mr-2" /> Open Report Generator</Link>
+            <Link href="/generate-reports"><FileText className="size-3.5 mr-2" /> Document Generator</Link>
           </Button>
         </div>
 
@@ -156,7 +191,7 @@ export default function IntelligencePage() {
           <Card className="lg:col-span-8 border-white/5 bg-card overflow-hidden">
             <CardHeader className="bg-white/[0.02] border-b border-white/5">
               <CardTitle className="text-lg text-white font-headline">Weekly Revenue Flow</CardTitle>
-              <CardDescription className="text-[10px] uppercase tracking-widest">Performance period: {format(startOfWeek(new Date()), 'MMM dd')} - {format(endOfWeek(new Date()), 'MMM dd, yyyy')}</CardDescription>
+              <CardDescription className="text-[10px] uppercase tracking-widest">Performance period: {format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'MMM dd')} - {format(endOfWeek(new Date(), { weekStartsOn: 1 }), 'MMM dd, yyyy')}</CardDescription>
             </CardHeader>
             <CardContent className="h-[350px] p-6">
               <ResponsiveContainer width="100%" height="100%">
@@ -173,16 +208,16 @@ export default function IntelligencePage() {
 
           <Card className="lg:col-span-4 border-white/5 bg-card overflow-hidden">
             <CardHeader className="bg-white/[0.02] border-b border-white/5">
-              <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Payment Distribution</CardTitle>
+              <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Inventory Share</CardTitle>
             </CardHeader>
             <CardContent className="h-[350px] p-4 flex flex-col items-center justify-center">
               <ResponsiveContainer width="100%" height="70%">
                 <PieChart>
-                  <Pie data={paymentData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                    {paymentData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+                  <Pie data={categoryDistribution} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                    {categoryDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                   </Pie>
                   <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: 'none', borderRadius: '10px' }} itemStyle={{ color: 'white', fontSize: '10px' }} />
-                  <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 'bold' }} />
+                  <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: '9px', textTransform: 'uppercase', fontWeight: 'bold' }} />
                 </PieChart>
               </ResponsiveContainer>
             </CardContent>
@@ -190,11 +225,11 @@ export default function IntelligencePage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Card className="lg:col-span-8 border-white/5 bg-card overflow-hidden">
+          <Card className="lg:col-span-6 border-white/5 bg-card overflow-hidden">
              <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg text-white font-headline">Order Volume Trend</CardTitle>
-                  <CardDescription className="text-[10px] uppercase tracking-widest">Transaction count per day</CardDescription>
+                  <CardTitle className="text-lg text-white font-headline">Order Traffic</CardTitle>
+                  <CardDescription className="text-[10px] uppercase tracking-widest">Transaction velocity</CardDescription>
                 </div>
                 <Activity className="size-4 text-emerald-500" />
              </CardHeader>
@@ -211,18 +246,33 @@ export default function IntelligencePage() {
              </CardContent>
           </Card>
 
-          <div className="lg:col-span-4 space-y-6">
-            <Card className="border-white/5 bg-card overflow-hidden">
-              <CardHeader className="bg-white/[0.02] border-b border-white/5">
-                <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Efficiency Metrics</CardTitle>
-              </CardHeader>
-              <CardContent className="p-6 space-y-6">
-                <MetricItem label="Total Sales Volume" value={stats.totalSales.toString()} icon={ShoppingCart} />
-                <MetricItem label="Avg Basket Value" value={`₱${Math.round(stats.avgOrderValue).toLocaleString()}`} icon={Zap} />
-                <MetricItem label="Luxe Performance" value="Optimal" icon={TrendingUp} />
-              </CardContent>
-            </Card>
-          </div>
+          <Card className="lg:col-span-6 border-white/5 bg-card overflow-hidden">
+            <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg text-white font-headline">Staff Leaderboard</CardTitle>
+                <CardDescription className="text-[10px] uppercase tracking-widest">Top contributors by revenue</CardDescription>
+              </div>
+              <Users className="size-4 text-primary" />
+            </CardHeader>
+            <CardContent className="h-[300px] p-6">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={staffPerformance} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(255,255,255,0.05)" />
+                  <XAxis type="number" hide />
+                  <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'white', fontWeight: 'bold' }} width={80} />
+                  <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: 'none', borderRadius: '10px' }} />
+                  <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={20} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <MetricItem label="Total Transactions" value={stats.totalSales.toString()} icon={ShoppingCart} />
+          <MetricItem label="Avg Basket Value" value={`₱${Math.round(stats.avgOrderValue).toLocaleString()}`} icon={Zap} />
+          <MetricItem label="Stocked SKUs" value={products?.length.toString() || '0'} icon={Layers} />
+          <MetricItem label="Studio Capacity" value="High" icon={TrendingUp} />
         </div>
       </div>
     </Shell>
@@ -245,13 +295,15 @@ export default function IntelligencePage() {
 
   function MetricItem({ label, value, icon: Icon }: any) {
     return (
-      <div className="flex items-center justify-between group">
-        <div className="flex items-center gap-3">
-          <div className="size-8 rounded-lg bg-white/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-black transition-all"><Icon className="size-4" /></div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
-        </div>
-        <span className="text-sm font-headline font-bold text-white">{value}</span>
-      </div>
+      <Card className="border-white/5 bg-card/50">
+        <CardContent className="p-4 flex items-center justify-between group">
+          <div className="flex items-center gap-3">
+            <div className="size-8 rounded-lg bg-white/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-black transition-all"><Icon className="size-4" /></div>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+          </div>
+          <span className="text-sm font-headline font-bold text-white">{value}</span>
+        </CardContent>
+      </Card>
     );
   }
 }

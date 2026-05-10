@@ -1,3 +1,4 @@
+
 # HadriCo Boutique Studio Portal
 
 A premium Point of Sale (POS) and Administrative Portal for HadriCo Clothing Shop, built with Next.js 15, Firebase, and Genkit AI.
@@ -26,19 +27,14 @@ To host your boutique portal publicly, Firebase requires the **Blaze (Pay-as-you
     git push -u origin main
     ```
 
-### 3. Firebase "Blaze" Setup
+### 3. Firebase Console Configuration (CRITICAL)
 1.  Go to the [Firebase Console](https://console.firebase.google.com/).
-2.  Click **"Upgrade"** in the bottom left corner to switch to the **Blaze Plan**.
-3.  Follow the steps to add a billing method.
+2.  **Enable Billing**: Click **"Upgrade"** in the bottom left to switch to the **Blaze Plan**.
+3.  **Enable Auth**: Go to **Authentication > Sign-in method** and enable the **Email/Password** provider.
+4.  **Enable App Hosting**: Go to **Build > App Hosting**, click **"Get Started"**, and connect your GitHub repository.
 
-### 4. Firebase App Hosting Setup
-1.  In the left menu, go to **Build > App Hosting**.
-2.  Click **"Get Started"** and connect your GitHub account.
-3.  Select your `hadrico-portal` repository.
-4.  Choose your settings (Standard Next.js detection) and click **"Finish and Deploy"**.
-
-### 5. Access Your Live Boutique
-Firebase will spend 3-5 minutes building your app. Once finished, it will provide a live URL (e.g., `https://hadrico-portal.web.app`).
+### 4. Access Your Live Boutique
+Firebase will build your app and provide a live URL (e.g., `https://hadrico-portal.web.app`).
 
 ## 🛠 Features
 
@@ -46,7 +42,6 @@ Firebase will spend 3-5 minutes building your app. Once finished, it will provid
 - **POS Terminal**: Professional checkout with Cash, Maya, and GCash support.
 - **Studio Intelligence**: Real-time analytics and revenue flow.
 - **Professional Audits**: Watermarked, print-ready PDF reports with full timestamps.
-- **AI Suggestions**: Genkit-powered fashion suggestions based on cart contents.
 
 ## 🔒 Security
 

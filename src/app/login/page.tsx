@@ -41,12 +41,12 @@ export default function LoginPage() {
     const targetEmail = email.toLowerCase().trim();
     setIsLoading(true);
 
-    // Master Admin domain hint
-    if (targetEmail === 'admin@hadrico.com') {
+    // Domain verification hint
+    if (targetEmail.includes('@hadrico.com')) {
       toast({
         variant: "destructive",
-        title: "Check Identity",
-        description: "Did you mean admin@hadrico.ph?",
+        title: "Check Email Domain",
+        description: "Your official identifier uses @hadrico.ph. Please verify your entry.",
       });
       setIsLoading(false);
       return;
@@ -56,12 +56,20 @@ export default function LoginPage() {
       let userCredential;
       
       try {
+        // Step 1: Attempt standard sign-in
         userCredential = await initiateEmailSignIn(auth, targetEmail, password);
       } catch (signInError: any) {
+        console.error("Sign-in Error Code:", signInError.code);
+        
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
-        // Firebase Auth error codes can vary
+        // Check if the provider is disabled in Firebase Console
+        if (signInError.code === 'auth/operation-not-allowed') {
+          throw new Error("AUTH_DISABLED");
+        }
+
+        // Step 2: If sign-in fails but it's the master admin with default password, try to create the account (First Login)
         const isCredentialError = 
           signInError.code === 'auth/invalid-credential' || 
           signInError.code === 'auth/user-not-found' ||
@@ -73,7 +81,7 @@ export default function LoginPage() {
             userCredential = await initiateEmailSignUp(auth, targetEmail, password);
           } catch (signUpError: any) {
             if (signUpError.code === 'auth/operation-not-allowed') {
-              throw new Error("Email/Password provider is disabled in Firebase Console.");
+              throw new Error("AUTH_DISABLED");
             }
             throw signUpError;
           }
@@ -85,6 +93,7 @@ export default function LoginPage() {
       const user = userCredential.user;
       const userEmail = (user.email || targetEmail).toLowerCase().trim();
 
+      // Step 3: Handle Master Admin record initialization
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
         setDocumentNonBlocking(staffRef, {
@@ -96,6 +105,7 @@ export default function LoginPage() {
           status: 'Active',
           requiresPasswordReset: password === 'password123',
           updatedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
         }, { merge: true });
         
         toast({ title: "Authorized", description: "Identity confirmed. Accessing Studio Portal..." });
@@ -103,6 +113,7 @@ export default function LoginPage() {
         return;
       }
 
+      // Step 4: Verify staff access for other users
       const staffDocRef = doc(db, 'staffMembers', userEmail);
       const staffDoc = await getDoc(staffDocRef);
 
@@ -110,7 +121,7 @@ export default function LoginPage() {
         toast({
           variant: "destructive",
           title: "Access Restricted",
-          description: "This portal is restricted to authorized credentials.",
+          description: "This portal is restricted to authorized credentials in the staff registry.",
         });
         return;
       }
@@ -122,16 +133,21 @@ export default function LoginPage() {
 
       router.push('/dashboard');
     } catch (error: any) {
-      console.error("Auth Error:", error);
-      let errorMessage = "Incorrect credentials. Please verify your identity.";
+      console.error("Final Auth Error:", error);
       
-      if (error.message?.includes("provider is disabled")) {
-        errorMessage = "Email Sign-in is disabled. Please enable it in the Firebase Console.";
+      let errorMessage = "Incorrect credentials. Please verify your identity.";
+      let errorTitle = "Authentication Failed";
+
+      if (error.message === "AUTH_DISABLED") {
+        errorTitle = "System Configuration Required";
+        errorMessage = "Email/Password sign-in is disabled. Please go to your Firebase Console > Authentication > Sign-in method and enable 'Email/Password'.";
+      } else if (error.code === 'auth/too-many-requests') {
+        errorMessage = "Account temporarily locked due to many failed attempts. Try again later.";
       }
 
       toast({
         variant: "destructive",
-        title: "Authentication Failed",
+        title: errorTitle,
         description: errorMessage,
       });
     } finally {
@@ -271,9 +287,11 @@ export default function LoginPage() {
           <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex gap-3">
             <AlertCircle className="size-5 text-primary shrink-0" />
             <div className="space-y-1">
-              <p className="text-[10px] font-bold text-white uppercase tracking-widest">Master Admin Access</p>
+              <p className="text-[10px] font-bold text-white uppercase tracking-widest">Master Admin Identity</p>
               <p className="text-[9px] text-muted-foreground leading-relaxed">
-                Ensure you use <b>admin@hadrico.ph</b>. If login fails, verify that <b>Email/Password</b> sign-in is enabled in your Firebase Console (Authentication > Sign-in method).
+                Use <b>admin@hadrico.ph</b> with the default key <b>password123</b>. 
+                <br /><br />
+                <b>Important:</b> If you receive a configuration error, ensure <b>Email/Password</b> sign-in is enabled in your Firebase Console (Authentication > Sign-in method).
               </p>
             </div>
           </div>

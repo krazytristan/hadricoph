@@ -31,7 +31,8 @@ import {
   CalendarDays,
   Sparkles,
   Lock,
-  FileText
+  FileText,
+  Package
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';

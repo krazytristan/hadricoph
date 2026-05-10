@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,7 +15,6 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    // Direct check for staff status without calling other recursive functions
     function isStaff() {
       return isMasterAdmin() || (
         isSignedIn() && 
@@ -22,18 +22,12 @@ service cloud.firestore {
       );
     }
 
-    // Direct check for admin/manager status
     function isAdmin() {
       return isMasterAdmin() || (
         isSignedIn() && 
         exists(/databases/$(database)/documents/staffMembers/$(getEmail())) &&
         get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.role in ['Admin', 'Manager']
       );
-    }
-
-    match /categories/{categoryId} {
-      allow read: if true;
-      allow write: if isAdmin();
     }
 
     match /products/{productId} {
@@ -46,37 +40,24 @@ service cloud.firestore {
       allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
-    match /customers/{emailId} {
-      allow read: if isSignedIn() && (isStaff() || getEmail() == emailId.lower());
-      allow write: if isSignedIn() && (isStaff() || getEmail() == emailId.lower());
-      allow delete: if isAdmin();
-    }
-
     match /salesTransactions/{txId} {
-      // Allow read if staff, or if it's the customer's own transaction
-      // Evaluates to true for queries filtered by customerId
-      allow read: if isSignedIn() && (
-        isStaff() || 
-        (resource != null && resource.data.customerId == getEmail()) ||
-        (request.query.limit <= 50 && request.query.filters.customerId == getEmail())
-      );
-      
-      allow create: if isSignedIn();
+      allow read: if isStaff();
+      allow create: if isStaff();
       allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        allow read: if isSignedIn() && (
-          isStaff() || 
-          get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail()
-        );
-        allow create: if isSignedIn();
+        allow read, create: if isStaff();
         allow update, delete: if isAdmin();
       }
     }
 
     match /testimonials/{testimonialId} {
       allow read: if true;
-      allow write: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    match /customers/{customerId} {
+      allow read, write: if isStaff();
     }
   }
 }

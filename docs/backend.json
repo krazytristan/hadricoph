@@ -1,103 +1,82 @@
 
 {
   "entities": {
-    "Category": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Category",
-      "type": "object",
-      "description": "Represents a classification for products (e.g., 'Tops', 'Bottoms', 'Accessories').",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Category entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the product category."
-        },
-        "description": {
-          "type": "string",
-          "description": "A brief description of the category."
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "description"
-      ]
-    },
     "Product": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Product",
       "type": "object",
-      "description": "Represents a distinct clothing item, independent of its specific variants (like color or size).",
+      "description": "Represents an artisanal clothing item in the boutique inventory.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the Product entity."
+          "type": "string"
         },
         "name": {
+          "type": "string"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "category": {
           "type": "string",
-          "description": "The main name of the product (e.g., 'Classic T-Shirt')."
+          "enum": ["Tops", "Bottoms", "Accessories", "Outerwear", "Footwear"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        },
+        "size": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
         },
         "description": {
-          "type": "string",
-          "description": "A detailed description of the product."
+          "type": "string"
         },
-        "imageUrls": {
-          "type": "array",
-          "description": "An array of URLs pointing to images of the product.",
-          "items": {
-            "type": "string"
-          }
+        "imageUrl": {
+          "type": "string"
         },
-        "categoryId": {
-          "type": "string",
-          "description": "Reference to the Category this product belongs to."
+        "featured": {
+          "type": "boolean"
         },
-        "brand": {
+        "createdAt": {
           "type": "string",
-          "description": "The brand name of the product."
+          "format": "date-time"
         }
       },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "categoryId",
-        "brand"
-      ]
+      "required": ["id", "name", "category", "price", "stock", "size", "imageUrl"]
     },
     "StaffMember": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StaffMember",
       "type": "object",
-      "description": "Represents an employee of the HadriCo Clothing Shop with access to the POS system.",
+      "description": "Authorized personnel with portal access.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the StaffMember entity."
+          "type": "string"
         },
         "firstName": {
-          "type": "string",
-          "description": "The first name of the staff member."
+          "type": "string"
         },
         "lastName": {
-          "type": "string",
-          "description": "The last name of the staff member."
+          "type": "string"
         },
         "email": {
           "type": "string",
-          "description": "The email address of the staff member.",
           "format": "email"
         },
         "role": {
           "type": "string",
-          "description": "The role (Admin, Manager, Sales Associate)."
+          "enum": ["Admin", "Manager", "Sales Associate"]
         },
         "status": {
           "type": "string",
-          "description": "Active or Inactive."
+          "enum": ["Active", "Inactive"]
+        },
+        "requiresPasswordReset": {
+          "type": "boolean"
         },
         "createdAt": {
           "type": "string",
@@ -108,34 +87,23 @@
           "format": "date-time"
         }
       },
-      "required": [
-        "id",
-        "firstName",
-        "lastName",
-        "email",
-        "role",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "firstName", "lastName", "email", "role", "status"]
     },
     "SalesTransaction": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "SalesTransaction",
       "type": "object",
-      "description": "Records a complete sales transaction, encompassing all items sold and payment details.",
+      "description": "A recorded boutique sale including financial handling details.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the SalesTransaction entity."
+          "type": "string"
         },
         "transactionDateTime": {
           "type": "string",
           "format": "date-time"
         },
         "staffMemberId": {
-          "type": "string",
-          "description": "Reference to the StaffMember who processed this transaction."
+          "type": "string"
         },
         "subtotalAmount": {
           "type": "number"
@@ -147,77 +115,46 @@
           "type": "number"
         },
         "paymentType": {
-          "type": "string"
+          "type": "string",
+          "enum": ["Cash", "Card", "GCash"]
         },
         "status": {
           "type": "string"
         },
         "amountTendered": {
-          "type": "number",
-          "description": "The amount received from the customer for cash payments."
+          "type": "number"
         },
         "changeDue": {
-          "type": "number",
-          "description": "The change returned to the customer for cash payments."
+          "type": "number"
         }
       },
-      "required": [
-        "id",
-        "transactionDateTime",
-        "staffMemberId",
-        "subtotalAmount",
-        "discountAmount",
-        "totalAmount",
-        "paymentType",
-        "status"
-      ]
+      "required": ["id", "transactionDateTime", "staffMemberId", "totalAmount", "paymentType", "status"]
     }
   },
   "auth": {
-    "providers": [
-      "password"
-    ]
+    "providers": ["password"]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/categories/{categoryId}",
-        "definition": {
-          "entityName": "Category",
-          "schema": {
-            "$ref": "#/backend/entities/Category"
-          },
-          "description": "Stores product categories."
-        }
-      },
-      {
         "path": "/products/{productId}",
         "definition": {
-          "entityName": "Product",
-          "schema": {
-            "$ref": "#/backend/entities/Product"
-          },
-          "description": "Contains core product details."
+          "schema": { "$ref": "#/backend/entities/Product" },
+          "description": "Studio inventory items."
         }
       },
       {
-        "path": "/staffMembers/{staffMemberId}",
+        "path": "/staffMembers/{emailId}",
         "definition": {
-          "entityName": "StaffMember",
-          "schema": {
-            "$ref": "#/backend/entities/StaffMember"
-          },
-          "description": "Stores profiles for authorized staff."
+          "schema": { "$ref": "#/backend/entities/StaffMember" },
+          "description": "Authorized personnel registry."
         }
       },
       {
         "path": "/salesTransactions/{transactionId}",
         "definition": {
-          "entityName": "SalesTransaction",
-          "schema": {
-            "$ref": "#/backend/entities/SalesTransaction"
-          },
-          "description": "Records complete sales transactions."
+          "schema": { "$ref": "#/backend/entities/SalesTransaction" },
+          "description": "Boutique sales records."
         }
       }
     ]

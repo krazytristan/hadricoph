@@ -7,13 +7,11 @@ import {
   ShoppingBag, 
   SearchIcon,
   Loader2,
-  LayoutDashboard,
-  LogIn,
   ImageIcon
 } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
-import { Product, ProductCategory, StaffMember } from '../types';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { Product, ProductCategory } from '../types';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +19,6 @@ const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerw
 
 export default function CollectionsPage() {
   const db = useFirestore();
-  const { user } = useUser();
   
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -30,13 +27,6 @@ export default function CollectionsPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  // Check user role
-  const staffDocRef = useMemoFirebase(() => {
-    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
-  }, [db, user?.email]);
-  const { data: staffProfile } = useDoc<StaffMember>(staffDocRef);
-  const isStaff = !!staffProfile || user?.email?.toLowerCase() === 'admin@hadrico.ph';
 
   const productsQuery = useMemoFirebase(() => {
     return collection(db, 'products');
@@ -72,17 +62,6 @@ export default function CollectionsPage() {
             <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] mt-1">Boutique Ph</span>
           </div>
         </Link>
-        <nav className="ml-auto flex gap-4 items-center">
-          {user && isStaff ? (
-            <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest flex gap-2">
-              <Link href="/dashboard"><LayoutDashboard className="size-3" /> <span className="hidden sm:inline">Management</span></Link>
-            </Button>
-          ) : (
-            <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-4 sm:px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-              <Link href="/login"><LogIn className="size-3 mr-2" /> <span className="hidden sm:inline">Staff Portal</span><span className="sm:hidden">Staff</span></Link>
-            </Button>
-          )}
-        </nav>
       </header>
 
       <main className="flex-1">
@@ -247,7 +226,6 @@ export default function CollectionsPage() {
           </p>
           <div className="flex gap-6">
              <a href="https://vt.tiktok.com/ZS9cmR9oW/?page=TikTokShop" target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-primary transition-colors">TikTok Shop</a>
-             <Link href="/login" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-primary transition-colors">Portal Access</Link>
           </div>
         </div>
       </footer>

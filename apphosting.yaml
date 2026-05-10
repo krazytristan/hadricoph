@@ -2,9 +2,8 @@
 # https://firebase.google.com/docs/app-hosting/configure
 
 runConfig:
-  # Stay within the free tier by limiting maximum instances
+  # Stay within the free usage tier by limiting resources
   maxInstances: 1
-  # Allocate enough memory for Next.js SSR
   memory: 512MiB
   cpu: 1
 

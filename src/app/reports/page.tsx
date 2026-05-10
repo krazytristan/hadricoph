@@ -13,9 +13,6 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer, 
-  Cell,
-  PieChart,
-  Pie
 } from 'recharts';
 import { 
   TrendingUp, 
@@ -41,6 +38,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export default function ReportsPage() {
   const db = useFirestore();
@@ -159,15 +157,6 @@ export default function ReportsPage() {
     });
   }, [sales, mounted]);
 
-  const categoryStats = useMemo(() => {
-    if (!products) return [];
-    const counts: Record<string, number> = {};
-    products.forEach(p => {
-      counts[p.category] = (counts[p.category] || 0) + 1;
-    });
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [products]);
-
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {
       toast({ variant: "destructive", title: "Access Denied", description: "Insufficient permissions." });
@@ -177,8 +166,6 @@ export default function ReportsPage() {
     deleteDocumentNonBlocking(txRef);
     toast({ title: "Record Deleted", description: "Transaction removed." });
   };
-
-  const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', '#D4AF37', '#8B4513', '#696969'];
 
   if (!isAuthorizedStaff && mounted && !isProfileLoading) {
     return (

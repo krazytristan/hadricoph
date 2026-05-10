@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -7,13 +8,13 @@ import {
   LayoutDashboard, 
   Package, 
   History, 
-  BarChart3, 
   LogOut,
   Loader2,
   Lock,
   ShoppingBag,
   Users,
-  FileText
+  FileText,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -73,7 +74,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return !!staffProfile;
   }, [isMasterAdmin, staffProfile]);
 
-  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff'];
+  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff', '/generate-reports'];
   const isStaffPath = staffOnlyPaths.some(p => pathname.startsWith(p));
   
   const isAuthorized = useMemo(() => {
@@ -102,9 +103,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
-      return [
-        { name: 'Collections', href: '/collections', icon: ShoppingBag },
-      ];
+      return [{ name: 'Collections', href: '/collections', icon: ShoppingBag }];
     }
 
     const items = [
@@ -116,7 +115,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (isAdmin) {
       items.push(
         { name: 'Team Registry', href: '/staff', icon: Users },
-        { name: 'Intelligence Reports', href: '/reports', icon: FileText }
+        { name: 'Studio Intelligence', href: '/reports', icon: Sparkles },
+        { name: 'Generate Reports', href: '/generate-reports', icon: FileText }
       );
     }
     return items;

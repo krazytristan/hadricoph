@@ -95,7 +95,7 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* Cinematic Hero */}
-        <section className="relative w-full py-32 lg:py-64 flex items-center justify-center overflow-hidden border-b border-white/5">
+        <section className="relative w-full py-24 md:py-32 lg:py-64 flex items-center justify-center overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 z-0">
             <img
               alt="HadriCo Premium Apparel Display"
@@ -106,27 +106,27 @@ export default function LandingPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
           </div>
 
-          <div className="container px-6 relative z-10 mx-auto text-center space-y-10">
+          <div className="container px-6 relative z-10 mx-auto text-center space-y-8 md:space-y-10">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest mb-4">
               <Sparkles className="size-3 animate-pulse" /> Established in Lipa City
             </div>
             
             <div className="space-y-4">
-              <h1 className="text-6xl md:text-9xl font-bold tracking-tighter text-white font-headline leading-[0.85] uppercase">
+              <h1 className="text-4xl sm:text-6xl md:text-9xl font-bold tracking-tighter text-white font-headline leading-[1] sm:leading-[0.85] uppercase">
                 THE ART OF <br /> <span className="text-primary italic">PREMIUM</span> APPAREL
               </h1>
-              <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl font-medium leading-relaxed uppercase tracking-widest text-sm opacity-60">
+              <p className="max-w-[700px] mx-auto text-muted-foreground text-xs sm:text-sm md:text-xl font-medium leading-relaxed uppercase tracking-widest opacity-60">
                 Contemporary Minimalist Essentials • Curated for the Modern Lifestyle
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-12">
-              <Button asChild size="lg" className="px-12 rounded-full h-16 text-base font-bold bg-primary text-black hover:bg-primary/90 transition-all hover:scale-105 shadow-[0_10px_40px_rgba(212,175,55,0.2)]">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-8 md:pt-12">
+              <Button asChild size="lg" className="w-full sm:w-auto px-12 rounded-full h-16 text-base font-bold bg-primary text-black hover:bg-primary/90 transition-all hover:scale-105 shadow-[0_10px_40px_rgba(212,175,55,0.2)]">
                 <Link href="/collections">
                   View Signature Pieces <ArrowRight className="ml-2 size-5" />
                 </Link>
               </Button>
-              <button onClick={() => scrollToSection('studio')} className="text-white font-bold text-sm uppercase tracking-[0.3em] hover:text-primary transition-colors flex items-center gap-2 group">
+              <button onClick={() => scrollToSection('studio')} className="text-white font-bold text-xs sm:text-sm uppercase tracking-[0.3em] hover:text-primary transition-colors flex items-center gap-2 group">
                 Visit Our Studio <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" />
               </button>
             </div>
@@ -134,17 +134,17 @@ export default function LandingPage() {
         </section>
 
         {/* Featured Showcase */}
-        <section id="featured" className="w-auto py-32 bg-card border-b border-white/5 scroll-mt-20">
+        <section id="featured" className="w-auto py-24 md:py-32 bg-card border-b border-white/5 scroll-mt-20">
           <div className="container px-6 mx-auto">
-            <div className="flex flex-col md:flex-row items-end justify-between mb-24 gap-8">
+            <div className="flex flex-col md:flex-row items-end justify-between mb-16 md:mb-24 gap-8">
               <div className="space-y-6">
                 <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
                   <div className="h-px w-12 bg-primary" /> Signature Edit
                 </div>
-                <h2 className="text-4xl md:text-6xl font-bold tracking-tight text-white font-headline uppercase leading-none tracking-tighter">The Artisan <span className="text-primary">Narrative</span></h2>
-                <p className="text-muted-foreground text-lg font-medium opacity-60 max-w-lg">Hand-finished garments that balance contemporary silhouettes with a timeless artisanal heritage.</p>
+                <h2 className="text-3xl md:text-6xl font-bold tracking-tight text-white font-headline uppercase leading-none tracking-tighter">The Artisan <span className="text-primary">Narrative</span></h2>
+                <p className="text-muted-foreground text-sm md:text-lg font-medium opacity-60 max-w-lg">Hand-finished garments that balance contemporary silhouettes with a timeless artisanal heritage.</p>
               </div>
-              <Link href="/collections" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-8 py-4 rounded-full hover:bg-primary/5 transition-all shadow-lg">
+              <Link href="/collections" className="w-full md:w-auto text-center text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center justify-center gap-2 border border-primary/20 px-8 py-4 rounded-full hover:bg-primary/5 transition-all shadow-lg">
                 Explore Full Catalog <ChevronRight className="size-4" />
               </Link>
             </div>
@@ -155,35 +155,35 @@ export default function LandingPage() {
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Syncing Boutique Showcase...</p>
               </div>
             ) : featuredProducts && featuredProducts.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
                 {featuredProducts.map((product) => (
-                  <div key={product.id} className="group flex flex-col gap-8 bg-background/50 rounded-[2.5rem] p-6 border border-white/5 hover:border-primary/20 transition-all duration-700 hover:shadow-[0_30px_70px_rgba(0,0,0,0.6)]">
-                    <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-secondary">
+                  <div key={product.id} className="group flex flex-col gap-6 md:gap-8 bg-background/50 rounded-[2rem] md:rounded-[2.5rem] p-5 md:p-6 border border-white/5 hover:border-primary/20 transition-all duration-700 hover:shadow-[0_30px_70px_rgba(0,0,0,0.6)]">
+                    <div className="relative aspect-[4/5] rounded-2xl md:rounded-3xl overflow-hidden bg-secondary">
                       <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-110" data-ai-hint="fashion item" />
-                      <div className="absolute top-6 left-6">
-                        <Badge className="bg-primary text-black font-bold text-[10px] uppercase tracking-widest rounded-lg border-none px-3 py-1.5 shadow-xl">{product.category}</Badge>
+                      <div className="absolute top-4 left-4 md:top-6 md:left-6">
+                        <Badge className="bg-primary text-black font-bold text-[9px] md:text-[10px] uppercase tracking-widest rounded-lg border-none px-3 py-1.5 shadow-xl">{product.category}</Badge>
                       </div>
                       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col items-center justify-center gap-4">
-                        <Button onClick={() => setSelectedProduct(product)} className="bg-white text-black hover:bg-primary hover:text-black rounded-full px-10 h-12 font-bold uppercase tracking-widest text-xs shadow-2xl">
+                        <Button onClick={() => setSelectedProduct(product)} className="bg-white text-black hover:bg-primary hover:text-black rounded-full px-8 md:px-10 h-10 md:h-12 font-bold uppercase tracking-widest text-[10px] md:text-xs shadow-2xl">
                           <Maximize2 className="size-4 mr-2" /> Detail Archive
                         </Button>
                       </div>
                     </div>
-                    <div className="space-y-3 px-2">
-                      <div className="flex justify-between items-start">
-                        <h3 className="text-2xl font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors uppercase">{product.name}</h3>
-                        <span className="text-primary font-bold text-xl font-headline tracking-tighter">₱{product.price.toLocaleString()}</span>
+                    <div className="space-y-2 md:space-y-3 px-2">
+                      <div className="flex justify-between items-start gap-4">
+                        <h3 className="text-xl md:text-2xl font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors uppercase truncate">{product.name}</h3>
+                        <span className="text-primary font-bold text-lg md:text-xl font-headline tracking-tighter whitespace-nowrap">₱{product.price.toLocaleString()}</span>
                       </div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-40">Limited Studio Release • Premium Edition</p>
+                      <p className="text-[9px] md:text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-40">Limited Studio Release • Premium Edition</p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="py-32 text-center space-y-8 bg-white/[0.02] rounded-[3rem] border border-dashed border-white/10">
-                <ShoppingBag className="size-16 mx-auto text-muted-foreground opacity-10" />
+              <div className="py-24 md:py-32 text-center space-y-8 bg-white/[0.02] rounded-[3rem] border border-dashed border-white/10 px-6">
+                <ShoppingBag className="size-12 md:size-16 mx-auto text-muted-foreground opacity-10" />
                 <div className="space-y-2">
-                   <p className="text-white font-bold font-headline uppercase tracking-widest text-xl">New Volumes Arriving Soon</p>
+                   <p className="text-white font-bold font-headline uppercase tracking-widest text-lg md:text-xl">New Volumes Arriving Soon</p>
                    <p className="text-xs text-muted-foreground">Follow @hadrico.ph for seasonal drop updates.</p>
                 </div>
               </div>
@@ -192,51 +192,51 @@ export default function LandingPage() {
         </section>
 
         {/* Philosophy Section */}
-        <section id="philosophy" className="w-auto py-32 border-b border-white/5 bg-background scroll-mt-20">
+        <section id="philosophy" className="w-auto py-24 md:py-32 border-b border-white/5 bg-background scroll-mt-20">
           <div className="container px-6 mx-auto">
-            <div className="grid lg:grid-cols-2 gap-24 items-center">
-               <div className="space-y-12">
+            <div className="grid lg:grid-cols-2 gap-16 md:gap-24 items-center">
+               <div className="space-y-10 md:space-y-12">
                   <div className="space-y-6">
                     <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
                       <div className="h-px w-12 bg-primary" /> Our Ethos
                     </div>
-                    <h2 className="text-4xl md:text-6xl font-bold text-white font-headline uppercase leading-none tracking-tighter">Defining the <br /><span className="text-primary">Standard</span></h2>
+                    <h2 className="text-3xl md:text-6xl font-bold text-white font-headline uppercase leading-none tracking-tighter">Defining the <br /><span className="text-primary">Standard</span></h2>
                   </div>
                   
-                  <div className="grid gap-10">
-                    <div className="flex gap-6 group">
-                       <div className="size-14 rounded-2xl bg-white/5 flex items-center justify-center text-primary shrink-0 transition-colors group-hover:bg-primary group-hover:text-black">
-                          <Shirt className="size-7" />
+                  <div className="grid gap-8 md:gap-10">
+                    <div className="flex gap-4 md:gap-6 group">
+                       <div className="size-12 md:size-14 rounded-2xl bg-white/5 flex items-center justify-center text-primary shrink-0 transition-colors group-hover:bg-primary group-hover:text-black">
+                          <Shirt className="size-6 md:size-7" />
                        </div>
                        <div className="space-y-2">
-                          <h3 className="text-lg font-bold text-white uppercase tracking-tight">Artisanal Materials</h3>
-                          <p className="text-sm text-muted-foreground leading-relaxed">We source ethically produced, high-thread-count fabrics designed to provide a premium feel and long-term durability.</p>
+                          <h3 className="text-base md:text-lg font-bold text-white uppercase tracking-tight">Artisanal Materials</h3>
+                          <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">We source ethically produced, high-thread-count fabrics designed to provide a premium feel and long-term durability.</p>
                        </div>
                     </div>
-                    <div className="flex gap-6 group">
-                       <div className="size-14 rounded-2xl bg-white/5 flex items-center justify-center text-primary shrink-0 transition-colors group-hover:bg-primary group-hover:text-black">
-                          <Sparkles className="size-7" />
+                    <div className="flex gap-4 md:gap-6 group">
+                       <div className="size-12 md:size-14 rounded-2xl bg-white/5 flex items-center justify-center text-primary shrink-0 transition-colors group-hover:bg-primary group-hover:text-black">
+                          <Sparkles className="size-6 md:size-7" />
                        </div>
                        <div className="space-y-2">
-                          <h3 className="text-lg font-bold text-white uppercase tracking-tight">Signature Fit</h3>
-                          <p className="text-sm text-muted-foreground leading-relaxed">Our patterns are meticulously engineered in-studio to ensure a silhouette that is contemporary yet comfortable.</p>
+                          <h3 className="text-base md:text-lg font-bold text-white uppercase tracking-tight">Signature Fit</h3>
+                          <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">Our patterns are meticulously engineered in-studio to ensure a silhouette that is contemporary yet comfortable.</p>
                        </div>
                     </div>
-                    <div className="flex gap-6 group">
-                       <div className="size-14 rounded-2xl bg-white/5 flex items-center justify-center text-primary shrink-0 transition-colors group-hover:bg-primary group-hover:text-black">
-                          <MapPin className="size-7" />
+                    <div className="flex gap-4 md:gap-6 group">
+                       <div className="size-12 md:size-14 rounded-2xl bg-white/5 flex items-center justify-center text-primary shrink-0 transition-colors group-hover:bg-primary group-hover:text-black">
+                          <MapPin className="size-6 md:size-7" />
                        </div>
                        <div className="space-y-2">
-                          <h3 className="text-lg font-bold text-white uppercase tracking-tight">Boutique Heritage</h3>
-                          <p className="text-sm text-muted-foreground leading-relaxed">Rooted in Lipa City, HadriCo is a testament to local artisanal craft blended with global fashion standards.</p>
+                          <h3 className="text-base md:text-lg font-bold text-white uppercase tracking-tight">Boutique Heritage</h3>
+                          <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">Rooted in Lipa City, HadriCo is a testament to local artisanal craft blended with global fashion standards.</p>
                        </div>
                     </div>
                   </div>
                </div>
 
                <div className="relative">
-                  <div className="absolute -top-10 -left-10 size-48 bg-primary/20 blur-[100px] rounded-full" />
-                  <div className="relative rounded-[3rem] overflow-hidden border border-white/5 shadow-2xl">
+                  <div className="absolute -top-10 -left-10 size-48 bg-primary/20 blur-[100px] rounded-full hidden md:block" />
+                  <div className="relative rounded-[2rem] md:rounded-[3rem] overflow-hidden border border-white/5 shadow-2xl">
                     <img 
                       src="https://picsum.photos/seed/hadr-studio-edit/1200/1600" 
                       alt="HadriCo Editorial" 
@@ -244,9 +244,9 @@ export default function LandingPage() {
                       data-ai-hint="fashion detail"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                    <div className="absolute bottom-12 left-12 right-12">
-                       <p className="text-primary font-bold text-[10px] uppercase tracking-[0.4em] mb-2">Editorial Volume I</p>
-                       <h4 className="text-2xl font-headline font-bold text-white uppercase leading-none">Minimalist <br /> Essentials</h4>
+                    <div className="absolute bottom-8 left-8 right-8 md:bottom-12 md:left-12 md:right-12">
+                       <p className="text-primary font-bold text-[9px] md:text-[10px] uppercase tracking-[0.4em] mb-2">Editorial Volume I</p>
+                       <h4 className="text-xl md:text-2xl font-headline font-bold text-white uppercase leading-none">Minimalist <br /> Essentials</h4>
                     </div>
                   </div>
                </div>
@@ -255,24 +255,24 @@ export default function LandingPage() {
         </section>
 
         {/* Visit Us Section */}
-        <section id="studio" className="w-full py-32 bg-card/30 scroll-mt-20">
+        <section id="studio" className="w-full py-24 md:py-32 bg-card/30 scroll-mt-20">
           <div className="container px-6 mx-auto">
-             <div className="bg-background rounded-[4rem] overflow-hidden border border-white/5 shadow-2xl grid lg:grid-cols-12">
-                <div className="lg:col-span-7 p-12 md:p-24 space-y-12">
+             <div className="bg-background rounded-[2.5rem] md:rounded-[4rem] overflow-hidden border border-white/5 shadow-2xl grid lg:grid-cols-12">
+                <div className="lg:col-span-7 p-8 md:p-16 lg:p-24 space-y-10 md:space-y-12">
                    <div className="space-y-6">
                       <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
                         <div className="h-px w-12 bg-primary" /> The Studio
                       </div>
-                      <h2 className="text-4xl md:text-6xl font-bold text-white font-headline uppercase leading-none tracking-tighter">Visit the <br /> <span className="text-primary">Home</span> of Style</h2>
-                      <p className="text-muted-foreground text-lg leading-relaxed max-w-md">Experience the textures and fit of our signature pieces in person at our Lipa City studio.</p>
+                      <h2 className="text-3xl md:text-6xl font-bold text-white font-headline uppercase leading-none tracking-tighter">Visit the <br /> <span className="text-primary">Home</span> of Style</h2>
+                      <p className="text-muted-foreground text-base md:text-lg leading-relaxed max-w-md">Experience the textures and fit of our signature pieces in person at our Lipa City studio.</p>
                    </div>
 
-                   <div className="grid md:grid-cols-2 gap-12">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
                       <div className="space-y-4">
                          <div className="flex items-center gap-3 text-white font-bold text-xs uppercase tracking-widest">
                             <MapPin className="size-5 text-primary" /> Location
                          </div>
-                         <div className="text-muted-foreground text-sm space-y-1 ml-8">
+                         <div className="text-muted-foreground text-xs md:text-sm space-y-1 ml-8">
                             <p className="font-bold text-white">61 A. Mabini St. Brgy 5</p>
                             <p>Lipa City, Batangas</p>
                             <p>Philippines</p>
@@ -282,7 +282,7 @@ export default function LandingPage() {
                          <div className="flex items-center gap-3 text-white font-bold text-xs uppercase tracking-widest">
                             <Clock className="size-5 text-primary" /> Studio Hours
                          </div>
-                         <div className="text-muted-foreground text-sm space-y-1 ml-8">
+                         <div className="text-muted-foreground text-xs md:text-sm space-y-1 ml-8">
                             <p className="font-bold text-white">Daily Operations</p>
                             <p>9:00 AM to 7:00 PM</p>
                          </div>
@@ -291,10 +291,10 @@ export default function LandingPage() {
 
                    <Separator className="bg-white/5" />
 
-                   <div className="flex flex-wrap gap-10">
+                   <div className="flex flex-wrap gap-8 md:gap-10">
                       <div className="space-y-4">
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Follow the Society</p>
-                        <div className="flex gap-6">
+                        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Follow the Society</p>
+                        <div className="flex flex-wrap gap-6 md:gap-8">
                            <a href="https://facebook.com/hadricoph" target="_blank" rel="noopener noreferrer" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
                               <Facebook className="size-4" /> HadriCo Ph
                            </a>
@@ -323,18 +323,18 @@ export default function LandingPage() {
         </section>
 
         {/* Closing CTA */}
-        <section className="w-full py-48 text-center bg-background relative overflow-hidden">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[600px] bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
-          <div className="container px-6 mx-auto space-y-12 relative z-10">
-             <h2 className="text-5xl md:text-8xl font-headline font-bold text-white uppercase tracking-tighter leading-none">
+        <section className="w-full py-32 md:py-48 text-center bg-background relative overflow-hidden">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[300px] md:size-[600px] bg-primary/5 blur-[100px] md:blur-[150px] rounded-full pointer-events-none" />
+          <div className="container px-6 mx-auto space-y-8 md:space-y-12 relative z-10">
+             <h2 className="text-4xl sm:text-5xl md:text-8xl font-headline font-bold text-white uppercase tracking-tighter leading-none">
                 Join the <br /> <span className="text-primary italic">HadriCo</span> Society.
              </h2>
-             <p className="max-w-2xl mx-auto text-muted-foreground text-lg font-medium opacity-60 uppercase tracking-[0.2em]">
+             <p className="max-w-2xl mx-auto text-muted-foreground text-sm md:text-lg font-medium opacity-60 uppercase tracking-[0.2em] px-4">
                 Elevate your everyday with HadriCo Ph artisanal minimalist essentials.
              </p>
              <div className="pt-8">
-                <Button asChild size="lg" className="bg-primary text-black font-bold h-16 px-16 rounded-full text-base uppercase tracking-widest shadow-[0_10px_40px_rgba(212,175,55,0.3)] hover:scale-105 transition-all">
-                   <Link href="/collections">Shop Contemporary Catalog</Link>
+                <Button asChild size="lg" className="w-full sm:w-auto bg-primary text-black font-bold h-16 px-16 rounded-full text-base uppercase tracking-widest shadow-[0_10px_40px_rgba(212,175,55,0.3)] hover:scale-105 transition-all">
+                   <Link href="/collections">Shop Catalog</Link>
                 </Button>
              </div>
           </div>
@@ -343,7 +343,7 @@ export default function LandingPage() {
 
       {/* Product Narrative Modal */}
       <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
-        <DialogContent className="sm:max-w-[900px] p-0 bg-card border-white/10 overflow-hidden shadow-2xl">
+        <DialogContent className="sm:max-w-[900px] p-0 bg-card border-white/10 overflow-hidden shadow-2xl rounded-3xl">
           <DialogHeader className="sr-only">
             <DialogTitle>{selectedProduct?.name}</DialogTitle>
           </DialogHeader>
@@ -351,25 +351,25 @@ export default function LandingPage() {
             <div className="grid md:grid-cols-2 gap-0 h-full max-h-[90vh] overflow-y-auto md:overflow-hidden">
               <div className="relative aspect-square md:aspect-auto bg-secondary">
                 <img src={selectedProduct.imageUrl} alt={selectedProduct.name} className="object-cover w-full h-full grayscale" />
-                <Badge className="absolute top-8 left-8 bg-primary text-black font-bold uppercase tracking-widest shadow-2xl px-4 py-1.5 rounded-lg border-none">{selectedProduct.category}</Badge>
+                <Badge className="absolute top-6 left-6 md:top-8 md:left-8 bg-primary text-black font-bold uppercase tracking-widest shadow-2xl px-4 py-1.5 rounded-lg border-none text-[10px]">{selectedProduct.category}</Badge>
               </div>
-              <div className="p-10 md:p-16 flex flex-col justify-center gap-10 bg-card relative">
+              <div className="p-8 md:p-16 flex flex-col justify-center gap-8 md:gap-10 bg-card relative">
                 <div className="space-y-6">
-                  <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
+                  <div className="flex items-center gap-3 text-primary font-bold text-[9px] md:text-[10px] uppercase tracking-[0.4em]">
                     <div className="h-px w-8 bg-primary" /> Studio Archive
                   </div>
-                  <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tighter leading-[0.9] uppercase">{selectedProduct.name}</h2>
+                  <h2 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tighter leading-[0.9] uppercase">{selectedProduct.name}</h2>
                   <div className="flex items-baseline gap-4">
-                     <span className="text-3xl font-headline font-bold text-primary">₱{selectedProduct.price.toLocaleString()}</span>
-                     <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-40">Tax Included</span>
+                     <span className="text-2xl md:text-3xl font-headline font-bold text-primary">₱{selectedProduct.price.toLocaleString()}</span>
+                     <span className="text-[9px] md:text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-40">Tax Included</span>
                   </div>
                 </div>
 
                 <Separator className="bg-white/5" />
 
                 <div className="space-y-4">
-                  <p className="text-[10px] text-primary font-bold uppercase tracking-[0.3em]">The Narrative</p>
-                  <p className="text-sm text-muted-foreground leading-relaxed opacity-90 italic">
+                  <p className="text-[9px] md:text-[10px] text-primary font-bold uppercase tracking-[0.3em]">The Narrative</p>
+                  <p className="text-xs md:text-sm text-muted-foreground leading-relaxed opacity-90 italic">
                     {selectedProduct.description || 'This signature piece balances a contemporary minimalist silhouette with everyday comfort. Hand-finished in our Lipa City studio to ensure every stitch meets the HadriCo standard.'}
                   </p>
                 </div>
@@ -378,20 +378,20 @@ export default function LandingPage() {
                   <div className="grid grid-cols-2 gap-4">
                      <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl space-y-1">
                         <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Available Size</p>
-                        <p className="text-sm font-bold text-white uppercase">{selectedProduct.size}</p>
+                        <p className="text-xs md:text-sm font-bold text-white uppercase">{selectedProduct.size}</p>
                      </div>
                      <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl space-y-1">
                         <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Status</p>
                         <div className="flex items-center gap-2">
                            <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                           <p className="text-[10px] font-bold text-white uppercase">In Stock</p>
+                           <p className="text-[9px] md:text-[10px] font-bold text-white uppercase">In Stock</p>
                         </div>
                      </div>
                   </div>
                   
-                  <div className="p-6 bg-primary/5 border border-primary/20 rounded-[1.5rem] flex items-center gap-4">
-                     <CheckCircle2 className="size-6 text-primary shrink-0" />
-                     <p className="text-11px] text-white font-medium leading-tight">
+                  <div className="p-5 md:p-6 bg-primary/5 border border-primary/20 rounded-[1.5rem] flex items-center gap-4">
+                     <CheckCircle2 className="size-5 md:size-6 text-primary shrink-0" />
+                     <p className="text-[10px] md:text-[11px] text-white font-medium leading-tight uppercase tracking-tight">
                         Authentic studio piece. Available for in-person fitting and collection at our Lipa City boutique.
                      </p>
                   </div>
@@ -407,8 +407,8 @@ export default function LandingPage() {
       </Dialog>
 
       {/* Footer Luxe */}
-      <footer className="bg-background border-t border-white/5 py-32">
-        <div className="container px-6 mx-auto grid md:grid-cols-4 gap-16">
+      <footer className="bg-background border-t border-white/5 py-24 md:py-32">
+        <div className="container px-6 mx-auto grid grid-cols-1 md:grid-cols-4 gap-16">
            <div className="md:col-span-2 space-y-8">
               <Link className="flex items-center gap-4" href="/">
                 <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-2xl">H</div>
@@ -432,19 +432,19 @@ export default function LandingPage() {
               </ul>
            </div>
 
-           <div className="space-y-6 text-right md:text-left">
+           <div className="space-y-6 text-left">
               <p className="text-[10px] font-bold text-white uppercase tracking-[0.3em]">Connect</p>
               <ul className="space-y-4">
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                <li className="flex items-center justify-start gap-3 text-muted-foreground text-xs font-medium">
                   <Facebook className="size-4" /> <a href="https://facebook.com/hadricoph" target="_blank" rel="noopener noreferrer">HadriCo Ph</a>
                 </li>
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                <li className="flex items-center justify-start gap-3 text-muted-foreground text-xs font-medium">
                   <Instagram className="size-4" /> <a href="https://instagram.com/hadricoph" target="_blank" rel="noopener noreferrer">@hadricoph</a>
                 </li>
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                <li className="flex items-center justify-start gap-3 text-muted-foreground text-xs font-medium">
                   <Smartphone className="size-4" /> <a href="https://vt.tiktok.com/ZS9cmR9oW/?page=TikTokShop" target="_blank" rel="noopener noreferrer">TikTok Shop</a>
                 </li>
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                <li className="flex items-center justify-start gap-3 text-muted-foreground text-xs font-medium">
                   <LogIn className="size-4" /> <Link href="/login" className="hover:text-primary transition-colors">Portal Access</Link>
                 </li>
               </ul>

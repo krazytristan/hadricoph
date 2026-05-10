@@ -9,7 +9,9 @@ import {
   SearchIcon,
   Loader2,
   LayoutDashboard,
-  LogIn
+  LogIn,
+  Menu,
+  X
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -75,12 +77,12 @@ export default function CollectionsPage() {
         </Link>
         <nav className="ml-auto flex gap-4 items-center">
           {user && isStaff ? (
-            <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest hidden md:flex gap-2">
-              <Link href="/dashboard"><LayoutDashboard className="size-3" /> Management</Link>
+            <Button asChild variant="ghost" className="text-white hover:text-primary text-xs font-bold uppercase tracking-widest flex gap-2">
+              <Link href="/dashboard"><LayoutDashboard className="size-3" /> <span className="hidden sm:inline">Management</span></Link>
             </Button>
           ) : (
-            <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
-              <Link href="/login"><LogIn className="size-3 mr-2" /> Staff Portal</Link>
+            <Button asChild className="bg-primary text-black font-bold text-xs uppercase tracking-widest px-4 sm:px-6 h-10 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)]">
+              <Link href="/login"><LogIn className="size-3 mr-2" /> <span className="hidden sm:inline">Staff Portal</span><span className="sm:hidden">Staff</span></Link>
             </Button>
           )}
         </nav>
@@ -88,7 +90,7 @@ export default function CollectionsPage() {
 
       <main className="flex-1">
         {/* Banner Section */}
-        <section className="relative w-full py-16 lg:py-24 flex items-center justify-center overflow-hidden border-b border-white/5">
+        <section className="relative w-full py-16 md:py-24 flex items-center justify-center overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 z-0">
             <img
               alt="HadriCo Editorial"
@@ -100,17 +102,17 @@ export default function CollectionsPage() {
           </div>
 
           <div className="container px-6 relative z-10 mx-auto text-center space-y-4">
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-white font-headline uppercase leading-none">
+            <h1 className="text-3xl md:text-6xl font-bold tracking-tighter text-white font-headline uppercase leading-none">
               The <span className="text-primary">Boutique</span> Catalog
             </h1>
-            <p className="max-w-[600px] mx-auto text-muted-foreground font-medium text-xs md:text-sm uppercase tracking-[0.3em]">
+            <p className="max-w-[600px] mx-auto text-muted-foreground font-medium text-[10px] md:text-sm uppercase tracking-[0.3em] leading-relaxed">
               Premium Minimalist Essentials • Lipa City Ph
             </p>
           </div>
         </section>
 
         {/* Browser Section */}
-        <section className="w-full py-12 lg:py-24">
+        <section className="w-full py-8 md:py-24">
           <div className="container px-6 mx-auto">
             {/* Toolbar */}
             <div className="flex flex-col lg:flex-row items-center justify-between gap-8 mb-12">
@@ -140,7 +142,7 @@ export default function CollectionsPage() {
                 <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <input 
                   placeholder="Search artisanal pieces..." 
-                  className="w-full bg-card border border-white/5 rounded-full px-12 h-12 text-sm focus:outline-none focus:ring-1 focus:ring-primary/20 transition-all"
+                  className="w-full bg-card border border-white/5 rounded-full px-12 h-12 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary/20 transition-all"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -148,12 +150,12 @@ export default function CollectionsPage() {
             </div>
 
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-48 gap-4">
+              <div className="flex flex-col items-center justify-center py-32 md:py-48 gap-4">
                 <Loader2 className="size-10 animate-spin text-primary" />
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Syncing Boutique Database...</p>
               </div>
             ) : filteredProducts && filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
                 {filteredProducts.map((product) => (
                   <div key={product.id} className="group flex flex-col gap-6 bg-card/30 rounded-3xl p-4 border border-white/5 hover:border-primary/20 transition-all duration-500 hover:shadow-2xl">
                     <div className="relative aspect-square rounded-2xl overflow-hidden bg-secondary">
@@ -197,7 +199,7 @@ export default function CollectionsPage() {
                 ))}
               </div>
             ) : (
-              <div className="py-48 text-center space-y-6 bg-white/[0.02] rounded-3xl border border-dashed border-white/10">
+              <div className="py-24 md:py-48 text-center space-y-6 bg-white/[0.02] rounded-3xl border border-dashed border-white/10 px-6">
                 <ShoppingBag className="size-12 mx-auto text-muted-foreground opacity-20" />
                 <div className="space-y-2">
                   <p className="text-white font-bold font-headline uppercase tracking-widest">No Pieces Found</p>
@@ -214,7 +216,7 @@ export default function CollectionsPage() {
 
       {/* Footer Minimal */}
       <footer className="border-t border-white/5 py-12 bg-background">
-        <div className="container px-6 mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+        <div className="container px-6 mx-auto flex flex-col md:flex-row justify-between items-center gap-8 text-center md:text-left">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-base">H</div>
             <div className="flex flex-col">
@@ -222,7 +224,7 @@ export default function CollectionsPage() {
               <span className="text-[8px] text-muted-foreground font-bold uppercase">61 A.Mabini St. Brgy 5, Lipa City</span>
             </div>
           </div>
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-40 text-center">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-40">
             © 2024 HADRICO CLOTHING SHOP • LIPA CITY PH
           </p>
           <div className="flex gap-6">

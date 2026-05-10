@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -24,7 +23,8 @@ import {
   FileText,
   Smartphone,
   CheckCircle2,
-  CreditCard
+  CreditCard,
+  PackageSearch
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -104,6 +104,7 @@ export default function DashboardPage() {
       }
       return [...prev, { ...product, quantity: 1 }];
     });
+    toast({ title: "Cart Updated", description: `${product.name} added to session.` });
   };
 
   const removeFromCart = (productId: string) => {
@@ -218,6 +219,7 @@ export default function DashboardPage() {
 
   const handleDeleteProduct = (id: string) => {
     if (!isAdmin) return;
+    if (!confirm('Permanently remove this studio record?')) return;
     const prodRef = doc(db, 'products', id);
     deleteDocumentNonBlocking(prodRef);
     toast({ title: "Deleted", description: "Record removed." });
@@ -225,26 +227,27 @@ export default function DashboardPage() {
 
   return (
     <Shell>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full items-start">
-        <div className="lg:col-span-8 flex flex-col gap-6">
-          <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full items-start">
+        {/* Inventory Explorer */}
+        <div className="lg:col-span-8 flex flex-col gap-6 order-2 lg:order-1">
+          <div className="flex flex-col md:flex-row gap-6 items-center justify-between">
             <div className="relative w-full md:w-96">
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input 
                 placeholder="Search studio inventory..." 
-                className="pl-10 bg-card border-none shadow-sm h-11"
+                className="pl-11 bg-card border-white/5 shadow-xl h-12 rounded-xl text-white focus:ring-primary/20"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2">
+            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-4 md:pb-0 scrollbar-hide">
               <Button 
                 variant={activeCategory === 'All' ? 'default' : 'secondary'} 
                 size="sm"
                 onClick={() => setActiveCategory('All')}
-                className="rounded-full h-8"
+                className="rounded-full h-9 px-6 uppercase text-[9px] font-bold tracking-widest"
               >
-                All
+                All Pieces
               </Button>
               {CATEGORIES.map(cat => (
                 <Button 
@@ -252,7 +255,7 @@ export default function DashboardPage() {
                   variant={activeCategory === cat ? 'default' : 'secondary'} 
                   size="sm"
                   onClick={() => setActiveCategory(cat)}
-                  className="rounded-full h-8 whitespace-nowrap"
+                  className="rounded-full h-9 px-6 whitespace-nowrap uppercase text-[9px] font-bold tracking-widest"
                 >
                   {cat}
                 </Button>
@@ -260,126 +263,142 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <Card className="border-none bg-card shadow-sm overflow-hidden">
+          <Card className="border-white/5 bg-card/50 backdrop-blur-xl shadow-2xl rounded-[2rem] overflow-hidden">
             <CardContent className="p-0">
               {isProductsLoading ? (
-                <div className="flex flex-col items-center justify-center py-24 gap-4">
+                <div className="flex flex-col items-center justify-center py-32 gap-4">
                   <Loader2 className="size-10 animate-spin text-primary" />
-                  <p className="text-muted-foreground font-medium uppercase text-[10px] tracking-widest">Syncing Stock...</p>
+                  <p className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest opacity-60">Syncing Stock Records...</p>
+                </div>
+              ) : filteredProducts && filteredProducts.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-white/[0.03]">
+                      <TableRow className="border-white/5 hover:bg-transparent">
+                        <TableHead className="w-20 px-6 py-5 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Item</TableHead>
+                        <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Identity</TableHead>
+                        <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Variant</TableHead>
+                        <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Price</TableHead>
+                        <TableHead className="text-center text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Stock</TableHead>
+                        <TableHead className="text-right text-[9px] font-bold uppercase tracking-widest text-muted-foreground px-6">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredProducts.map(product => (
+                        <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02] transition-colors group">
+                          <TableCell className="px-6">
+                            <div className="size-12 rounded-xl overflow-hidden bg-secondary/50 border border-white/5 shadow-lg">
+                              <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="font-bold text-sm text-white truncate max-w-[120px] md:max-w-[180px] uppercase tracking-tight">{product.name}</span>
+                              <span className="text-[9px] text-primary uppercase font-bold tracking-widest opacity-70">{product.sku || 'N/A'}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                             <div className="flex flex-col">
+                               <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Size {product.size}</span>
+                               <span className="text-[8px] text-muted-foreground opacity-40 uppercase">{product.category}</span>
+                             </div>
+                          </TableCell>
+                          <TableCell className="text-right font-bold text-white font-headline">₱{product.price.toLocaleString()}</TableCell>
+                          <TableCell className="text-center">
+                            <Badge variant={product.stock <= 5 ? "destructive" : "secondary"} className="font-bold text-[9px] uppercase tracking-tighter rounded-md h-6 min-w-8 justify-center">
+                              {product.stock <= 0 ? "OUT" : product.stock}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right px-6">
+                            <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
+                              <Button 
+                                size="icon" 
+                                variant="ghost" 
+                                className="size-9 text-emerald-500 hover:bg-emerald-500/10 rounded-full"
+                                disabled={product.stock <= 0}
+                                onClick={() => addToCart(product)}
+                              >
+                                <PlusCircle className="size-5" />
+                              </Button>
+                              {isAdmin && (
+                                <>
+                                  <Button size="icon" variant="ghost" className="size-9 text-primary hover:bg-primary/10 rounded-full" onClick={() => setEditingProduct(product)}>
+                                    <Edit2 className="size-4" />
+                                  </Button>
+                                  <Button size="icon" variant="ghost" className="size-9 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleDeleteProduct(product.id)}>
+                                    <Trash2 className="size-4" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               ) : (
-                <Table>
-                  <TableHeader className="bg-white/5">
-                    <TableRow className="border-white/5">
-                      <TableHead className="w-16">Item</TableHead>
-                      <TableHead>Product Name</TableHead>
-                      <TableHead>SKU</TableHead>
-                      <TableHead>Details</TableHead>
-                      <TableHead className="text-right">Price</TableHead>
-                      <TableHead className="text-center">Stock</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredProducts?.map(product => (
-                      <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02]">
-                        <TableCell>
-                          <div className="size-10 rounded-md overflow-hidden bg-secondary/50 border border-white/5">
-                            <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full" />
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span className="font-bold text-sm text-white truncate max-w-[150px]">{product.name}</span>
-                            <span className="text-[10px] text-primary uppercase font-bold tracking-tighter">{product.category}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-[10px] font-mono font-bold text-muted-foreground">{product.sku || '---'}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-medium uppercase">
-                          {product.size} {product.color ? `• ${product.color}` : ''}
-                        </TableCell>
-                        <TableCell className="text-right font-bold text-primary">₱{product.price.toLocaleString()}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant={product.stock <= 5 ? "destructive" : "secondary"} className="font-bold text-[10px]">
-                            {product.stock <= 0 ? "OUT" : product.stock}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button 
-                              size="icon" 
-                              variant="ghost" 
-                              className="size-8 text-emerald-500 hover:bg-emerald-500/10"
-                              disabled={product.stock <= 0}
-                              onClick={() => addToCart(product)}
-                            >
-                              <PlusCircle className="size-4" />
-                            </Button>
-                            {isAdmin && (
-                              <>
-                                <Button size="icon" variant="ghost" className="size-8 text-primary hover:bg-primary/10" onClick={() => setEditingProduct(product)}>
-                                  <Edit2 className="size-4" />
-                                </Button>
-                                <Button size="icon" variant="ghost" className="size-8 text-destructive hover:bg-destructive/10" onClick={() => handleDeleteProduct(product.id)}>
-                                  <Trash2 className="size-4" />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <div className="flex flex-col items-center justify-center py-32 gap-6 text-muted-foreground">
+                   <div className="size-24 rounded-full bg-white/5 flex items-center justify-center border border-dashed border-white/10">
+                      <PackageSearch className="size-10 opacity-10" />
+                   </div>
+                   <div className="text-center space-y-1">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.3em]">No studio pieces match</p>
+                      <p className="text-[9px] opacity-40">Try adjusting your filters or identity search</p>
+                   </div>
+                </div>
               )}
             </CardContent>
           </Card>
         </div>
 
-        <div className="lg:col-span-4 flex flex-col gap-4 sticky top-8 h-fit">
-          <Card className="border-none shadow-xl bg-card overflow-hidden">
-            <div className="p-4 bg-primary text-primary-foreground flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShoppingCart className="size-5" />
-                <h2 className="font-headline font-bold uppercase tracking-widest text-xs">Checkout Terminal</h2>
+        {/* Checkout Terminal */}
+        <div className="lg:col-span-4 flex flex-col gap-6 order-1 lg:order-2 sticky top-8 lg:h-[calc(100vh-8rem)]">
+          <Card className="border-white/5 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] bg-card rounded-[2.5rem] overflow-hidden flex flex-col h-full border-b-8 border-primary">
+            <div className="p-6 bg-primary text-black flex items-center justify-between shadow-xl relative z-10">
+              <div className="flex items-center gap-3">
+                <div className="size-8 rounded-lg bg-black flex items-center justify-center text-primary shadow-lg">
+                  <ShoppingCart className="size-4" />
+                </div>
+                <h2 className="font-headline font-bold uppercase tracking-[0.2em] text-xs">Studio Terminal</h2>
               </div>
-              <Badge variant="secondary" className="bg-black/20 text-white border-none">{cart.length} items</Badge>
+              <Badge variant="secondary" className="bg-black text-primary border-none text-[9px] font-bold uppercase h-6 px-3">{cart.length} Pieces</Badge>
             </div>
             
-            <CardContent className="p-0">
-              <ScrollArea className="h-[400px]">
+            <CardContent className="p-0 flex-1 overflow-hidden flex flex-col">
+              <ScrollArea className="flex-1">
                 {cart.length === 0 ? (
-                  <div className="p-12 text-center flex flex-col items-center gap-4 text-muted-foreground">
-                    <div className="size-16 rounded-full bg-secondary flex items-center justify-center">
-                      <ShoppingBag className="size-8" />
+                  <div className="flex flex-col items-center justify-center h-[350px] gap-6 text-muted-foreground px-12 text-center">
+                    <div className="size-20 rounded-3xl bg-white/5 border border-dashed border-white/10 flex items-center justify-center animate-pulse">
+                      <ShoppingBag className="size-10 opacity-10" />
                     </div>
-                    <div>
-                      <p className="font-bold text-[10px] uppercase tracking-widest">Ready for Session</p>
-                      <p className="text-[10px] opacity-40">Select apparel to begin</p>
+                    <div className="space-y-2">
+                      <p className="font-bold text-[10px] uppercase tracking-[0.3em] text-white">Awaiting Selections</p>
+                      <p className="text-[9px] opacity-40 leading-relaxed uppercase">Select artisanal apparel to begin the transaction session</p>
                     </div>
                   </div>
                 ) : (
-                  <div className="divide-y divide-border/50">
+                  <div className="divide-y divide-white/5">
                     {cart.map(item => (
-                      <div key={item.id} className="p-4 flex gap-3">
-                        <div className="size-16 rounded-md overflow-hidden bg-secondary/50 shrink-0">
-                          <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full" />
+                      <div key={item.id} className="p-5 flex gap-4 group hover:bg-white/[0.02] transition-colors">
+                        <div className="size-20 rounded-2xl overflow-hidden bg-secondary/50 shrink-0 border border-white/5 shadow-md">
+                          <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700" />
                         </div>
                         <div className="flex-1 min-w-0 flex flex-col justify-between">
                           <div className="flex justify-between items-start gap-2">
-                            <h4 className="text-sm font-semibold truncate leading-tight uppercase">{item.name}</h4>
-                            <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                            <h4 className="text-xs font-bold truncate leading-tight uppercase tracking-tight text-white">{item.name}</h4>
+                            <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground hover:text-destructive transition-colors opacity-20 group-hover:opacity-100">
                               <Trash2 className="size-3.5" />
                             </button>
                           </div>
-                          <p className="text-[10px] text-muted-foreground font-bold">₱{item.price} • {item.size}</p>
-                          <div className="flex items-center justify-between mt-1">
-                            <div className="flex items-center gap-1">
-                              <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
-                              <span className="text-sm font-bold w-6 text-center">{item.quantity}</span>
-                              <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, 1)}><Plus className="size-3" /></Button>
+                          <p className="text-[9px] text-primary font-bold uppercase tracking-widest mt-1">₱{item.price.toLocaleString()} • Size {item.size}</p>
+                          <div className="flex items-center justify-between mt-3">
+                            <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-lg border border-white/5">
+                              <Button variant="ghost" size="icon" className="size-6 rounded-md hover:bg-white/5" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
+                              <span className="text-[11px] font-bold w-6 text-center text-white">{item.quantity}</span>
+                              <Button variant="ghost" size="icon" className="size-6 rounded-md hover:bg-white/5" onClick={() => updateQuantity(item.id, 1)}><Plus className="size-3" /></Button>
                             </div>
-                            <span className="text-sm font-bold text-primary">₱{(item.price * item.quantity).toLocaleString()}</span>
+                            <span className="text-sm font-bold text-white font-headline">₱{(item.price * item.quantity).toLocaleString()}</span>
                           </div>
                         </div>
                       </div>
@@ -389,45 +408,50 @@ export default function DashboardPage() {
               </ScrollArea>
 
               {cart.length > 0 && (
-                <div className="p-4 bg-primary/5 border-y border-primary/20">
-                  <div className="flex items-center gap-2 mb-3">
+                <div className="px-6 py-5 bg-primary/[0.03] border-t border-primary/10">
+                  <div className="flex items-center gap-2 mb-4">
                     <Sparkles className="size-4 text-primary animate-pulse" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">Signature Suggestions</h3>
+                    <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-primary">Stylist Recommendations</h3>
                   </div>
                   {isAiLoading ? (
                     <div className="space-y-2">
-                      <div className="h-4 bg-primary/10 rounded animate-pulse w-full" />
+                      <div className="h-4 bg-primary/10 rounded-full animate-pulse w-full" />
+                      <div className="h-4 bg-primary/10 rounded-full animate-pulse w-2/3" />
                     </div>
                   ) : aiSuggestions.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       { aiSuggestions.map((suggestion, idx) => (
-                        <div key={idx} className="px-2 py-1 bg-background border border-primary/30 rounded-md text-[10px] font-bold text-foreground flex items-center gap-1.5">
-                          <Tag className="size-3 text-primary" />
+                        <div key={idx} className="px-3 py-1.5 bg-black/40 border border-primary/20 rounded-full text-[8px] font-bold text-primary flex items-center gap-2 uppercase tracking-widest">
+                          <Tag className="size-2.5" />
                           {suggestion}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-muted-foreground italic font-bold">Awaiting cart details...</p>
+                    <p className="text-[9px] text-muted-foreground italic font-bold opacity-30">Awaiting cart depth for AI styling...</p>
                   )}
                 </div>
               )}
 
-              <div className="p-6 bg-secondary/10">
-                <div className="space-y-2 mb-6">
-                  <div className="flex justify-between text-lg font-bold"><span>Total Due</span><span className="text-primary">₱{subtotal.toLocaleString()}</span></div>
+              <div className="p-8 bg-black/40 mt-auto">
+                <div className="flex justify-between items-end mb-8">
+                  <div className="space-y-1">
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Total Selection Due</p>
+                    <p className="text-xs text-muted-foreground uppercase font-bold opacity-40">{totalQuantity} Pieces Registered</p>
+                  </div>
+                  <span className="text-4xl font-headline font-bold text-primary tracking-tighter">₱{subtotal.toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col gap-3">
                   <div className="grid grid-cols-2 gap-3">
                     <Button 
-                      className="h-12 gap-2 font-bold uppercase tracking-widest text-[10px]" 
+                      className="h-14 gap-3 font-bold uppercase tracking-[0.2em] text-[10px] rounded-2xl bg-white text-black hover:bg-primary transition-all shadow-xl" 
                       disabled={cart.length === 0} 
                       onClick={() => setShowCashDialog(true)}
                     >
                       <Banknote className="size-4" /> Cash
                     </Button>
                     <Button 
-                      className="h-12 gap-2 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white uppercase tracking-widest text-[10px]" 
+                      className="h-14 gap-3 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white uppercase tracking-[0.2em] text-[10px] rounded-2xl shadow-xl" 
                       disabled={cart.length === 0} 
                       onClick={() => triggerRefDialog('GCash')}
                     >
@@ -436,11 +460,11 @@ export default function DashboardPage() {
                   </div>
                   <Button 
                     variant="outline" 
-                    className="h-12 gap-2 font-bold border-primary/50 text-primary w-full uppercase tracking-widest text-[10px]" 
+                    className="h-14 gap-3 font-bold border-white/10 text-white w-full uppercase tracking-[0.2em] text-[10px] rounded-2xl hover:bg-white/5 transition-all" 
                     disabled={cart.length === 0} 
                     onClick={() => triggerRefDialog('Maya')}
                   >
-                    <CreditCard className="size-4" /> Maya
+                    <CreditCard className="size-4 text-emerald-500" /> Maya Terminal
                   </Button>
                 </div>
               </div>
@@ -451,25 +475,25 @@ export default function DashboardPage() {
 
       {/* Cash Change Dialog */}
       <Dialog open={showCashDialog} onOpenChange={setShowCashDialog}>
-        <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
-          <DialogHeader>
-            <DialogTitle className="text-white font-headline uppercase">Cash Payment Calculation</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs italic">Enter the amount received to calculate the change.</DialogDescription>
+        <DialogContent className="sm:max-w-[450px] bg-card border-white/10 shadow-3xl rounded-[2rem] p-0 overflow-hidden">
+          <DialogHeader className="p-8 pb-0">
+            <DialogTitle className="text-white font-headline uppercase text-xl tracking-tighter">Cash Liquidity Audit</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic mt-1">Calculate precisely to maintain vault accuracy.</DialogDescription>
           </DialogHeader>
-          <div className="py-6 space-y-6">
-             <div className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Total Due</span>
-                <span className="text-2xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
+          <div className="p-8 space-y-8">
+             <div className="flex justify-between items-center bg-white/[0.02] p-6 rounded-2xl border border-white/5">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Studio Debt</span>
+                <span className="text-3xl font-bold text-primary font-headline">₱{subtotal.toLocaleString()}</span>
              </div>
              
-             <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white">Amount Tendered (Received)</Label>
+             <div className="space-y-3">
+                <Label className="text-[10px] font-bold uppercase tracking-[0.3em] text-white ml-1">Amount Tendered</Label>
                 <div className="relative">
-                  <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
                   <Input 
                     type="number" 
                     placeholder="0.00" 
-                    className="pl-10 h-14 bg-background border-white/10 text-xl font-bold text-white focus:ring-1 focus:ring-primary/50"
+                    className="pl-12 h-16 bg-background border-white/10 text-2xl font-bold text-white rounded-2xl focus:ring-primary/20"
                     value={cashTendered}
                     onChange={(e) => setCashTendered(e.target.value)}
                     autoFocus
@@ -478,102 +502,108 @@ export default function DashboardPage() {
              </div>
 
              <div className={cn(
-               "p-4 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all",
-               Number(cashTendered) >= subtotal ? "bg-emerald-500/10 border-emerald-500/20" : "bg-destructive/5 border-destructive/10 opacity-50"
+               "p-6 rounded-2xl border flex flex-col items-center justify-center gap-2 transition-all duration-500",
+               Number(cashTendered) >= subtotal ? "bg-emerald-500/10 border-emerald-500/20" : "bg-destructive/5 border-destructive/10 opacity-30"
              )}>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Change Due (Sukli)</span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted-foreground">Change Due (Sukli)</span>
                 <span className={cn(
-                  "text-3xl font-bold font-headline",
+                  "text-4xl font-bold font-headline transition-colors",
                   Number(cashTendered) >= subtotal ? "text-emerald-500" : "text-muted-foreground"
                 )}>
                   ₱{changeDue.toLocaleString()}
                 </span>
              </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="p-8 pt-0">
             <Button 
-              className="w-full h-12 gap-2 font-bold uppercase tracking-widest text-[10px] bg-primary text-black"
+              className="w-full h-16 gap-3 font-bold uppercase tracking-[0.2em] text-xs bg-primary text-black rounded-2xl shadow-2xl hover:scale-[1.02] transition-all"
               disabled={!cashTendered || Number(cashTendered) < subtotal}
               onClick={() => handleCheckout('Cash', Number(cashTendered), changeDue)}
             >
-              <CheckCircle2 className="size-4" /> Finalize Cash Sale
+              <CheckCircle2 className="size-5" /> Finalize Cash Transaction
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Reference Number Dialog (GCash / Maya) */}
+      {/* Reference Number Dialog */}
       <Dialog open={showRefDialog} onOpenChange={setShowRefDialog}>
-        <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
-          <DialogHeader>
-            <DialogTitle className="text-white font-headline uppercase">{tempPaymentMethod} Authentication</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs italic">Enter the network reference number before proceeding.</DialogDescription>
+        <DialogContent className="sm:max-w-[450px] bg-card border-white/10 shadow-3xl rounded-[2rem] p-0 overflow-hidden">
+          <DialogHeader className="p-8 pb-0">
+            <DialogTitle className="text-white font-headline uppercase text-xl tracking-tighter">{tempPaymentMethod} Authentication</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic mt-1">Manual network verification required for audit trail.</DialogDescription>
           </DialogHeader>
-          <div className="py-6 space-y-6">
-             <div className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Total Due</span>
-                <span className="text-xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
+          <div className="p-8 space-y-8">
+             <div className="flex justify-between items-center bg-white/[0.02] p-6 rounded-2xl border border-white/5">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Digital Total</span>
+                <span className="text-2xl font-bold text-primary font-headline">₱{subtotal.toLocaleString()}</span>
              </div>
              
-             <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white">Reference Number (Ref #)</Label>
+             <div className="space-y-3">
+                <Label className="text-[10px] font-bold uppercase tracking-[0.3em] text-white ml-1">Network Ref #</Label>
                 <div className="relative">
-                  <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <FileText className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
                   <Input 
                     placeholder="Enter Reference Number" 
-                    className="pl-10 h-14 bg-background border-white/10 text-lg font-bold text-white focus:ring-1 focus:ring-primary/50"
+                    className="pl-12 h-16 bg-background border-white/10 text-lg font-bold text-white rounded-2xl focus:ring-primary/20"
                     value={refNumber}
                     onChange={(e) => setRefNumber(e.target.value)}
                     autoFocus
                   />
                 </div>
-                <p className="text-[9px] text-muted-foreground italic">Verification is required for digital channel audits.</p>
+                <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 flex items-start gap-3">
+                   <Sparkles className="size-4 text-primary shrink-0 mt-0.5" />
+                   <p className="text-[9px] text-muted-foreground leading-relaxed uppercase tracking-widest">Always verify successful funds transfer on the studio terminal before finalizing session.</p>
+                </div>
              </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="p-8 pt-0">
             <Button 
-              className="w-full h-12 gap-2 font-bold uppercase tracking-widest text-[10px] bg-primary text-black"
+              className={cn(
+                "w-full h-16 gap-3 font-bold uppercase tracking-[0.2em] text-xs rounded-2xl shadow-2xl transition-all",
+                tempPaymentMethod === 'GCash' ? "bg-[#007DFE] text-white" : "bg-emerald-500 text-white"
+              )}
               disabled={!refNumber || refNumber.trim().length < 4}
               onClick={() => tempPaymentMethod && handleCheckout(tempPaymentMethod, subtotal, 0, refNumber)}
             >
-              <CheckCircle2 className="size-4" /> Proceed with {tempPaymentMethod}
+              <CheckCircle2 className="size-5" /> Authenticate {tempPaymentMethod}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Edit Product Dialog */}
+      {/* Quick Edit Dialog */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
-        <DialogContent className="sm:max-w-[500px] bg-card border-white/10">
+        <DialogContent className="sm:max-w-[450px] bg-card border-white/10 rounded-[2rem] p-8 shadow-3xl">
           <DialogHeader>
-            <DialogTitle className="text-white font-headline uppercase">Quick Edit: {editingProduct?.name}</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs italic">Update stock and price details instantly.</DialogDescription>
+            <DialogTitle className="text-white font-headline uppercase text-xl tracking-tighter">Inventory Adjustment</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic mt-1">Real-time update for {editingProduct?.name}.</DialogDescription>
           </DialogHeader>
           {editingProduct && (
-            <div className="py-4 space-y-4">
-              <div className="grid gap-2">
-                <Label className="text-white text-[10px] font-bold uppercase">Price (₱)</Label>
+            <div className="py-8 space-y-6">
+              <div className="space-y-3">
+                <Label className="text-white text-[10px] font-bold uppercase tracking-[0.3em]">Studio Price (₱)</Label>
                 <Input 
                   type="number" 
                   value={editingProduct.price} 
                   onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})}
-                  className="bg-background border-white/10" 
+                  className="bg-background border-white/10 h-14 rounded-xl text-white font-bold text-lg" 
                 />
               </div>
-              <div className="grid gap-2">
-                <Label className="text-white text-[10px] font-bold uppercase">Stock Level</Label>
+              <div className="space-y-3">
+                <Label className="text-white text-[10px] font-bold uppercase tracking-[0.3em]">Active Stock Level</Label>
                 <Input 
                   type="number" 
                   value={editingProduct.stock} 
                   onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})}
-                  className="bg-background border-white/10" 
+                  className="bg-background border-white/10 h-14 rounded-xl text-white font-bold text-lg" 
                 />
               </div>
             </div>
           )}
           <DialogFooter>
-            <Button onClick={handleUpdateProduct} className="w-full bg-primary text-black font-bold h-12 uppercase tracking-widest text-[10px]">
-              Apply Adjustments
+            <Button onClick={handleUpdateProduct} className="w-full bg-primary text-black font-bold h-14 rounded-full uppercase tracking-widest text-xs shadow-xl">
+              Apply Studio Changes
             </Button>
           </DialogFooter>
         </DialogContent>

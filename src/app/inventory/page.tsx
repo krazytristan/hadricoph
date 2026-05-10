@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useRef, useMemo } from 'react';
@@ -48,7 +47,8 @@ import {
   Upload, 
   Star, 
   StarOff,
-  Info
+  Info,
+  ChevronDown
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -175,6 +175,7 @@ export default function InventoryPage() {
 
   const handleDelete = (id: string) => {
     if (!isAdmin) return;
+    if (!confirm('Permanently remove this piece from studio records?')) return;
     const docRef = doc(db, 'products', id);
     deleteDocumentNonBlocking(docRef);
     toast({ title: "Product Removed", description: "Item deleted from inventory." });
@@ -183,76 +184,76 @@ export default function InventoryPage() {
   return (
     <Shell>
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
             <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Inventory Management</h1>
-            <p className="text-sm text-muted-foreground font-medium">Control your premium stock and public collections</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground opacity-60">Studio Stock & Public Collections</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (products?.length === 0 || !products) && (
-              <Button variant="outline" className="gap-2 border-primary/50 text-primary uppercase text-[10px] font-bold" onClick={seedStore}>
-                <Database className="size-4" />
+              <Button variant="outline" className="gap-2 border-primary/50 text-primary uppercase text-[9px] font-bold h-10 px-4 rounded-full" onClick={seedStore}>
+                <Database className="size-3.5" />
                 Seed Store
               </Button>
             )}
-            <Button variant="outline" className="gap-2 text-[10px] font-bold uppercase border-white/10">
-              <Download className="size-4" />
+            <Button variant="outline" className="gap-2 text-[9px] font-bold uppercase border-white/10 h-10 px-4 rounded-full">
+              <Download className="size-3.5" />
               Export
             </Button>
             {isAdmin && (
               <Dialog open={isAdding} onOpenChange={setIsAdding}>
                 <DialogTrigger asChild>
-                  <Button className="gap-2 bg-primary text-black font-bold uppercase text-[10px] tracking-widest px-6">
+                  <Button className="gap-2 bg-primary text-black font-bold uppercase text-[9px] tracking-widest px-6 h-10 rounded-full shadow-lg">
                     <Plus className="size-4" />
                     New Product
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[750px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle className="text-white">Add New Product</DialogTitle>
-                    <DialogDescription>Create a new item for your live boutique inventory and signature showcase.</DialogDescription>
+                <DialogContent className="sm:max-w-[750px] bg-card border-white/10 max-h-[95vh] overflow-y-auto scrollbar-hide rounded-[2rem] p-0 overflow-hidden shadow-3xl">
+                  <DialogHeader className="p-8 pb-0">
+                    <DialogTitle className="text-white font-headline uppercase text-xl">Add Studio Piece</DialogTitle>
+                    <DialogDescription className="text-muted-foreground text-xs italic">Establish a new item in your live boutique inventory.</DialogDescription>
                   </DialogHeader>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
-                    <div className="space-y-4">
-                      <div className="grid gap-2">
-                        <Label htmlFor="name" className="text-white">Product Name</Label>
-                        <Input id="name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="bg-background border-white/10" />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8">
+                    <div className="space-y-5">
+                      <div className="space-y-2">
+                        <Label htmlFor="name" className="text-white text-[10px] font-bold uppercase tracking-widest">Product Name</Label>
+                        <Input id="name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                       </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="sku" className="text-white">SKU / ID Number</Label>
-                        <Input id="sku" value={formData.sku} onChange={(e) => setFormData({...formData, sku: e.target.value})} className="bg-background border-white/10" placeholder="e.g. HC-T-001" />
+                      <div className="space-y-2">
+                        <Label htmlFor="sku" className="text-white text-[10px] font-bold uppercase tracking-widest">SKU Identifier</Label>
+                        <Input id="sku" value={formData.sku} onChange={(e) => setFormData({...formData, sku: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" placeholder="e.g. HC-T-001" />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="grid gap-2">
-                          <Label className="text-white">Category</Label>
+                        <div className="space-y-2">
+                          <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Category</Label>
                           <Select value={formData.category} onValueChange={(val: ProductCategory) => setFormData({...formData, category: val})}>
-                            <SelectTrigger className="bg-background border-white/10 text-white"><SelectValue /></SelectTrigger>
-                            <SelectContent className="bg-card">{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                            <SelectTrigger className="bg-background border-white/10 text-white h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                            <SelectContent className="bg-card border-white/10">{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                           </Select>
                         </div>
-                        <div className="grid gap-2">
-                          <Label className="text-white">Size</Label>
+                        <div className="space-y-2">
+                          <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Size</Label>
                           <Select value={formData.size} onValueChange={(val: string) => setFormData({...formData, size: val})}>
-                            <SelectTrigger className="bg-background border-white/10 text-white"><SelectValue /></SelectTrigger>
-                            <SelectContent className="bg-card">{SIZES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                            <SelectTrigger className="bg-background border-white/10 text-white h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                            <SelectContent className="bg-card border-white/10">{SIZES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                           </Select>
                         </div>
                       </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="color" className="text-white">Color Variant</Label>
-                        <Input id="color" value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} className="bg-background border-white/10" placeholder="e.g. Midnight Black" />
+                      <div className="space-y-2">
+                        <Label htmlFor="color" className="text-white text-[10px] font-bold uppercase tracking-widest">Color Variant</Label>
+                        <Input id="color" value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" placeholder="Midnight Black" />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="grid gap-2">
-                          <Label className="text-white">Price (₱)</Label>
-                          <Input type="number" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="bg-background border-white/10" />
+                        <div className="space-y-2">
+                          <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Price (₱)</Label>
+                          <Input type="number" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                         </div>
-                        <div className="grid gap-2">
-                          <Label className="text-white">Stock</Label>
-                          <Input type="number" value={formData.stock} onChange={(e) => setFormData({...formData, stock: e.target.value})} className="bg-background border-white/10" />
+                        <div className="space-y-2">
+                          <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Stock Level</Label>
+                          <Input type="number" value={formData.stock} onChange={(e) => setFormData({...formData, stock: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 p-3 rounded-lg border border-primary/20 bg-primary/5">
+                      <div className="flex items-center gap-3 p-4 rounded-xl border border-primary/20 bg-primary/5">
                         <input 
                           type="checkbox" 
                           id="featured-check"
@@ -260,104 +261,114 @@ export default function InventoryPage() {
                           onChange={(e) => setFormData({...formData, featured: e.target.checked})}
                           className="size-4 accent-primary"
                         />
-                        <Label htmlFor="featured-check" className="text-xs font-bold uppercase text-primary">Add to Signature Showcase (Landing Page)</Label>
+                        <Label htmlFor="featured-check" className="text-[10px] font-bold uppercase text-primary tracking-widest leading-none">Add to Signature Showcase</Label>
                       </div>
                     </div>
-                    <div className="space-y-4">
-                      <div className="grid gap-2">
-                        <Label className="text-white">Product Image</Label>
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Product Image</Label>
                         <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={(e) => handleFileChange(e)} />
-                        <Button variant="outline" className="w-full border-white/10 bg-background hover:bg-white/5 gap-2" onClick={() => fileInputRef.current?.click()}><Upload className="size-4" />{formData.imageUrl ? 'Change Photo' : 'Select Image'}</Button>
+                        <Button variant="outline" className="w-full h-12 border-white/10 bg-background hover:bg-white/5 gap-2 rounded-xl text-[10px] font-bold uppercase tracking-widest" onClick={() => fileInputRef.current?.click()}><Upload className="size-4" />{formData.imageUrl ? 'Replace Selection' : 'Upload Image'}</Button>
                       </div>
-                      <div className="aspect-square w-full rounded-lg border border-white/10 bg-secondary/20 flex flex-col items-center justify-center overflow-hidden">
-                        {formData.imageUrl ? <img src={formData.imageUrl} className="object-cover w-full h-full" alt="Preview" /> : <ImageIcon className="size-8 opacity-20" />}
+                      <div className="aspect-square w-full rounded-2xl border border-white/5 bg-secondary/20 flex flex-col items-center justify-center overflow-hidden shadow-inner">
+                        {formData.imageUrl ? <img src={formData.imageUrl} className="object-cover w-full h-full" alt="Preview" /> : <ImageIcon className="size-10 opacity-10" />}
                       </div>
-                      <div className="grid gap-2">
-                        <Label className="text-white">Artisanal Description</Label>
+                      <div className="space-y-2">
+                        <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Studio Description</Label>
                         <Textarea 
                           value={formData.description} 
                           onChange={(e) => setFormData({...formData, description: e.target.value})} 
-                          className="bg-background border-white/10 min-h-[120px]" 
-                          placeholder="Describe the quality and fit..."
+                          className="bg-background border-white/10 min-h-[140px] rounded-xl text-xs italic p-4 text-white" 
+                          placeholder="Describe the fit and artisanal quality..."
                         />
                       </div>
                     </div>
                   </div>
-                  <DialogFooter><Button onClick={() => handleAddProduct()} className="bg-primary text-black font-bold w-full h-11">Publish to Inventory</Button></DialogFooter>
+                  <DialogFooter className="p-8 pt-0"><Button onClick={() => handleAddProduct()} className="bg-primary text-black font-bold w-full h-14 rounded-full uppercase tracking-[0.2em] text-xs shadow-xl">Publish to Studio Registry</Button></DialogFooter>
                 </DialogContent>
               </Dialog>
             )}
           </div>
         </div>
 
-        <Card className="border-white/5 bg-card shadow-xl overflow-hidden">
-          <CardHeader className="pb-3 flex flex-row items-center justify-between bg-white/[0.02] border-b border-white/5">
+        <Card className="border-white/5 bg-card/50 backdrop-blur-xl shadow-2xl rounded-[2rem] overflow-hidden">
+          <CardHeader className="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between bg-white/[0.02] border-b border-white/5 gap-6">
             <div className="relative w-full max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input placeholder="Search inventory..." className="pl-10 bg-background border-white/10 text-white" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Input placeholder="Search inventory ledger..." className="pl-11 h-11 bg-background border-white/10 text-white rounded-full text-xs" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
-            <Button variant="ghost" size="icon" className="text-muted-foreground"><Filter className="size-4" /></Button>
+            <div className="flex items-center gap-2">
+               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hidden sm:inline">Active Filter:</span>
+               <Badge variant="secondary" className="bg-white/5 text-white border-white/10 uppercase text-[9px] font-bold h-7 px-4 rounded-full">All Pieces <ChevronDown className="size-3 ml-2 opacity-40" /></Badge>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-24 gap-4"><Loader2 className="size-10 animate-spin text-primary" /><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Syncing Database...</p></div>
+              <div className="flex flex-col items-center justify-center py-32 gap-4"><Loader2 className="size-10 animate-spin text-primary" /><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground opacity-60">Syncing Database...</p></div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/5 bg-white/[0.02]">
-                    <TableHead className="w-[80px] text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Image</TableHead>
-                    <TableHead className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Product</TableHead>
-                    <TableHead className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Category</TableHead>
-                    <TableHead className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Showcase</TableHead>
-                    <TableHead className="text-right text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Price</TableHead>
-                    <TableHead className="text-center text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Stock</TableHead>
-                    {isAdmin && <TableHead className="text-right text-muted-foreground font-bold uppercase text-[10px] tracking-widest">Actions</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredProducts?.map((product) => (
-                    <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02] group">
-                      <TableCell>
-                        <div className="size-12 rounded-md bg-secondary overflow-hidden border border-white/5">
-                          <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full" />
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-bold text-white">
-                        <div className="flex flex-col">
-                          <span className="truncate max-w-[200px]">{product.name}</span>
-                          <span className="text-[10px] text-muted-foreground font-mono">{product.sku || '---'}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-xs uppercase font-bold tracking-tighter">{product.category}</TableCell>
-                      <TableCell>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className={cn("size-8 transition-colors", product.featured ? "text-primary" : "text-muted-foreground/30 hover:text-primary/50")}
-                          onClick={() => toggleFeatured(product)}
-                          disabled={!isAdmin}
-                        >
-                          {product.featured ? <Star className="size-4 fill-current" /> : <StarOff className="size-4" />}
-                        </Button>
-                      </TableCell>
-                      <TableCell className="text-right font-bold text-primary">₱{product.price.toLocaleString()}</TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant={product.stock < 10 ? "destructive" : "secondary"} className="font-bold text-[10px]">
-                          {product.stock}
-                        </Badge>
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="icon" className="size-8 text-primary hover:bg-primary/10" onClick={() => setEditingProduct(product)}><Edit className="size-4" /></Button>
-                            <Button variant="ghost" size="icon" className="size-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(product.id)}><Trash2 className="size-4" /></Button>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader className="bg-white/[0.03]">
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead className="w-[100px] text-muted-foreground font-bold uppercase text-[9px] tracking-widest px-8 py-5">Image</TableHead>
+                      <TableHead className="text-muted-foreground font-bold uppercase text-[9px] tracking-widest">Identity</TableHead>
+                      <TableHead className="text-muted-foreground font-bold uppercase text-[9px] tracking-widest hidden lg:table-cell">Details</TableHead>
+                      <TableHead className="text-muted-foreground font-bold uppercase text-[9px] tracking-widest text-center">Showcase</TableHead>
+                      <TableHead className="text-right text-muted-foreground font-bold uppercase text-[9px] tracking-widest">Price</TableHead>
+                      <TableHead className="text-center text-muted-foreground font-bold uppercase text-[9px] tracking-widest">Stock</TableHead>
+                      {isAdmin && <TableHead className="text-right text-muted-foreground font-bold uppercase text-[9px] tracking-widest px-8">Actions</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredProducts?.map((product) => (
+                      <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.01] group transition-colors">
+                        <TableCell className="px-8">
+                          <div className="size-14 rounded-xl bg-secondary overflow-hidden border border-white/5 shadow-lg">
+                            <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
                           </div>
                         </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                        <TableCell className="font-bold text-white">
+                          <div className="flex flex-col">
+                            <span className="truncate max-w-[150px] md:max-w-[200px] text-sm uppercase tracking-tight">{product.name}</span>
+                            <span className="text-[9px] text-primary font-bold uppercase tracking-widest opacity-60">{product.sku || 'N/A'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                           <div className="flex flex-col">
+                             <span className="text-[10px] text-muted-foreground font-bold uppercase">{product.category}</span>
+                             <span className="text-[9px] text-muted-foreground/40 font-medium uppercase italic">{product.size} {product.color ? `• ${product.color}` : ''}</span>
+                           </div>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className={cn("size-9 transition-all rounded-full", product.featured ? "text-primary bg-primary/10 shadow-[0_0_15px_rgba(212,175,55,0.1)]" : "text-muted-foreground/20 hover:text-primary/40")}
+                            onClick={() => toggleFeatured(product)}
+                            disabled={!isAdmin}
+                          >
+                            {product.featured ? <Star className="size-4 fill-current" /> : <StarOff className="size-4" />}
+                          </Button>
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-white font-headline">₱{product.price.toLocaleString()}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={product.stock < 10 ? "destructive" : "secondary"} className="font-bold text-[10px] uppercase rounded-md h-7 px-3">
+                            {product.stock}
+                          </Badge>
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="text-right px-8">
+                            <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
+                              <Button variant="ghost" size="icon" className="size-9 text-primary hover:bg-primary/10 rounded-full" onClick={() => setEditingProduct(product)}><Edit className="size-4" /></Button>
+                              <Button variant="ghost" size="icon" className="size-9 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleDelete(product.id)}><Trash2 className="size-4" /></Button>
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -365,37 +376,37 @@ export default function InventoryPage() {
 
       {/* Edit Dialog */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
-        <DialogContent className="sm:max-w-[750px] bg-card border-white/10 max-h-[95vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-white">Edit Product</DialogTitle>
-            <DialogDescription>Update inventory and showcase settings for this premium piece.</DialogDescription>
+        <DialogContent className="sm:max-w-[750px] bg-card border-white/10 max-h-[95vh] overflow-y-auto scrollbar-hide rounded-[2rem] p-0 overflow-hidden shadow-3xl">
+          <DialogHeader className="p-8 pb-0">
+            <DialogTitle className="text-white font-headline uppercase text-xl">Edit Studio Record</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic">Synchronize details for this premium piece.</DialogDescription>
           </DialogHeader>
           {editingProduct && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
-              <div className="space-y-4">
-                <div className="grid gap-2">
-                  <Label className="text-white">Product Name</Label>
-                  <Input value={editingProduct.name} onChange={(e) => setEditingProduct({...editingProduct, name: e.target.value})} className="bg-background border-white/10" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8">
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Product Name</Label>
+                  <Input value={editingProduct.name} onChange={(e) => setEditingProduct({...editingProduct, name: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                 </div>
-                <div className="grid gap-2">
-                  <Label className="text-white">SKU Number</Label>
-                  <Input value={editingProduct.sku || ''} onChange={(e) => setEditingProduct({...editingProduct, sku: e.target.value})} className="bg-background border-white/10" />
+                <div className="space-y-2">
+                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">SKU Number</Label>
+                  <Input value={editingProduct.sku || ''} onChange={(e) => setEditingProduct({...editingProduct, sku: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label className="text-white">Price (₱)</Label>
-                    <Input type="number" value={editingProduct.price} onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})} className="bg-background border-white/10" />
+                  <div className="space-y-2">
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Price (₱)</Label>
+                    <Input type="number" value={editingProduct.price} onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                   </div>
-                  <div className="grid gap-2">
-                    <Label className="text-white">Stock</Label>
-                    <Input type="number" value={editingProduct.stock} onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})} className="bg-background border-white/10" />
+                  <div className="space-y-2">
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Stock</Label>
+                    <Input type="number" value={editingProduct.stock} onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                   </div>
                 </div>
-                <div className="grid gap-2">
-                  <Label className="text-white">Color Variant</Label>
-                  <Input value={editingProduct.color || ''} onChange={(e) => setEditingProduct({...editingProduct, color: e.target.value})} className="bg-background border-white/10" />
+                <div className="space-y-2">
+                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Color Variant</Label>
+                  <Input value={editingProduct.color || ''} onChange={(e) => setEditingProduct({...editingProduct, color: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                 </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg border border-primary/20 bg-primary/5">
+                <div className="flex items-center gap-3 p-4 rounded-xl border border-primary/20 bg-primary/5">
                   <input 
                     type="checkbox" 
                     id="edit-featured-check"
@@ -403,25 +414,25 @@ export default function InventoryPage() {
                     onChange={(e) => setEditingProduct({...editingProduct, featured: e.target.checked})}
                     className="size-4 accent-primary"
                   />
-                  <Label htmlFor="edit-featured-check" className="text-xs font-bold uppercase text-primary">In Signature Showcase</Label>
+                  <Label htmlFor="edit-featured-check" className="text-[10px] font-bold uppercase text-primary tracking-widest leading-none">In Signature Showcase</Label>
                 </div>
               </div>
-              <div className="space-y-4">
-                <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/10 bg-secondary/20">
+              <div className="space-y-6">
+                <div className="aspect-square w-full rounded-2xl overflow-hidden border border-white/5 bg-secondary/20 shadow-inner">
                   <img src={editingProduct.imageUrl} alt="Preview" className="object-cover w-full h-full" />
                 </div>
-                <div className="grid gap-2">
-                  <Label className="text-white">Artisanal Description</Label>
+                <div className="space-y-2">
+                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Studio Description</Label>
                   <Textarea 
                     value={editingProduct.description || ''} 
                     onChange={(e) => setEditingProduct({...editingProduct, description: e.target.value})} 
-                    className="bg-background border-white/10 min-h-[120px]" 
+                    className="bg-background border-white/10 min-h-[140px] rounded-xl text-xs italic p-4 text-white" 
                   />
                 </div>
               </div>
             </div>
           )}
-          <DialogFooter><Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold w-full h-11">Save Changes</Button></DialogFooter>
+          <DialogFooter className="p-8 pt-0"><Button onClick={handleUpdateProduct} className="bg-primary text-black font-bold w-full h-14 rounded-full uppercase tracking-[0.2em] text-xs shadow-xl">Apply Studio Adjustments</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </Shell>

@@ -1,30 +1,27 @@
+
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { 
   ShoppingBag, 
-  ChevronRight, 
   SearchIcon,
   Loader2,
   LayoutDashboard,
-  LogIn,
-  Menu,
-  X
+  LogIn
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Product, ProductCategory, StaffMember } from '../types';
 import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
 export default function CollectionsPage() {
   const db = useFirestore();
   const { user } = useUser();
-  const { toast } = useToast();
   
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -156,47 +153,64 @@ export default function CollectionsPage() {
               </div>
             ) : filteredProducts && filteredProducts.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
-                {filteredProducts.map((product) => (
-                  <div key={product.id} className="group flex flex-col gap-6 bg-card/30 rounded-3xl p-4 border border-white/5 hover:border-primary/20 transition-all duration-500 hover:shadow-2xl">
-                    <div className="relative aspect-square rounded-2xl overflow-hidden bg-secondary">
-                      <img 
-                        src={product.imageUrl} 
-                        alt={product.name} 
-                        className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
-                        data-ai-hint="fashion apparel"
-                      />
-                      <div className="absolute top-4 left-4">
-                        <Badge className="bg-primary text-black font-bold text-[9px] uppercase tracking-widest rounded-md border-none px-2.5 py-1">
-                          {product.category}
-                        </Badge>
-                      </div>
-                      {product.stock <= 0 && (
-                        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-                          <span className="text-[10px] font-bold text-white uppercase tracking-[0.3em]">Sold Out</span>
+                {filteredProducts.map((product) => {
+                  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+                  return (
+                    <div key={product.id} className="group flex flex-col gap-6 bg-card/30 rounded-3xl p-4 border border-white/5 hover:border-primary/20 transition-all duration-500 hover:shadow-2xl">
+                      <div className="relative aspect-square rounded-2xl overflow-hidden bg-secondary">
+                        <img 
+                          src={product.imageUrl} 
+                          alt={product.name} 
+                          className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+                          data-ai-hint="fashion apparel"
+                        />
+                        <div className="absolute top-4 left-4 flex flex-col gap-2">
+                          <Badge className="bg-primary text-black font-bold text-[9px] uppercase tracking-widest rounded-md border-none px-2.5 py-1">
+                            {product.category}
+                          </Badge>
+                          {hasDiscount && (
+                            <Badge className="bg-red-600 text-white font-bold text-[9px] uppercase tracking-widest rounded-md border-none px-2.5 py-1">
+                              Sale
+                            </Badge>
+                          )}
                         </div>
-                      )}
-                    </div>
-                    <div className="space-y-1 px-2 pb-2">
-                      <div className="flex justify-between items-start gap-4">
-                        <h3 className="text-base font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors truncate uppercase">
-                          {product.name}
-                        </h3>
-                        <span className="text-primary font-bold text-base font-headline tracking-tighter whitespace-nowrap">₱{product.price.toLocaleString()}</span>
+                        {product.stock <= 0 && (
+                          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                            <span className="text-[10px] font-bold text-white uppercase tracking-[0.3em]">Sold Out</span>
+                          </div>
+                        )}
                       </div>
-                      <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">
-                         Size {product.size} {product.color ? `• ${product.color}` : ''}
-                      </p>
-                      <div className="pt-4 flex items-center justify-between">
-                         <span className={product.stock > 0 ? "text-[9px] text-emerald-500 font-bold uppercase tracking-tighter" : "text-[9px] text-destructive font-bold uppercase tracking-tighter"}>
-                           {product.stock > 0 ? `In Stock (${product.stock})` : "Archived Piece"}
-                         </span>
-                         <Badge variant="outline" className="h-8 border-primary/20 text-[9px] uppercase font-bold text-primary px-3 rounded-full">
-                           Studio Piece
-                         </Badge>
+                      <div className="space-y-1 px-2 pb-2">
+                        <div className="flex justify-between items-start gap-4">
+                          <h3 className="text-base font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors truncate uppercase">
+                            {product.name}
+                          </h3>
+                          <div className="flex flex-col items-end">
+                            <span className={cn("font-bold text-base font-headline tracking-tighter whitespace-nowrap", hasDiscount ? "text-primary" : "text-white")}>
+                              ₱{product.price.toLocaleString()}
+                            </span>
+                            {hasDiscount && (
+                              <span className="text-[10px] text-muted-foreground line-through opacity-50">
+                                ₱{product.compareAtPrice?.toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">
+                           Size {product.size} {product.color ? `• ${product.color}` : ''}
+                        </p>
+                        <div className="pt-4 flex items-center justify-between">
+                           <span className={product.stock > 0 ? "text-[9px] text-emerald-500 font-bold uppercase tracking-tighter" : "text-[9px] text-destructive font-bold uppercase tracking-tighter"}>
+                             {product.stock > 0 ? `In Stock (${product.stock})` : "Archived Piece"}
+                           </span>
+                           <Badge variant="outline" className="h-8 border-primary/20 text-[9px] uppercase font-bold text-primary px-3 rounded-full">
+                             Studio Piece
+                           </Badge>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="py-24 md:py-48 text-center space-y-6 bg-white/[0.02] rounded-3xl border border-dashed border-white/10 px-6">

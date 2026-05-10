@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -211,6 +212,7 @@ export default function DashboardPage() {
     updateDocumentNonBlocking(prodRef, {
       ...editingProduct,
       price: Number(editingProduct.price),
+      compareAtPrice: editingProduct.compareAtPrice ? Number(editingProduct.compareAtPrice) : null,
       stock: Number(editingProduct.stock)
     });
     toast({ title: "Updated", description: `${editingProduct.name} saved.` });
@@ -284,56 +286,69 @@ export default function DashboardPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredProducts.map(product => (
-                        <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02] transition-colors group">
-                          <TableCell className="px-6">
-                            <div className="size-12 rounded-xl overflow-hidden bg-secondary/50 border border-white/5 shadow-lg">
-                              <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col">
-                              <span className="font-bold text-sm text-white truncate max-w-[120px] md:max-w-[180px] uppercase tracking-tight">{product.name}</span>
-                              <span className="text-[9px] text-primary uppercase font-bold tracking-widest opacity-70">{product.sku || 'N/A'}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                             <div className="flex flex-col">
-                               <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Size {product.size}</span>
-                               <span className="text-[8px] text-muted-foreground opacity-40 uppercase">{product.category}</span>
-                             </div>
-                          </TableCell>
-                          <TableCell className="text-right font-bold text-white font-headline">₱{product.price.toLocaleString()}</TableCell>
-                          <TableCell className="text-center">
-                            <Badge variant={product.stock <= 5 ? "destructive" : "secondary"} className="font-bold text-[9px] uppercase tracking-tighter rounded-md h-6 min-w-8 justify-center">
-                              {product.stock <= 0 ? "OUT" : product.stock}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right px-6">
-                            <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
-                              <Button 
-                                size="icon" 
-                                variant="ghost" 
-                                className="size-9 text-emerald-500 hover:bg-emerald-500/10 rounded-full"
-                                disabled={product.stock <= 0}
-                                onClick={() => addToCart(product)}
-                              >
-                                <PlusCircle className="size-5" />
-                              </Button>
-                              {isAdmin && (
-                                <>
-                                  <Button size="icon" variant="ghost" className="size-9 text-primary hover:bg-primary/10 rounded-full" onClick={() => setEditingProduct(product)}>
-                                    <Edit2 className="size-4" />
-                                  </Button>
-                                  <Button size="icon" variant="ghost" className="size-9 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleDeleteProduct(product.id)}>
-                                    <Trash2 className="size-4" />
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {filteredProducts.map(product => {
+                        const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+                        return (
+                          <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02] transition-colors group">
+                            <TableCell className="px-6">
+                              <div className="size-12 rounded-xl overflow-hidden bg-secondary/50 border border-white/5 shadow-lg relative">
+                                <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
+                                {hasDiscount && (
+                                  <div className="absolute top-0 right-0 bg-red-600 text-white text-[6px] font-bold uppercase px-1 rounded-bl-md">Sale</div>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <span className="font-bold text-sm text-white truncate max-w-[120px] md:max-w-[180px] uppercase tracking-tight">{product.name}</span>
+                                <span className="text-[9px] text-primary uppercase font-bold tracking-widest opacity-70">{product.sku || 'N/A'}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="hidden md:table-cell">
+                               <div className="flex flex-col">
+                                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Size {product.size}</span>
+                                 <span className="text-[8px] text-muted-foreground opacity-40 uppercase">{product.category}</span>
+                               </div>
+                            </TableCell>
+                            <TableCell className="text-right font-bold font-headline">
+                              <div className="flex flex-col items-end">
+                                <span className={cn(hasDiscount ? "text-primary" : "text-white")}>₱{product.price.toLocaleString()}</span>
+                                {hasDiscount && (
+                                  <span className="text-[9px] text-muted-foreground line-through opacity-40">₱{product.compareAtPrice?.toLocaleString()}</span>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge variant={product.stock <= 5 ? "destructive" : "secondary"} className="font-bold text-[9px] uppercase tracking-tighter rounded-md h-6 min-w-8 justify-center">
+                                {product.stock <= 0 ? "OUT" : product.stock}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right px-6">
+                              <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
+                                <Button 
+                                  size="icon" 
+                                  variant="ghost" 
+                                  className="size-9 text-emerald-500 hover:bg-emerald-500/10 rounded-full"
+                                  disabled={product.stock <= 0}
+                                  onClick={() => addToCart(product)}
+                                >
+                                  <PlusCircle className="size-5" />
+                                </Button>
+                                {isAdmin && (
+                                  <>
+                                    <Button size="icon" variant="ghost" className="size-9 text-primary hover:bg-primary/10 rounded-full" onClick={() => setEditingProduct(product)}>
+                                      <Edit2 className="size-4" />
+                                    </Button>
+                                    <Button size="icon" variant="ghost" className="size-9 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleDeleteProduct(product.id)}>
+                                      <Trash2 className="size-4" />
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
@@ -582,11 +597,21 @@ export default function DashboardPage() {
           {editingProduct && (
             <div className="py-8 space-y-6">
               <div className="space-y-3">
-                <Label className="text-white text-[10px] font-bold uppercase tracking-[0.3em]">Studio Price (₱)</Label>
+                <Label className="text-white text-[10px] font-bold uppercase tracking-[0.3em]">Selling Price (₱)</Label>
                 <Input 
                   type="number" 
                   value={editingProduct.price} 
                   onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})}
+                  className="bg-background border-white/10 h-14 rounded-xl text-white font-bold text-lg" 
+                />
+              </div>
+              <div className="space-y-3">
+                <Label className="text-white text-[10px] font-bold uppercase tracking-[0.3em]">Original Price (₱)</Label>
+                <Input 
+                  type="number" 
+                  value={editingProduct.compareAtPrice || ''} 
+                  onChange={(e) => setEditingProduct({...editingProduct, compareAtPrice: Number(e.target.value)})}
+                  placeholder="Optional"
                   className="bg-background border-white/10 h-14 rounded-xl text-white font-bold text-lg" 
                 />
               </div>

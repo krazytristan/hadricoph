@@ -8,7 +8,8 @@ export interface Product {
   name: string;
   sku?: string;
   category: ProductCategory;
-  price: number;
+  price: number; // Current selling price
+  compareAtPrice?: number; // Original price before discount
   stock: number;
   size: string;
   color?: string;

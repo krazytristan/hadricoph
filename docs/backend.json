@@ -21,7 +21,12 @@
           "enum": ["Tops", "Bottoms", "Accessories", "Outerwear", "Footwear"]
         },
         "price": {
-          "type": "number"
+          "type": "number",
+          "description": "The actual selling price."
+        },
+        "compareAtPrice": {
+          "type": "number",
+          "description": "The original price, used to show discounts."
         },
         "stock": {
           "type": "number"

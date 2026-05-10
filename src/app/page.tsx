@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -30,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
 export default function LandingPage() {
   const db = useFirestore();
@@ -156,28 +158,43 @@ export default function LandingPage() {
               </div>
             ) : featuredProducts && featuredProducts.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
-                {featuredProducts.map((product) => (
-                  <div key={product.id} className="group flex flex-col gap-6 md:gap-8 bg-background/50 rounded-[2rem] md:rounded-[2.5rem] p-5 md:p-6 border border-white/5 hover:border-primary/20 transition-all duration-700 hover:shadow-[0_30px_70px_rgba(0,0,0,0.6)]">
-                    <div className="relative aspect-[4/5] rounded-2xl md:rounded-3xl overflow-hidden bg-secondary">
-                      <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-110" data-ai-hint="fashion item" />
-                      <div className="absolute top-4 left-4 md:top-6 md:left-6">
-                        <Badge className="bg-primary text-black font-bold text-[9px] md:text-[10px] uppercase tracking-widest rounded-lg border-none px-3 py-1.5 shadow-xl">{product.category}</Badge>
+                {featuredProducts.map((product) => {
+                  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+                  return (
+                    <div key={product.id} className="group flex flex-col gap-6 md:gap-8 bg-background/50 rounded-[2rem] md:rounded-[2.5rem] p-5 md:p-6 border border-white/5 hover:border-primary/20 transition-all duration-700 hover:shadow-[0_30px_70px_rgba(0,0,0,0.6)]">
+                      <div className="relative aspect-[4/5] rounded-2xl md:rounded-3xl overflow-hidden bg-secondary">
+                        <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-110" data-ai-hint="fashion item" />
+                        <div className="absolute top-4 left-4 md:top-6 md:left-6 flex flex-col gap-2">
+                          <Badge className="bg-primary text-black font-bold text-[9px] md:text-[10px] uppercase tracking-widest rounded-lg border-none px-3 py-1.5 shadow-xl">{product.category}</Badge>
+                          {hasDiscount && (
+                            <Badge className="bg-red-600 text-white font-bold text-[9px] md:text-[10px] uppercase tracking-widest rounded-lg border-none px-3 py-1.5 shadow-xl">Special Selection</Badge>
+                          )}
+                        </div>
+                        <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col items-center justify-center gap-4">
+                          <Button onClick={() => setSelectedProduct(product)} className="bg-white text-black hover:bg-primary hover:text-black rounded-full px-8 md:px-10 h-10 md:h-12 font-bold uppercase tracking-widest text-[10px] md:text-xs shadow-2xl">
+                            <Maximize2 className="size-4 mr-2" /> Detail Archive
+                          </Button>
+                        </div>
                       </div>
-                      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col items-center justify-center gap-4">
-                        <Button onClick={() => setSelectedProduct(product)} className="bg-white text-black hover:bg-primary hover:text-black rounded-full px-8 md:px-10 h-10 md:h-12 font-bold uppercase tracking-widest text-[10px] md:text-xs shadow-2xl">
-                          <Maximize2 className="size-4 mr-2" /> Detail Archive
-                        </Button>
+                      <div className="space-y-2 md:space-y-3 px-2">
+                        <div className="flex justify-between items-start gap-4">
+                          <h3 className="text-xl md:text-2xl font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors uppercase truncate">{product.name}</h3>
+                          <div className="flex flex-col items-end">
+                            <span className={cn("font-bold text-lg md:text-xl font-headline tracking-tighter whitespace-nowrap", hasDiscount ? "text-primary" : "text-white")}>
+                              ₱{product.price.toLocaleString()}
+                            </span>
+                            {hasDiscount && (
+                              <span className="text-[10px] md:text-[12px] text-muted-foreground line-through opacity-40">
+                                ₱{product.compareAtPrice?.toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-[9px] md:text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-40">Limited Studio Release • Premium Edition</p>
                       </div>
                     </div>
-                    <div className="space-y-2 md:space-y-3 px-2">
-                      <div className="flex justify-between items-start gap-4">
-                        <h3 className="text-xl md:text-2xl font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors uppercase truncate">{product.name}</h3>
-                        <span className="text-primary font-bold text-lg md:text-xl font-headline tracking-tighter whitespace-nowrap">₱{product.price.toLocaleString()}</span>
-                      </div>
-                      <p className="text-[9px] md:text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-40">Limited Studio Release • Premium Edition</p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="py-24 md:py-32 text-center space-y-8 bg-white/[0.02] rounded-[3rem] border border-dashed border-white/10 px-6">
@@ -351,7 +368,12 @@ export default function LandingPage() {
             <div className="grid md:grid-cols-2 gap-0 h-full max-h-[90vh] overflow-y-auto md:overflow-hidden">
               <div className="relative aspect-square md:aspect-auto bg-secondary">
                 <img src={selectedProduct.imageUrl} alt={selectedProduct.name} className="object-cover w-full h-full grayscale" />
-                <Badge className="absolute top-6 left-6 md:top-8 md:left-8 bg-primary text-black font-bold uppercase tracking-widest shadow-2xl px-4 py-1.5 rounded-lg border-none text-[10px]">{selectedProduct.category}</Badge>
+                <div className="absolute top-6 left-6 md:top-8 md:left-8 flex flex-col gap-2">
+                  <Badge className="bg-primary text-black font-bold uppercase tracking-widest shadow-2xl px-4 py-1.5 rounded-lg border-none text-[10px]">{selectedProduct.category}</Badge>
+                  {selectedProduct.compareAtPrice && selectedProduct.compareAtPrice > selectedProduct.price && (
+                    <Badge className="bg-red-600 text-white font-bold uppercase tracking-widest shadow-2xl px-4 py-1.5 rounded-lg border-none text-[10px]">Limited Collection</Badge>
+                  )}
+                </div>
               </div>
               <div className="p-8 md:p-16 flex flex-col justify-center gap-8 md:gap-10 bg-card relative">
                 <div className="space-y-6">
@@ -361,6 +383,9 @@ export default function LandingPage() {
                   <h2 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tighter leading-[0.9] uppercase">{selectedProduct.name}</h2>
                   <div className="flex items-baseline gap-4">
                      <span className="text-2xl md:text-3xl font-headline font-bold text-primary">₱{selectedProduct.price.toLocaleString()}</span>
+                     {selectedProduct.compareAtPrice && selectedProduct.compareAtPrice > selectedProduct.price && (
+                       <span className="text-base md:text-lg text-muted-foreground font-bold uppercase line-through opacity-40">₱{selectedProduct.compareAtPrice.toLocaleString()}</span>
+                     )}
                      <span className="text-[9px] md:text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-40">Tax Included</span>
                   </div>
                 </div>

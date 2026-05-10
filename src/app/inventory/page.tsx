@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useRef, useMemo } from 'react';
@@ -36,19 +37,15 @@ import {
   Edit, 
   Trash2, 
   Search, 
-  Filter, 
   Download, 
   Loader2, 
   Database, 
-  ShoppingBag, 
-  Hash, 
-  Palette, 
   ImageIcon, 
   Upload, 
   Star, 
   StarOff,
-  Info,
-  ChevronDown
+  ChevronDown,
+  Tag
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -89,6 +86,7 @@ export default function InventoryPage() {
     color: '',
     description: '',
     price: '',
+    compareAtPrice: '',
     stock: '',
     imageUrl: '',
     featured: false
@@ -130,6 +128,7 @@ export default function InventoryPage() {
     const data = productData || {
       ...formData,
       price: Number(formData.price),
+      compareAtPrice: formData.compareAtPrice ? Number(formData.compareAtPrice) : null,
       stock: Number(formData.stock),
       createdAt: new Date().toISOString()
     };
@@ -142,7 +141,7 @@ export default function InventoryPage() {
     if (!productData) {
       toast({ title: "Product Added", description: `${formData.name} is now in inventory.` });
       setIsAdding(false);
-      setFormData({ name: '', sku: '', category: 'Tops', size: 'Medium', color: '', description: '', price: '', stock: '', imageUrl: '', featured: false });
+      setFormData({ name: '', sku: '', category: 'Tops', size: 'Medium', color: '', description: '', price: '', compareAtPrice: '', stock: '', imageUrl: '', featured: false });
     }
   };
 
@@ -152,6 +151,7 @@ export default function InventoryPage() {
     updateDocumentNonBlocking(prodRef, {
       ...editingProduct,
       price: Number(editingProduct.price),
+      compareAtPrice: editingProduct.compareAtPrice ? Number(editingProduct.compareAtPrice) : null,
       stock: Number(editingProduct.stock)
     });
     toast({ title: "Product Updated", description: `${editingProduct.name} saved.` });
@@ -239,14 +239,20 @@ export default function InventoryPage() {
                           </Select>
                         </div>
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="color" className="text-white text-[10px] font-bold uppercase tracking-widest">Color Variant</Label>
-                        <Input id="color" value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" placeholder="Midnight Black" />
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Selling Price (₱)</Label>
+                          <Input type="number" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Original Price (₱)</Label>
+                          <Input type="number" placeholder="Optional" value={formData.compareAtPrice} onChange={(e) => setFormData({...formData, compareAtPrice: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
+                        </div>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Price (₱)</Label>
-                          <Input type="number" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
+                          <Label htmlFor="color" className="text-white text-[10px] font-bold uppercase tracking-widest">Color Variant</Label>
+                          <Input id="color" value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" placeholder="Midnight Black" />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Stock Level</Label>
@@ -320,52 +326,65 @@ export default function InventoryPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredProducts?.map((product) => (
-                      <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.01] group transition-colors">
-                        <TableCell className="px-8">
-                          <div className="size-14 rounded-xl bg-secondary overflow-hidden border border-white/5 shadow-lg">
-                            <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-bold text-white">
-                          <div className="flex flex-col">
-                            <span className="truncate max-w-[150px] md:max-w-[200px] text-sm uppercase tracking-tight">{product.name}</span>
-                            <span className="text-[9px] text-primary font-bold uppercase tracking-widest opacity-60">{product.sku || 'N/A'}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="hidden lg:table-cell">
-                           <div className="flex flex-col">
-                             <span className="text-[10px] text-muted-foreground font-bold uppercase">{product.category}</span>
-                             <span className="text-[9px] text-muted-foreground/40 font-medium uppercase italic">{product.size} {product.color ? `• ${product.color}` : ''}</span>
-                           </div>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className={cn("size-9 transition-all rounded-full", product.featured ? "text-primary bg-primary/10 shadow-[0_0_15px_rgba(212,175,55,0.1)]" : "text-muted-foreground/20 hover:text-primary/40")}
-                            onClick={() => toggleFeatured(product)}
-                            disabled={!isAdmin}
-                          >
-                            {product.featured ? <Star className="size-4 fill-current" /> : <StarOff className="size-4" />}
-                          </Button>
-                        </TableCell>
-                        <TableCell className="text-right font-bold text-white font-headline">₱{product.price.toLocaleString()}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant={product.stock < 10 ? "destructive" : "secondary"} className="font-bold text-[10px] uppercase rounded-md h-7 px-3">
-                            {product.stock}
-                          </Badge>
-                        </TableCell>
-                        {isAdmin && (
-                          <TableCell className="text-right px-8">
-                            <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
-                              <Button variant="ghost" size="icon" className="size-9 text-primary hover:bg-primary/10 rounded-full" onClick={() => setEditingProduct(product)}><Edit className="size-4" /></Button>
-                              <Button variant="ghost" size="icon" className="size-9 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleDelete(product.id)}><Trash2 className="size-4" /></Button>
+                    {filteredProducts?.map((product) => {
+                      const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+                      return (
+                        <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.01] group transition-colors">
+                          <TableCell className="px-8">
+                            <div className="size-14 rounded-xl bg-secondary overflow-hidden border border-white/5 shadow-lg relative">
+                              <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
+                              {hasDiscount && (
+                                <div className="absolute top-0 right-0 bg-red-600 text-white text-[7px] font-bold uppercase px-1 rounded-bl-md">Sale</div>
+                              )}
                             </div>
                           </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
+                          <TableCell className="font-bold text-white">
+                            <div className="flex flex-col">
+                              <span className="truncate max-w-[150px] md:max-w-[200px] text-sm uppercase tracking-tight">{product.name}</span>
+                              <span className="text-[9px] text-primary font-bold uppercase tracking-widest opacity-60">{product.sku || 'N/A'}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell">
+                             <div className="flex flex-col">
+                               <span className="text-[10px] text-muted-foreground font-bold uppercase">{product.category}</span>
+                               <span className="text-[9px] text-muted-foreground/40 font-medium uppercase italic">{product.size} {product.color ? `• ${product.color}` : ''}</span>
+                             </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className={cn("size-9 transition-all rounded-full", product.featured ? "text-primary bg-primary/10 shadow-[0_0_15px_rgba(212,175,55,0.1)]" : "text-muted-foreground/20 hover:text-primary/40")}
+                              onClick={() => toggleFeatured(product)}
+                              disabled={!isAdmin}
+                            >
+                              {product.featured ? <Star className="size-4 fill-current" /> : <StarOff className="size-4" />}
+                            </Button>
+                          </TableCell>
+                          <TableCell className="text-right font-bold text-white font-headline">
+                            <div className="flex flex-col items-end">
+                              <span className={cn(hasDiscount ? "text-primary" : "text-white")}>₱{product.price.toLocaleString()}</span>
+                              {hasDiscount && (
+                                <span className="text-[9px] text-muted-foreground line-through opacity-50">₱{product.compareAtPrice?.toLocaleString()}</span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge variant={product.stock < 10 ? "destructive" : "secondary"} className="font-bold text-[10px] uppercase rounded-md h-7 px-3">
+                              {product.stock}
+                            </Badge>
+                          </TableCell>
+                          {isAdmin && (
+                            <TableCell className="text-right px-8">
+                              <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
+                                <Button variant="ghost" size="icon" className="size-9 text-primary hover:bg-primary/10 rounded-full" onClick={() => setEditingProduct(product)}><Edit className="size-4" /></Button>
+                                <Button variant="ghost" size="icon" className="size-9 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleDelete(product.id)}><Trash2 className="size-4" /></Button>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -394,17 +413,23 @@ export default function InventoryPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Price (₱)</Label>
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Selling Price (₱)</Label>
                     <Input type="number" value={editingProduct.price} onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                   </div>
+                  <div className="space-y-2">
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Original Price (₱)</Label>
+                    <Input type="number" placeholder="Optional" value={editingProduct.compareAtPrice || ''} onChange={(e) => setEditingProduct({...editingProduct, compareAtPrice: Number(e.target.value)})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Stock</Label>
                     <Input type="number" value={editingProduct.stock} onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Color Variant</Label>
-                  <Input value={editingProduct.color || ''} onChange={(e) => setEditingProduct({...editingProduct, color: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
+                  <div className="space-y-2">
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Color Variant</Label>
+                    <Input value={editingProduct.color || ''} onChange={(e) => setEditingProduct({...editingProduct, color: e.target.value})} className="bg-background border-white/10 h-12 rounded-xl text-white" />
+                  </div>
                 </div>
                 <div className="flex items-center gap-3 p-4 rounded-xl border border-primary/20 bg-primary/5">
                   <input 

@@ -12,7 +12,9 @@ export default function robots(): MetadataRoute.Robots {
         '/staff',
         '/reports',
         '/generate-reports',
-        '/login'
+        '/login',
+        '/customers',
+        '/testimonials'
       ],
     },
     sitemap: 'https://hadrico.ph/sitemap.xml',

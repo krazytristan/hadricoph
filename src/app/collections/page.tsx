@@ -58,7 +58,7 @@ export default function CollectionsPage() {
           </div>
           <div className="flex flex-col">
             <span className="font-headline font-bold text-xl tracking-tight text-white leading-none">HadriCo</span>
-            <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] mt-1">Luxe Ph</span>
+            <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] mt-1">Boutique Ph</span>
           </div>
         </Link>
         <nav className="ml-auto flex gap-4 items-center">

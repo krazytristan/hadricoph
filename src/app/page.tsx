@@ -12,7 +12,6 @@ import {
   Sparkles,
   LogIn,
   Maximize2,
-  Camera,
   Shirt,
   MapPin,
   Clock,
@@ -64,7 +63,7 @@ export default function LandingPage() {
           </div>
           <div className="flex flex-col">
             <span className="font-headline font-bold text-xl tracking-tight text-white leading-none">HadriCo</span>
-            <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] font-body mt-1">Luxe Ph</span>
+            <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] font-body mt-1">Premium Ph</span>
           </div>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-8 items-center">
@@ -101,7 +100,7 @@ export default function LandingPage() {
             
             <div className="space-y-4">
               <h1 className="text-6xl md:text-9xl font-bold tracking-tighter text-white font-headline leading-[0.85] animate-in fade-in slide-in-from-bottom-8 duration-1000">
-                THE ART OF <br /> <span className="text-primary italic">LUXE</span> APPAREL
+                THE ART OF <br /> <span className="text-primary italic">PREMIUM</span> APPAREL
               </h1>
               <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl font-medium leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-1000 uppercase tracking-widest text-sm opacity-60">
                 Contemporary Minimalist Essentials • Curated for the Modern Lifestyle
@@ -162,7 +161,7 @@ export default function LandingPage() {
                         <h3 className="text-2xl font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors uppercase">{product.name}</h3>
                         <span className="text-primary font-bold text-xl font-headline tracking-tighter">₱{product.price.toLocaleString()}</span>
                       </div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-40">Limited Studio Release • Luxe Ph Edition</p>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-40">Limited Studio Release • Premium Edition</p>
                     </div>
                   </div>
                 ))}
@@ -197,8 +196,8 @@ export default function LandingPage() {
                           <Shirt className="size-7" />
                        </div>
                        <div className="space-y-2">
-                          <h3 className="text-lg font-bold text-white uppercase tracking-tight">Premium Materials</h3>
-                          <p className="text-sm text-muted-foreground leading-relaxed">We source ethically produced, high-thread-count fabrics designed to provide a luxury feel and long-term durability.</p>
+                          <h3 className="text-lg font-bold text-white uppercase tracking-tight">Artisanal Materials</h3>
+                          <p className="text-sm text-muted-foreground leading-relaxed">We source ethically produced, high-thread-count fabrics designed to provide a premium feel and long-term durability.</p>
                        </div>
                     </div>
                     <div className="flex gap-6 group">
@@ -251,7 +250,7 @@ export default function LandingPage() {
                       <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
                         <div className="h-px w-12 bg-primary" /> The Studio
                       </div>
-                      <h2 className="text-4xl md:text-6xl font-bold text-white font-headline uppercase leading-none tracking-tighter">Visit the <br /> <span className="text-primary">Home</span> of Luxe</h2>
+                      <h2 className="text-4xl md:text-6xl font-bold text-white font-headline uppercase leading-none tracking-tighter">Visit the <br /> <span className="text-primary">Home</span> of Style</h2>
                       <p className="text-muted-foreground text-lg leading-relaxed max-w-md">Experience the textures and fit of our signature pieces in person at our Lipa City studio.</p>
                    </div>
 
@@ -312,7 +311,7 @@ export default function LandingPage() {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[600px] bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
           <div className="container px-6 mx-auto space-y-12 relative z-10">
              <h2 className="text-5xl md:text-8xl font-headline font-bold text-white uppercase tracking-tighter leading-none">
-                Join the <br /> <span className="text-primary italic">Luxe</span> Society.
+                Join the <br /> <span className="text-primary italic">HadriCo</span> Society.
              </h2>
              <p className="max-w-2xl mx-auto text-muted-foreground text-lg font-medium opacity-60 uppercase tracking-[0.2em]">
                 Elevate your everyday with HadriCo Ph artisanal minimalist essentials.
@@ -399,7 +398,7 @@ export default function LandingPage() {
                 <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-2xl">H</div>
                 <div className="flex flex-col">
                   <span className="font-headline font-bold text-2xl tracking-tighter text-white uppercase">HadriCo Ph</span>
-                  <span className="text-[10px] text-primary font-bold uppercase tracking-[0.3em]">Luxe Boutique Studio</span>
+                  <span className="text-[10px] text-primary font-bold uppercase tracking-[0.3em]">Premium Boutique Studio</span>
                 </div>
               </Link>
               <p className="text-muted-foreground text-sm max-w-sm leading-relaxed">
@@ -438,4 +437,3 @@ export default function LandingPage() {
     </div>
   );
 }
-

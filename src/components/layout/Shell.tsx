@@ -155,7 +155,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Luxe Portal...</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Studio Portal...</p>
       </div>
     );
   }
@@ -170,7 +170,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl transition-transform group-hover:scale-105 shadow-[0_0_20px_rgba(212,175,55,0.2)]">H</div>
             <div>
               <h1 className="font-headline font-bold text-base leading-none text-white uppercase tracking-tighter">HadriCo</h1>
-              <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Luxe Portal</p>
+              <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Studio Portal</p>
             </div>
           </Link>
         </div>

@@ -21,14 +21,10 @@ import {
   Loader2,
   Edit2,
   PlusCircle,
-  Hash,
-  Palette,
-  Upload,
-  ImageIcon,
+  FileText,
   Smartphone,
   CheckCircle2,
-  CreditCard,
-  FileText
+  CreditCard
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -53,18 +49,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
-const SIZES = ['Small', 'Medium', 'Large', 'XL', '2XL', '3XL', '4XL'];
 
 export default function DashboardPage() {
   const db = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -157,7 +150,6 @@ export default function DashboardPage() {
   const handleCheckout = (method: 'Cash' | 'Card' | 'GCash' | 'Maya', tendered?: number, change?: number, reference?: string) => {
     if (cart.length === 0 || !user) return;
 
-    // HD + 8 digits format
     const randomDigits = Math.floor(Math.random() * 100000000).toString().padStart(8, '0');
     const transactionId = `HD${randomDigits}`;
     
@@ -230,22 +222,6 @@ export default function DashboardPage() {
     const prodRef = doc(db, 'products', id);
     deleteDocumentNonBlocking(prodRef);
     toast({ title: "Deleted", description: "Record removed." });
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !editingProduct) return;
-
-    if (file.size > 1024 * 1024) {
-      toast({ variant: "destructive", title: "Limit Reached", description: "Select an image smaller than 1MB." });
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setEditingProduct({ ...editingProduct, imageUrl: reader.result as string });
-    };
-    reader.readAsDataURL(file);
   };
 
   return (
@@ -566,4 +542,43 @@ export default function DashboardPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* ... rest of the file remains same, keeping focused on removal of the word Luxe */}
+
+      {/* Edit Product Dialog */}
+      <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
+        <DialogContent className="sm:max-w-[500px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-white font-headline uppercase">Quick Edit: {editingProduct?.name}</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic">Update stock and price details instantly.</DialogDescription>
+          </DialogHeader>
+          {editingProduct && (
+            <div className="py-4 space-y-4">
+              <div className="grid gap-2">
+                <Label className="text-white text-[10px] font-bold uppercase">Price (₱)</Label>
+                <Input 
+                  type="number" 
+                  value={editingProduct.price} 
+                  onChange={(e) => setEditingProduct({...editingProduct, price: Number(e.target.value)})}
+                  className="bg-background border-white/10" 
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-white text-[10px] font-bold uppercase">Stock Level</Label>
+                <Input 
+                  type="number" 
+                  value={editingProduct.stock} 
+                  onChange={(e) => setEditingProduct({...editingProduct, stock: Number(e.target.value)})}
+                  className="bg-background border-white/10" 
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={handleUpdateProduct} className="w-full bg-primary text-black font-bold h-12 uppercase tracking-widest text-[10px]">
+              Apply Adjustments
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Shell>
+  );
+}

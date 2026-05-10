@@ -212,7 +212,6 @@ export default function GenerateReportsPage() {
 
           <div className="lg:col-span-8">
             <div className="bg-white text-black min-h-[1050px] shadow-[0_0_50px_rgba(0,0,0,0.5)] rounded-sm p-12 mx-auto relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section">
-              {/* Professional Watermark */}
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.04] rotate-[-45deg] select-none">
                 <h1 className="text-[140px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO PH</h1>
               </div>

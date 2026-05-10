@@ -114,6 +114,10 @@
         "totalAmount": {
           "type": "number"
         },
+        "totalQuantity": {
+          "type": "number",
+          "description": "Total number of items in the transaction."
+        },
         "paymentType": {
           "type": "string",
           "enum": ["Cash", "Card", "GCash", "Maya"]

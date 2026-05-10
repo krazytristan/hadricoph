@@ -21,7 +21,8 @@ import {
   Hash,
   Receipt,
   AlertTriangle,
-  History
+  History,
+  Barcode
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
@@ -111,7 +112,7 @@ export default function GenerateReportsPage() {
     } else if (reportType === 'Transaction') {
       content += `COMPLETE TRANSACTION LEDGER:\n`;
       sales.forEach(s => {
-        content += `[${format(new Date(s.transactionDateTime), 'MMMM dd, yyyy')}] ID: ${s.id} | ${s.paymentType} | ₱${s.totalAmount.toLocaleString()} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''} | Status: ${s.status}\n`;
+        content += `[${format(new Date(s.transactionDateTime), 'MMMM dd, yyyy')}] ID: ${s.id} | Qty: ${s.totalQuantity || '---'} | ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''} | ₱${s.totalAmount.toLocaleString()} | Status: ${s.status}\n`;
       });
     }
 
@@ -217,7 +218,7 @@ export default function GenerateReportsPage() {
           <div className="lg:col-span-8">
             <div className="bg-white text-black min-h-[1050px] shadow-[0_0_50px_rgba(0,0,0,0.5)] rounded-sm p-12 mx-auto relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section">
               {/* Professional Watermark */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.04] rotate-[-45deg] select-none no-print-watermark">
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.04] rotate-[-45deg] select-none">
                 <h1 className="text-[140px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO PH</h1>
               </div>
 
@@ -284,9 +285,9 @@ export default function GenerateReportsPage() {
                         <thead>
                           <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
                             <th className="py-3">Date</th>
-                            <th className="py-3">Ref ID</th>
+                            <th className="py-3">Ref ID / Ref #</th>
+                            <th className="py-3 text-center">Qty</th>
                             <th className="py-3">Method</th>
-                            <th className="py-3">Status</th>
                             <th className="py-3 text-right">Amount</th>
                           </tr>
                         </thead>
@@ -294,12 +295,12 @@ export default function GenerateReportsPage() {
                           {sales?.map(s => (
                             <tr key={s.id} className="border-b border-black/5 text-[10px] font-bold">
                               <td className="py-3">{format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}</td>
-                              <td className="py-3 font-mono">{s.id}</td>
-                              <td className="py-3 uppercase flex flex-col">
-                                <span>{s.paymentType}</span>
-                                {s.referenceNumber && <span className="text-[7px] opacity-40 font-mono">#{s.referenceNumber}</span>}
+                              <td className="py-3 font-mono">
+                                <div>{s.id}</div>
+                                {s.referenceNumber && <div className="text-[8px] text-primary">Ext Ref: {s.referenceNumber}</div>}
                               </td>
-                              <td className="py-3 text-[9px] uppercase">{s.status}</td>
+                              <td className="py-3 text-center">{s.totalQuantity || '---'}</td>
+                              <td className="py-3 uppercase">{s.paymentType}</td>
                               <td className="py-3 text-right">₱{s.totalAmount.toLocaleString()}</td>
                             </tr>
                           ))}

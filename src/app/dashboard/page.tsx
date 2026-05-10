@@ -129,6 +129,7 @@ export default function DashboardPage() {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const totalQuantity = cart.reduce((acc, item) => acc + item.quantity, 0);
   const changeDue = Math.max(0, (Number(cashTendered) || 0) - subtotal);
 
   useEffect(() => {
@@ -168,6 +169,7 @@ export default function DashboardPage() {
       subtotalAmount: subtotal,
       discountAmount: 0,
       totalAmount: subtotal,
+      totalQuantity: totalQuantity,
       paymentType: method,
       status: 'Completed',
       amountTendered: tendered !== undefined ? tendered : subtotal,

@@ -152,7 +152,10 @@ export default function DashboardPage() {
   const handleCheckout = (method: 'Cash' | 'Card' | 'GCash', tendered?: number, change?: number) => {
     if (cart.length === 0 || !user) return;
 
-    const transactionId = `TX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+    // HD + 8 digits format
+    const randomDigits = Math.floor(Math.random() * 100000000).toString().padStart(8, '0');
+    const transactionId = `HD${randomDigits}`;
+    
     const txRef = doc(db, 'salesTransactions', transactionId);
 
     setDocumentNonBlocking(txRef, {

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -107,7 +106,7 @@ export default function GenerateReportsPage() {
     } else if (reportType === 'Transaction') {
       content += `COMPLETE TRANSACTION LEDGER:\n`;
       sales.forEach(s => {
-        content += `[${format(new Date(s.transactionDateTime), 'MMMM dd, yyyy • HH:mm')}] ID: ${s.id} | Qty: ${s.totalQuantity || '---'} | ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''} | ₱${s.totalAmount.toLocaleString()} | Status: ${s.status}\n`;
+        content += `[${format(new Date(s.transactionDateTime), 'MMMM dd, yyyy • hh:mm a')}] ID: ${s.id} | Qty: ${s.totalQuantity || '---'} | ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''} | ₱${s.totalAmount.toLocaleString()} | Status: ${s.status}\n`;
       });
     }
 
@@ -394,7 +393,7 @@ export default function GenerateReportsPage() {
                     </div>
                     <div className="space-y-8 flex flex-col items-end justify-end">
                        <p className="text-[8px] font-bold uppercase tracking-widest opacity-30 text-right">
-                         Document Authenticated via <br /> HadriCo Luxe Cloud Portal
+                         Document Authenticated via <br /> HadriCo Studio Portal
                        </p>
                     </div>
                   </div>

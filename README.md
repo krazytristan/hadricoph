@@ -2,54 +2,49 @@
 
 A premium Point of Sale (POS) and Administrative Portal for HadriCo Clothing Shop, built with Next.js 15, Firebase, and Genkit AI.
 
-## 🚀 Full Deployment Instructions (Public & Free Tier)
+## 🚀 Ultimate Publishing Guide (Firebase Free Tier)
 
-To host your boutique portal publicly on the Firebase Free Tier, follow these exact steps:
+To host your boutique portal publicly and for free, follow these exact steps:
 
-### 1. Export Your Project
-1.  In the Firebase Studio interface, click the **"Export"** or **"Download"** button.
+### 1. Download Your Project
+1.  Click the **"Export"** or **"Download"** button in the top right of the Firebase Studio interface.
 2.  Save the ZIP file to your computer and extract it into a new folder.
 
-### 2. Prepare Your GitHub Repository
-1.  Go to [GitHub](https://github.com/) and create a new **Private** repository named `hadrico-portal`.
-2.  Open a terminal (command prompt) in your project folder.
-3.  Initialize Git and push your code:
+### 2. GitHub Setup (Required for App Hosting)
+1.  Create a new **Private** repository on [GitHub](https://github.com/) named `hadrico-portal`.
+2.  Open a terminal (command prompt) in your extracted project folder.
+3.  Run these commands:
     ```bash
     git init
     git add .
-    git commit -m "Initial boutique portal launch"
+    git commit -m "Launch HadriCo Studio Portal"
     git branch -M main
     git remote add origin https://github.com/YOUR_USERNAME/hadrico-portal.git
     git push -u origin main
     ```
 
-### 3. Firebase Console Setup
+### 3. Firebase App Hosting Setup
 1.  Go to the [Firebase Console](https://console.firebase.com/).
-2.  Select your boutique project.
-3.  Navigate to **Build > App Hosting** in the sidebar.
+2.  Select your project.
+3.  In the left menu, go to **Build > App Hosting**.
 4.  Click **"Get Started"** and connect your GitHub account.
+5.  Select your `hadrico-portal` repository and click **Next**.
+6.  Set the Root Directory to `/` and click **Next**.
+7.  Click **"Finish and Deploy"**.
 
-### 4. Create Your Backend
-1.  Select your `hadrico-portal` repository and the `main` branch.
-2.  Leave the root directory as `/`.
-3.  Click **"Finish and Deploy"**.
-
-### 5. Access Your Portal
-Once the build completes (usually 3-5 minutes), Firebase will provide a live URL like `https://hadrico-portal.web.app`. Your boutique is now live!
+### 4. Access Your Live Boutique
+Firebase will spend 3-5 minutes building your app. Once finished, it will provide a live URL (e.g., `https://hadrico-portal.web.app`).
 
 ## 🛠 Features
 
-- **Artisanal Showcase**: Cinematic landing page for public browsing with SEO optimization.
-- **POS Terminal**: Professional checkout with Cash, Maya, and GCash support (including Ref # tracking).
-- **Studio Intelligence**: Real-time analytics, revenue flow, and staff performance leaderboards.
-- **Professional Audits**: Generate watermarked, print-ready PDF-style reports for Transactions, Inventory, and Staff.
-- **AI Upsell**: Genkit-powered fashion suggestions based on cart contents.
+- **Artisanal Showcase**: Cinematic landing page for public browsing.
+- **POS Terminal**: Professional checkout with Cash, Maya, and GCash support.
+- **Studio Intelligence**: Real-time analytics and revenue flow.
+- **Professional Audits**: Generate watermarked, print-ready PDF reports for Transactions and Inventory.
+- **AI Suggestions**: Genkit-powered fashion cross-sells based on cart contents.
 
 ## 🔒 Security
 
-Access to management modules is strictly limited to authorized staff.
+Access is restricted to authorized credentials stored in your `staffMembers` collection.
 - **Master Admin**: `admin@hadrico.ph`
-- **Default Password**: New staff use `password123` for their first login and are forced to set a private secret key.
-
-## 📈 SEO & Performance
-The app is configured with `robots.ts` and `sitemap.ts` to ensure your collections are discoverable on Google while keeping private administrative paths hidden.
+- **Default Password**: `password123` (Staff are forced to change this on first login).

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useRef, useMemo } from 'react';
@@ -331,8 +330,12 @@ export default function InventoryPage() {
                       return (
                         <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.01] group transition-colors">
                           <TableCell className="px-8">
-                            <div className="size-14 rounded-xl bg-secondary overflow-hidden border border-white/5 shadow-lg relative">
-                              <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
+                            <div className="size-14 rounded-xl bg-secondary overflow-hidden border border-white/5 shadow-lg relative flex items-center justify-center">
+                              {product.imageUrl ? (
+                                <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
+                              ) : (
+                                <ImageIcon className="size-6 text-white/10" />
+                              )}
                               {hasDiscount && (
                                 <div className="absolute top-0 right-0 bg-red-600 text-white text-[7px] font-bold uppercase px-1 rounded-bl-md">Sale</div>
                               )}
@@ -443,8 +446,12 @@ export default function InventoryPage() {
                 </div>
               </div>
               <div className="space-y-6">
-                <div className="aspect-square w-full rounded-2xl overflow-hidden border border-white/5 bg-secondary/20 shadow-inner">
-                  <img src={editingProduct.imageUrl} alt="Preview" className="object-cover w-full h-full" />
+                <div className="aspect-square w-full rounded-2xl overflow-hidden border border-white/5 bg-secondary/20 shadow-inner flex items-center justify-center">
+                  {editingProduct.imageUrl ? (
+                    <img src={editingProduct.imageUrl} alt="Preview" className="object-cover w-full h-full" />
+                  ) : (
+                    <ImageIcon className="size-10 text-white/10" />
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Studio Description</Label>

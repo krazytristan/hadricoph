@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -18,7 +17,8 @@ import {
   Instagram,
   Facebook,
   Smartphone,
-  CheckCircle2
+  CheckCircle2,
+  ImageIcon
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
@@ -162,8 +162,12 @@ export default function LandingPage() {
                   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
                   return (
                     <div key={product.id} className="group flex flex-col gap-6 md:gap-8 bg-background/50 rounded-[2rem] md:rounded-[2.5rem] p-5 md:p-6 border border-white/5 hover:border-primary/20 transition-all duration-700 hover:shadow-[0_30px_70px_rgba(0,0,0,0.6)]">
-                      <div className="relative aspect-[4/5] rounded-2xl md:rounded-3xl overflow-hidden bg-secondary">
-                        <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-110" data-ai-hint="fashion item" />
+                      <div className="relative aspect-[4/5] rounded-2xl md:rounded-3xl overflow-hidden bg-secondary flex items-center justify-center">
+                        {product.imageUrl ? (
+                          <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-110" data-ai-hint="fashion item" />
+                        ) : (
+                          <ImageIcon className="size-16 text-white/5" />
+                        )}
                         <div className="absolute top-4 left-4 md:top-6 md:left-6 flex flex-col gap-2">
                           <Badge className="bg-primary text-black font-bold text-[9px] md:text-[10px] uppercase tracking-widest rounded-lg border-none px-3 py-1.5 shadow-xl">{product.category}</Badge>
                           {hasDiscount && (
@@ -366,8 +370,12 @@ export default function LandingPage() {
           </DialogHeader>
           {selectedProduct && (
             <div className="grid md:grid-cols-2 gap-0 h-full max-h-[90vh] overflow-y-auto md:overflow-hidden">
-              <div className="relative aspect-square md:aspect-auto bg-secondary">
-                <img src={selectedProduct.imageUrl} alt={selectedProduct.name} className="object-cover w-full h-full grayscale" />
+              <div className="relative aspect-square md:aspect-auto bg-secondary flex items-center justify-center">
+                {selectedProduct.imageUrl ? (
+                  <img src={selectedProduct.imageUrl} alt={selectedProduct.name} className="object-cover w-full h-full grayscale" />
+                ) : (
+                  <ImageIcon className="size-20 text-white/5" />
+                )}
                 <div className="absolute top-6 left-6 md:top-8 md:left-8 flex flex-col gap-2">
                   <Badge className="bg-primary text-black font-bold uppercase tracking-widest shadow-2xl px-4 py-1.5 rounded-lg border-none text-[10px]">{selectedProduct.category}</Badge>
                   {selectedProduct.compareAtPrice && selectedProduct.compareAtPrice > selectedProduct.price && (

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -25,7 +24,8 @@ import {
   Smartphone,
   CheckCircle2,
   CreditCard,
-  PackageSearch
+  PackageSearch,
+  ImageIcon
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -291,8 +291,12 @@ export default function DashboardPage() {
                         return (
                           <TableRow key={product.id} className="border-white/5 hover:bg-white/[0.02] transition-colors group">
                             <TableCell className="px-6">
-                              <div className="size-12 rounded-xl overflow-hidden bg-secondary/50 border border-white/5 shadow-lg relative">
-                                <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
+                              <div className="size-12 rounded-xl overflow-hidden bg-secondary/50 border border-white/5 shadow-lg relative flex items-center justify-center">
+                                {product.imageUrl ? (
+                                  <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-500" />
+                                ) : (
+                                  <ImageIcon className="size-5 text-white/10" />
+                                )}
                                 {hasDiscount && (
                                   <div className="absolute top-0 right-0 bg-red-600 text-white text-[6px] font-bold uppercase px-1 rounded-bl-md">Sale</div>
                                 )}
@@ -396,8 +400,12 @@ export default function DashboardPage() {
                   <div className="divide-y divide-white/5">
                     {cart.map(item => (
                       <div key={item.id} className="p-5 flex gap-4 group hover:bg-white/[0.02] transition-colors">
-                        <div className="size-20 rounded-2xl overflow-hidden bg-secondary/50 shrink-0 border border-white/5 shadow-md">
-                          <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700" />
+                        <div className="size-20 rounded-2xl overflow-hidden bg-secondary/50 shrink-0 border border-white/5 shadow-md flex items-center justify-center">
+                          {item.imageUrl ? (
+                            <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700" />
+                          ) : (
+                            <ImageIcon className="size-8 text-white/5" />
+                          )}
                         </div>
                         <div className="flex-1 min-w-0 flex flex-col justify-between">
                           <div className="flex justify-between items-start gap-2">

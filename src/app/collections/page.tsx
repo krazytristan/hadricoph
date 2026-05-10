@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -9,7 +8,8 @@ import {
   SearchIcon,
   Loader2,
   LayoutDashboard,
-  LogIn
+  LogIn,
+  ImageIcon
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -157,13 +157,17 @@ export default function CollectionsPage() {
                   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
                   return (
                     <div key={product.id} className="group flex flex-col gap-6 bg-card/30 rounded-3xl p-4 border border-white/5 hover:border-primary/20 transition-all duration-500 hover:shadow-2xl">
-                      <div className="relative aspect-square rounded-2xl overflow-hidden bg-secondary">
-                        <img 
-                          src={product.imageUrl} 
-                          alt={product.name} 
-                          className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
-                          data-ai-hint="fashion apparel"
-                        />
+                      <div className="relative aspect-square rounded-2xl overflow-hidden bg-secondary flex items-center justify-center">
+                        {product.imageUrl ? (
+                          <img 
+                            src={product.imageUrl} 
+                            alt={product.name} 
+                            className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+                            data-ai-hint="fashion apparel"
+                          />
+                        ) : (
+                          <ImageIcon className="size-12 text-white/5" />
+                        )}
                         <div className="absolute top-4 left-4 flex flex-col gap-2">
                           <Badge className="bg-primary text-black font-bold text-[9px] uppercase tracking-widest rounded-md border-none px-2.5 py-1">
                             {product.category}

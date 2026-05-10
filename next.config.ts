@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Optimize for production build
+  reactStrictMode: true,
   images: {
     remotePatterns: [
       {

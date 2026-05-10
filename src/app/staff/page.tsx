@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, Loader2, Search, Edit2, Trash2, Mail, UserCheck, KeyRound } from 'lucide-react';
+import { Users, UserPlus, Shield, Loader2, Search, Edit2, Trash2, Mail, UserCheck, KeyRound, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -78,7 +78,7 @@ export default function StaffManagementPage() {
       toast({
         variant: "destructive",
         title: "Validation Error",
-        description: "Please fill in all fields.",
+        description: "Please fill in all identity fields.",
       });
       return;
     }
@@ -93,14 +93,14 @@ export default function StaffManagementPage() {
       email: emailKey,
       role: newStaff.role,
       status: 'Active',
-      requiresPasswordReset: true, // Force reset on first login
+      requiresPasswordReset: true,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }, { merge: true });
 
     toast({
       title: "Staff Profile Created",
-      description: `Access authorized for ${newStaff.firstName}. They must set a new password on first login.`,
+      description: `Access authorized for ${newStaff.firstName}. Initial key: password123`,
     });
     
     setNewStaff({ firstName: '', lastName: '', email: '', role: 'Sales Associate' });
@@ -118,7 +118,7 @@ export default function StaffManagementPage() {
 
     toast({
       title: "Profile Updated",
-      description: `Changes for ${editingStaff.firstName} have been saved.`,
+      description: `Changes for ${editingStaff.firstName} have been synchronized.`,
     });
     
     setEditingStaff(null);
@@ -128,7 +128,7 @@ export default function StaffManagementPage() {
     if (!staffToDelete) return;
 
     if (staffToDelete.email === 'admin@hadrico.ph') {
-      toast({ variant: "destructive", title: "Action Denied", description: "The Master Admin cannot be deleted." });
+      toast({ variant: "destructive", title: "Action Denied", description: "The System Administrator cannot be purged." });
       setStaffToDelete(null);
       return;
     }
@@ -137,7 +137,7 @@ export default function StaffManagementPage() {
     deleteDocumentNonBlocking(staffRef);
 
     toast({
-      title: "Profile Deleted",
+      title: "Authority Revoked",
       description: `Staff profile for ${staffToDelete.firstName} has been removed.`,
     });
 
@@ -146,119 +146,119 @@ export default function StaffManagementPage() {
 
   return (
     <Shell>
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-headline font-bold text-white">Team Management</h1>
-            <p className="text-sm text-muted-foreground">Manage authorized personnel and their portal permissions.</p>
+      <div className="space-y-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-headline font-bold text-white uppercase tracking-tighter">Team Management</h1>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest opacity-60">Authorized Personnel & Permission Registry</p>
           </div>
           
           <Dialog open={isAdding} onOpenChange={setIsAdding}>
             <DialogTrigger asChild>
-              <Button className="gap-2 bg-primary text-black hover:bg-primary/90">
+              <Button className="gap-2 bg-primary text-black hover:bg-primary/90 rounded-full px-8 h-11 font-bold uppercase text-[10px] tracking-widest shadow-lg transition-all hover:scale-105">
                 <UserPlus className="size-4" />
                 Add Staff Profile
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
+            <DialogContent className="sm:max-w-[480px] bg-card border-white/10 p-8 rounded-3xl">
               <DialogHeader>
-                <DialogTitle className="text-white">Authorize New Staff</DialogTitle>
-                <DialogDescription className="text-muted-foreground text-xs">
-                  Details will be saved to Firestore. New staff use <b>password123</b> to login.
+                <DialogTitle className="text-white font-headline uppercase text-xl">Authorize Staff</DialogTitle>
+                <DialogDescription className="text-muted-foreground text-xs italic">
+                  New personnel will use their email and the default key <b>password123</b> for their first session.
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-6 py-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="firstName" className="text-white">First Name</Label>
+                    <Label htmlFor="firstName" className="text-white text-[10px] font-bold uppercase tracking-widest">First Name</Label>
                     <Input 
                       id="firstName" 
                       placeholder="Juan"
-                      className="bg-background border-white/10 text-white"
+                      className="bg-background border-white/10 text-white rounded-xl h-12"
                       value={newStaff.firstName}
                       onChange={(e) => setNewStaff({...newStaff, firstName: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="lastName" className="text-white">Last Name</Label>
+                    <Label htmlFor="lastName" className="text-white text-[10px] font-bold uppercase tracking-widest">Last Name</Label>
                     <Input 
                       id="lastName" 
                       placeholder="Dela Cruz"
-                      className="bg-background border-white/10 text-white"
+                      className="bg-background border-white/10 text-white rounded-xl h-12"
                       value={newStaff.lastName}
                       onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-white">Professional Email</Label>
+                  <Label htmlFor="email" className="text-white text-[10px] font-bold uppercase tracking-widest">Studio Email (@hadrico.ph)</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <Input 
                       id="email" 
                       type="email"
                       placeholder="juan@hadrico.ph"
-                      className="bg-background border-white/10 text-white pl-10"
+                      className="bg-background border-white/10 text-white pl-10 rounded-xl h-12"
                       value={newStaff.email}
                       onChange={(e) => setNewStaff({...newStaff, email: e.target.value})}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="role" className="text-white">System Role</Label>
+                  <Label htmlFor="role" className="text-white text-[10px] font-bold uppercase tracking-widest">System Permission</Label>
                   <Select 
                     value={newStaff.role} 
                     onValueChange={(val: UserRole) => setNewStaff({...newStaff, role: val})}
                   >
-                    <SelectTrigger className="bg-background border-white/10 text-white">
+                    <SelectTrigger className="bg-background border-white/10 text-white h-12 rounded-xl">
                       <SelectValue placeholder="Select a role" />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-white/10">
                       <SelectItem value="Admin">Admin (Full Control)</SelectItem>
-                      <SelectItem value="Manager">Manager (Inventory + History)</SelectItem>
-                      <SelectItem value="Sales Associate">Sales Associate (POS Only)</SelectItem>
+                      <SelectItem value="Manager">Manager (Inventory & History)</SelectItem>
+                      <SelectItem value="Sales Associate">Sales Associate (POS Terminal Only)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
-              <DialogFooter className="flex-col sm:flex-row gap-2">
-                <Button variant="ghost" className="text-white hover:bg-white/5 order-2 sm:order-1" onClick={() => setIsAdding(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff} className="bg-primary text-black order-1 sm:order-2 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Save Profile</Button>
+              <DialogFooter className="flex-col sm:flex-row gap-3">
+                <Button variant="ghost" className="text-muted-foreground hover:text-white order-2 sm:order-1 font-bold text-[10px] uppercase" onClick={() => setIsAdding(false)}>Cancel</Button>
+                <Button onClick={handleAddStaff} className="bg-primary text-black font-bold text-[10px] uppercase tracking-widest h-12 px-8 rounded-full order-1 sm:order-2 shadow-xl">Confirm Authorization</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Alert className="bg-primary/5 border-primary/20 border-dashed">
-            <KeyRound className="size-4 text-primary" />
-            <AlertTitle className="text-primary font-bold">Default Setup</AlertTitle>
-            <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              When you add staff, they can log in immediately using their email and <b>password123</b>. They will be forced to change it.
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Alert className="bg-primary/5 border-primary/20 rounded-2xl p-6">
+            <KeyRound className="size-5 text-primary" />
+            <AlertTitle className="text-primary font-bold uppercase tracking-widest text-xs mb-2">Initial Session Key</AlertTitle>
+            <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
+              Newly authorized staff use <b>password123</b> for their first login. The system will force a secret key update immediately upon entry.
             </AlertDescription>
           </Alert>
 
-          <Alert className="bg-accent/5 border-accent/20 border-dashed">
-            <Shield className="size-4 text-accent-foreground" />
-            <AlertTitle className="text-accent-foreground font-bold">Data Management</AlertTitle>
-            <AlertDescription className="text-muted-foreground text-xs leading-relaxed">
-              Only users listed in this collection can access the Luxe Portal. Updates apply instantly.
+          <Alert className="bg-white/[0.02] border-white/10 rounded-2xl p-6">
+            <Shield className="size-5 text-white opacity-60" />
+            <AlertTitle className="text-white font-bold uppercase tracking-widest text-xs mb-2">Access Control Policy</AlertTitle>
+            <AlertDescription className="text-muted-foreground text-[11px] leading-relaxed">
+              Only profiles listed in the <b>Boutique Registry</b> can access management views. Updates to status or roles propagate in real-time.
             </AlertDescription>
           </Alert>
         </div>
 
-        <Card className="border-white/5 bg-card shadow-xl overflow-hidden">
-          <CardHeader className="pb-3 border-b border-white/5 bg-white/[0.02]">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <Card className="border-white/5 bg-card/50 backdrop-blur-xl shadow-2xl rounded-[2rem] overflow-hidden">
+          <CardHeader className="p-8 border-b border-white/5 bg-white/[0.02]">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div>
-                <CardTitle className="text-lg text-white font-headline">Staff Database</CardTitle>
-                <CardDescription>All authorized personnel currently stored in Firestore.</CardDescription>
+                <CardTitle className="text-xl text-white font-headline uppercase tracking-tighter">Boutique Registry</CardTitle>
+                <CardDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-50">Authorized Personnel Database</CardDescription>
               </div>
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search database..." 
-                  className="pl-10 bg-background border-white/10 text-white h-10"
+                  placeholder="Search staff identity..." 
+                  className="pl-10 bg-background border-white/10 text-white h-11 rounded-full"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -267,65 +267,66 @@ export default function StaffManagementPage() {
           </CardHeader>
           <CardContent className="p-0">
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center p-12 gap-4">
-                <Loader2 className="size-8 animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground font-medium">Syncing roster...</p>
+              <div className="flex flex-col items-center justify-center p-32 gap-4">
+                <Loader2 className="size-10 animate-spin text-primary" />
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Syncing roster...</p>
               </div>
             ) : (
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-white/[0.03]">
                   <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Staff Member</TableHead>
-                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Email Address</TableHead>
-                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Role</TableHead>
-                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Status</TableHead>
-                    <TableHead className="text-right text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Manage</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px] py-6 px-8">Staff Identity</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Professional Email</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">System Role</TableHead>
+                    <TableHead className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Session Status</TableHead>
+                    <TableHead className="text-right text-muted-foreground font-bold uppercase tracking-widest text-[10px] px-8">Management</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredStaff?.map((member) => (
-                    <TableRow key={member.id} className="border-white/5 hover:bg-white/[0.02] transition-colors">
-                      <TableCell className="font-bold text-white">
-                        {member.firstName} {member.lastName}
+                    <TableRow key={member.id} className="border-white/5 hover:bg-white/[0.01] transition-colors group">
+                      <TableCell className="font-bold text-white px-8">
+                         <div className="flex flex-col">
+                           <span className="uppercase tracking-tight text-sm">{member.firstName} {member.lastName}</span>
+                           <span className="text-[8px] text-primary font-bold uppercase opacity-60">Studio Member</span>
+                         </div>
                       </TableCell>
-                      <TableCell className="text-muted-foreground font-medium">{member.email}</TableCell>
+                      <TableCell className="text-muted-foreground font-medium text-xs">{member.email}</TableCell>
                       <TableCell>
                         <Badge variant={member.role === 'Admin' ? 'default' : 'secondary'} className={cn(
-                          "rounded-md font-bold text-[10px] uppercase",
-                          member.role === 'Admin' ? 'bg-primary text-black' : 'bg-white/10 text-white border-none'
+                          "rounded-md font-bold text-[9px] uppercase tracking-tighter px-2.5",
+                          member.role === 'Admin' ? 'bg-primary text-black' : 'bg-white/5 text-white border-white/10'
                         )}>
                           {member.role}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <div className={cn("size-1.5 rounded-full", member.status === 'Active' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-destructive')} />
-                          <span className="text-[10px] font-bold text-white uppercase tracking-tighter">{member.status}</span>
+                          <div className={cn("size-1.5 rounded-full", member.status === 'Active' ? 'bg-emerald-500 animate-pulse' : 'bg-destructive')} />
+                          <span className="text-[9px] font-bold text-white uppercase tracking-widest">{member.status}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                      <TableCell className="text-right px-8">
+                        <div className="flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
                           <Button 
                             variant="ghost" 
-                            size="sm" 
-                            className="text-primary hover:bg-primary/10 font-bold text-xs uppercase tracking-widest gap-2"
+                            size="icon" 
+                            className="size-9 text-primary hover:bg-primary/10 rounded-full"
                             onClick={() => setEditingStaff(member)}
                           >
-                            <Edit2 className="size-3" />
-                            Edit
+                            <Edit2 className="size-4" />
                           </Button>
                           <Button 
                             variant="ghost" 
-                            size="sm" 
+                            size="icon" 
                             className={cn(
-                              "font-bold text-xs uppercase tracking-widest gap-2",
-                              member.email === 'admin@hadrico.ph' ? "text-muted-foreground opacity-50 cursor-not-allowed" : "text-destructive hover:bg-destructive/10"
+                              "size-9 rounded-full",
+                              member.email === 'admin@hadrico.ph' ? "text-muted-foreground cursor-not-allowed" : "text-destructive hover:bg-destructive/10"
                             )}
                             disabled={member.email === 'admin@hadrico.ph'}
                             onClick={() => setStaffToDelete(member)}
                           >
-                            <Trash2 className="size-3" />
-                            Delete
+                            <Trash2 className="size-4" />
                           </Button>
                         </div>
                       </TableCell>
@@ -338,42 +339,42 @@ export default function StaffManagementPage() {
         </Card>
 
         <Dialog open={!!editingStaff} onOpenChange={(open) => !open && setEditingStaff(null)}>
-          <DialogContent className="sm:max-w-[450px] bg-card border-white/10">
+          <DialogContent className="sm:max-w-[480px] bg-card border-white/10 p-8 rounded-3xl">
             <DialogHeader>
-              <DialogTitle className="text-white">Edit Staff Profile</DialogTitle>
-              <DialogDescription className="text-muted-foreground text-xs">
-                Updating {editingStaff?.firstName} in the database.
+              <DialogTitle className="text-white font-headline uppercase">Edit Profile</DialogTitle>
+              <DialogDescription className="text-muted-foreground text-xs italic">
+                Updating authority for {editingStaff?.firstName}.
               </DialogDescription>
             </DialogHeader>
             {editingStaff && (
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-6 py-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="edit-first" className="text-white">First Name</Label>
+                    <Label htmlFor="edit-first" className="text-white text-[10px] font-bold uppercase">First Name</Label>
                     <Input 
                       id="edit-first" 
-                      className="bg-background border-white/10 text-white"
+                      className="bg-background border-white/10 text-white rounded-xl h-12"
                       value={editingStaff.firstName}
                       onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="edit-last" className="text-white">Last Name</Label>
+                    <Label htmlFor="edit-last" className="text-white text-[10px] font-bold uppercase">Last Name</Label>
                     <Input 
                       id="edit-last" 
-                      className="bg-background border-white/10 text-white"
+                      className="bg-background border-white/10 text-white rounded-xl h-12"
                       value={editingStaff.lastName}
                       onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="edit-role" className="text-white">Role</Label>
+                  <Label htmlFor="edit-role" className="text-white text-[10px] font-bold uppercase">Role Update</Label>
                   <Select 
                     value={editingStaff.role} 
                     onValueChange={(val: UserRole) => setEditingStaff({...editingStaff, role: val})}
                   >
-                    <SelectTrigger className="bg-background border-white/10 text-white">
+                    <SelectTrigger className="bg-background border-white/10 text-white h-12 rounded-xl">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-white/10">
@@ -384,12 +385,12 @@ export default function StaffManagementPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="edit-status" className="text-white">Status</Label>
+                  <Label htmlFor="edit-status" className="text-white text-[10px] font-bold uppercase">Account Status</Label>
                   <Select 
                     value={editingStaff.status} 
                     onValueChange={(val: 'Active' | 'Inactive') => setEditingStaff({...editingStaff, status: val})}
                   >
-                    <SelectTrigger className="bg-background border-white/10 text-white">
+                    <SelectTrigger className="bg-background border-white/10 text-white h-12 rounded-xl">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-white/10">
@@ -401,22 +402,25 @@ export default function StaffManagementPage() {
               </div>
             )}
             <DialogFooter>
-              <Button onClick={handleUpdateStaff} className="bg-primary text-black">Update Database</Button>
+              <Button onClick={handleUpdateStaff} className="w-full bg-primary text-black font-bold h-12 uppercase tracking-widest text-[10px] rounded-full shadow-xl">Update Database</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
         <AlertDialog open={!!staffToDelete} onOpenChange={(open) => !open && setStaffToDelete(null)}>
-          <AlertDialogContent className="bg-card border-white/10">
+          <AlertDialogContent className="bg-card border-white/10 rounded-3xl p-8">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-white">Remove Authority?</AlertDialogTitle>
-              <AlertDialogDescription className="text-muted-foreground">
-                This will permanently delete <b>{staffToDelete?.firstName} {staffToDelete?.lastName}</b> from the database.
+              <div className="size-12 rounded-full bg-destructive/10 flex items-center justify-center text-destructive mb-4">
+                 <ShieldAlert className="size-6" />
+              </div>
+              <AlertDialogTitle className="text-white font-headline uppercase">Revoke Access?</AlertDialogTitle>
+              <AlertDialogDescription className="text-muted-foreground text-xs italic">
+                You are about to permanently remove <b>{staffToDelete?.firstName} {staffToDelete?.lastName}</b> from the studio registry. This action is irreversible.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="bg-transparent text-white hover:bg-white/5 border-white/10">Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90">Confirm Delete</AlertDialogAction>
+            <AlertDialogFooter className="mt-6">
+              <AlertDialogCancel className="bg-transparent text-white hover:bg-white/5 border-white/10 rounded-full font-bold text-[10px] uppercase">Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteStaff} className="bg-destructive text-white hover:bg-destructive/90 rounded-full font-bold text-[10px] uppercase">Confirm Removal</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

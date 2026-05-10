@@ -19,7 +19,8 @@ import {
   TrendingUp,
   CreditCard,
   Hash,
-  Receipt
+  Receipt,
+  AlertTriangle
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
@@ -97,14 +98,19 @@ export default function GenerateReportsPage() {
       });
     } else if (reportType === 'Inventory') {
       const totalStockVal = products.reduce((acc, p) => acc + (p.price * p.stock), 0);
+      const criticalItems = products.filter(p => p.stock < 10);
       content += `TOTAL UNIQUE SKUS: ${products.length}\n`;
       content += `ESTIMATED STOCK VALUE: ₱${totalStockVal.toLocaleString()}\n\n`;
       content += `CRITICAL STOCK ALERT (UNDER 10 UNITS):\n`;
-      products.filter(p => p.stock < 10).forEach(p => content += `- ${p.name}: ${p.stock} units\n`);
+      if (criticalItems.length > 0) {
+        criticalItems.forEach(p => content += `- ${p.name} [SKU: ${p.sku || 'N/A'}]: ${p.stock} units remaining\n`);
+      } else {
+        content += `NO CRITICAL STOCK ALERTS DETECTED.\n`;
+      }
     } else if (reportType === 'Sales') {
       content += `DETAILED SALES LEDGER:\n`;
       sales.forEach(s => {
-        content += `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd')}] ID: ${s.id} | ${s.paymentType} | ₱${s.totalAmount.toLocaleString()}\n`;
+        content += `[${format(new Date(s.transactionDateTime), 'MMMM dd, yyyy')}] ID: ${s.id} | ${s.paymentType} | ₱${s.totalAmount.toLocaleString()} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''}\n`;
       });
     }
 
@@ -128,6 +134,8 @@ export default function GenerateReportsPage() {
       </Shell>
     );
   }
+
+  const criticalStockCount = products?.filter(p => p.stock < 10).length || 0;
 
   return (
     <Shell>
@@ -189,6 +197,18 @@ export default function GenerateReportsPage() {
                     All reports are generated in real-time and verified by the authorized session of {staffProfile?.firstName || 'System'}.
                   </p>
                 </div>
+
+                {reportType === 'Inventory' && criticalStockCount > 0 && (
+                  <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl space-y-2">
+                    <div className="flex items-center gap-2 text-destructive">
+                      <AlertTriangle className="size-4" />
+                      <span className="text-[10px] font-bold uppercase tracking-widest">Stock Alert</span>
+                    </div>
+                    <p className="text-[10px] text-destructive leading-relaxed font-bold">
+                      {criticalStockCount} studio pieces are currently below reorder threshold.
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -249,40 +269,42 @@ export default function GenerateReportsPage() {
 
                 {reportType === 'Sales' && (
                   <div className="space-y-6">
-                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Transaction Ledger (Recent)</h4>
+                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Transaction Ledger (Detailed)</h4>
                     <table className="w-full text-left">
                       <thead>
                         <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
-                          <th className="py-3">Date</th>
+                          <th className="py-3">Transaction Date</th>
                           <th className="py-3">Reference ID</th>
                           <th className="py-3">Method</th>
                           <th className="py-3 text-right">Net Amount</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {sales?.slice(0, 15).map(s => (
+                        {sales?.slice(0, 25).map(s => (
                           <tr key={s.id} className="border-b border-black/5 text-[10px] font-bold">
-                            <td className="py-3">{format(new Date(s.transactionDateTime), 'MMM dd')}</td>
+                            <td className="py-3">{format(new Date(s.transactionDateTime), 'MMMM dd, yyyy')}</td>
                             <td className="py-3 font-mono">{s.id}</td>
-                            <td className="py-3 uppercase">{s.paymentType}</td>
+                            <td className="py-3 uppercase flex items-center gap-2">
+                              {s.paymentType} {s.referenceNumber && <span className="text-[8px] opacity-40">#{s.referenceNumber}</span>}
+                            </td>
                             <td className="py-3 text-right">₱{s.totalAmount.toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                    <p className="text-[8px] italic opacity-40 text-center mt-4">* Displaying top 15 records. See TXT export for full ledger.</p>
+                    <p className="text-[8px] italic opacity-40 text-center mt-4">* Displaying top 25 records. See TXT export for full archival ledger.</p>
                   </div>
                 )}
 
                 {reportType === 'Staff' && (
                   <div className="space-y-8">
-                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Staff Sales Ranking</h4>
+                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Staff Sales Performance Audit</h4>
                     <table className="w-full text-left">
                       <thead>
                         <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
                           <th className="py-3">Staff Identity</th>
-                          <th className="py-3 text-center">Volume</th>
-                          <th className="py-3 text-right">Revenue Share</th>
+                          <th className="py-3 text-center">Sales Volume</th>
+                          <th className="py-3 text-right">Net Revenue Contribution</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -294,8 +316,8 @@ export default function GenerateReportsPage() {
                         }, {} as Record<string, { rev: number, count: number }>) || {}).sort((a, b) => b[1].rev - a[1].rev).map(([id, data]) => (
                           <tr key={id} className="border-b border-black/5 text-[11px] font-bold">
                             <td className="py-4 uppercase">{id.split('@')[0]}</td>
-                            <td className="py-4 text-center">{data.count}</td>
-                            <td className="py-4 text-right">₱{data.rev.toLocaleString()}</td>
+                            <td className="py-4 text-center">{data.count} Sales</td>
+                            <td className="py-4 text-right font-headline">₱{data.rev.toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -320,25 +342,34 @@ export default function GenerateReportsPage() {
                       </div>
                     </div>
 
-                    <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Critical Stock Levels (Reorder Alert)</h4>
-                    <table className="w-full text-left">
-                      <thead>
-                        <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
-                          <th className="py-3">Item Name</th>
-                          <th className="py-3">SKU</th>
-                          <th className="py-3 text-right">Current Stock</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {products?.filter(p => p.stock < 10).map(p => (
-                          <tr key={p.id} className="border-b border-black/5 text-[11px] font-bold">
-                            <td className="py-4 uppercase">{p.name}</td>
-                            <td className="py-4 font-mono text-[9px]">{p.sku || 'N/A'}</td>
-                            <td className="py-4 text-right text-red-600 font-bold">{p.stock} Units</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <div className="space-y-6">
+                      <h4 className="text-sm font-bold uppercase tracking-[0.2em] border-b border-black pb-2">Critical Stock Levels (Reorder Threshold)</h4>
+                      {criticalStockCount > 0 ? (
+                        <table className="w-full text-left">
+                          <thead>
+                            <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
+                              <th className="py-3">Item Name</th>
+                              <th className="py-3">SKU</th>
+                              <th className="py-3 text-right">Available Units</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {products?.filter(p => p.stock < 10).map(p => (
+                              <tr key={p.id} className="border-b border-black/5 text-[11px] font-bold">
+                                <td className="py-4 uppercase">{p.name}</td>
+                                <td className="py-4 font-mono text-[9px]">{p.sku || 'N/A'}</td>
+                                <td className="py-4 text-right text-red-600 font-bold">{p.stock} Units Remaining</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      ) : (
+                        <div className="py-12 border border-dashed border-black/10 text-center rounded-xl bg-black/[0.01]">
+                          <Package className="size-8 mx-auto opacity-10 mb-4" />
+                          <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">No Critical stock levels detected at this time.</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 

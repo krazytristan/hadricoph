@@ -41,13 +41,12 @@ service cloud.firestore {
     }
 
     match /salesTransactions/{txId} {
-      // Allow staff to see all, or customers to see their own documents
-      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == getEmail());
+      allow read: if isStaff();
       allow create: if isStaff();
       allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        allow read: if isStaff() || (isSignedIn() && get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail());
+        allow read: if isStaff();
         allow create: if isStaff();
         allow update, delete: if isAdmin();
       }
@@ -56,12 +55,6 @@ service cloud.firestore {
     match /testimonials/{testimonialId} {
       allow read: if true;
       allow write: if isAdmin();
-    }
-
-    match /customers/{customerId} {
-      // Allow staff to manage all shoppers, or users to manage their own profile
-      allow read: if isStaff() || (isSignedIn() && getEmail() == customerId.lower());
-      allow write: if isStaff() || (isSignedIn() && getEmail() == customerId.lower());
     }
   }
 }

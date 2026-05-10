@@ -26,12 +26,9 @@ import {
   CheckCircle2,
   CreditCard,
   PackageSearch,
-  ImageIcon,
-  UserCheck,
-  X,
-  UserCircle
+  ImageIcon
 } from 'lucide-react';
-import { Product, CartItem, ProductCategory, StaffMember, Customer } from '../types';
+import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
@@ -70,10 +67,6 @@ export default function DashboardPage() {
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-  // Customer Selection State
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-
   // Payment State
   const [showCashDialog, setShowCashDialog] = useState(false);
   const [showRefDialog, setShowRefDialog] = useState(false);
@@ -97,23 +90,12 @@ export default function DashboardPage() {
   }, [db, user]);
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
-  const customersQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(db, 'customers');
-  }, [db, user]);
-  const { data: customers } = useCollection<Customer>(customersQuery);
-
   const filteredProducts = products?.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           p.sku?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
-
-  const filteredCustomers = customers?.filter(c => 
-    `${c.firstName} ${c.lastName}`.toLowerCase().includes(customerSearch.toLowerCase()) ||
-    c.email.toLowerCase().includes(customerSearch.toLowerCase())
-  );
 
   const addToCart = (product: Product) => {
     if (product.stock <= 0) return;
@@ -179,8 +161,6 @@ export default function DashboardPage() {
       id: transactionId,
       transactionDateTime: new Date().toISOString(),
       staffMemberId: user.email || user.uid,
-      customerId: selectedCustomer?.id || null,
-      customerName: selectedCustomer ? `${selectedCustomer.firstName} ${selectedCustomer.lastName}` : 'Guest',
       subtotalAmount: subtotal,
       discountAmount: 0,
       totalAmount: subtotal,
@@ -205,7 +185,6 @@ export default function DashboardPage() {
         itemDiscountAmount: 0,
         itemTotal: item.price * item.quantity,
         staffMemberId: user.email || user.uid,
-        customerId: selectedCustomer?.id || null,
       }, { merge: true });
 
       const productRef = doc(db, 'products', item.id);
@@ -221,8 +200,6 @@ export default function DashboardPage() {
     setCashTendered('');
     setRefNumber('');
     setTempPaymentMethod(null);
-    setSelectedCustomer(null);
-    setCustomerSearch('');
   };
 
   const triggerRefDialog = (method: 'GCash' | 'Maya') => {
@@ -409,60 +386,6 @@ export default function DashboardPage() {
             </div>
             
             <CardContent className="p-0 flex-1 overflow-hidden flex flex-col">
-              {/* Society Identification */}
-              <div className="px-6 py-4 border-b border-white/5 bg-white/[0.02]">
-                {selectedCustomer ? (
-                  <div className="flex items-center justify-between p-3 bg-primary/10 border border-primary/20 rounded-xl">
-                    <div className="flex items-center gap-3">
-                      <div className="size-8 rounded-full bg-primary flex items-center justify-center text-black font-bold text-xs">
-                        {selectedCustomer.firstName[0]}
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-white uppercase tracking-tight">{selectedCustomer.firstName} {selectedCustomer.lastName}</span>
-                        <span className="text-[8px] text-primary font-bold uppercase tracking-widest">Premium Member</span>
-                      </div>
-                    </div>
-                    <Button variant="ghost" size="icon" className="size-6 text-white/40 hover:text-white" onClick={() => setSelectedCustomer(null)}>
-                      <X className="size-3" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="relative">
-                    <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
-                    <Input 
-                      placeholder="Identify Society Member..." 
-                      className="pl-9 h-10 bg-black/40 border-white/10 text-[10px] uppercase font-bold rounded-xl"
-                      value={customerSearch}
-                      onChange={(e) => setCustomerSearch(e.target.value)}
-                    />
-                    {customerSearch && (
-                      <Card className="absolute z-50 w-full mt-2 bg-popover border-white/10 shadow-2xl overflow-hidden">
-                         <div className="max-h-[150px] overflow-y-auto divide-y divide-white/5">
-                            {filteredCustomers?.length ? filteredCustomers.map(c => (
-                              <button 
-                                key={c.id} 
-                                className="w-full p-3 text-left hover:bg-white/5 transition-colors flex items-center gap-3 group"
-                                onClick={() => {
-                                  setSelectedCustomer(c);
-                                  setCustomerSearch('');
-                                }}
-                              >
-                                <UserCircle className="size-4 text-primary/50 group-hover:text-primary" />
-                                <div className="flex flex-col">
-                                  <span className="text-[10px] font-bold text-white uppercase">{c.firstName} {c.lastName}</span>
-                                  <span className="text-[8px] text-muted-foreground">{c.email}</span>
-                                </div>
-                              </button>
-                            )) : (
-                              <div className="p-3 text-center text-[9px] text-muted-foreground font-bold uppercase">No members found</div>
-                            )}
-                         </div>
-                      </Card>
-                    )}
-                  </div>
-                )}
-              </div>
-
               <ScrollArea className="flex-1">
                 {cart.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-[350px] gap-6 text-muted-foreground px-12 text-center">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn, initiateEmailSignUp, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, MapPin, AlertCircle, Sparkles, UserPlus, UserCheck } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
@@ -21,12 +22,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -39,13 +34,6 @@ export default function LoginPage() {
   // Login State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  
-  // Registration State
-  const [regFirstName, setRegFirstName] = useState('');
-  const [regLastName, setRegLastName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-  
   const [resetEmail, setResetEmail] = useState('');
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -114,21 +102,10 @@ export default function LoginPage() {
         return;
       }
 
-      // Step 3: Check Society Registry (Customers)
-      const customerDocRef = doc(db, 'customers', userEmail);
-      const customerDoc = await getDoc(customerDocRef);
-
-      if (customerDoc.exists()) {
-        toast({ title: "Society Member", description: "Welcome back to the HadriCo Society." });
-        router.push('/orders');
-        return;
-      }
-
-      // If user exists in Auth but not in any registry
       toast({
         variant: "destructive",
         title: "Access Restricted",
-        description: "Your account is not registered in our records.",
+        description: "Your account is not registered in our studio records.",
       });
 
     } catch (error: any) {
@@ -141,44 +118,6 @@ export default function LoginPage() {
       }
 
       toast({ variant: "destructive", title: errorTitle, description: errorMessage });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleRegisterSociety = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!regEmail || !regPassword || !regFirstName || !regLastName) return;
-
-    setIsLoading(true);
-    const targetEmail = regEmail.toLowerCase().trim();
-
-    try {
-      const userCredential = await initiateEmailSignUp(auth, targetEmail, regPassword);
-      const user = userCredential.user;
-
-      // Create Customer Record in Society Registry
-      const customerRef = doc(db, 'customers', targetEmail);
-      setDocumentNonBlocking(customerRef, {
-        id: targetEmail,
-        firstName: regFirstName,
-        lastName: regLastName,
-        email: targetEmail,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }, { merge: true });
-
-      toast({ 
-        title: "Society Membership Confirmed", 
-        description: `Welcome to the HadriCo Society, ${regFirstName}.` 
-      });
-      
-      router.push('/orders');
-    } catch (error: any) {
-      let msg = "Could not establish membership. Try a different email.";
-      if (error.code === 'auth/email-already-in-use') msg = "This email is already part of the Society.";
-      
-      toast({ variant: "destructive", title: "Registration Error", description: msg });
     } finally {
       setIsLoading(false);
     }
@@ -226,7 +165,7 @@ export default function LoginPage() {
               The <span className="text-primary">Studio</span> Registry.
             </h2>
             <p className="text-xl text-muted-foreground leading-relaxed font-medium">
-              Join the Society or authorize your staff session to manage boutique operations.
+              Authorize your staff session to manage boutique operations and inventory.
             </p>
           </div>
         </div>
@@ -234,123 +173,84 @@ export default function LoginPage() {
 
       <div className="flex flex-col items-center justify-center p-6 md:p-12 relative bg-background">
         <div className="w-full max-w-[400px] space-y-8">
-          <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 bg-white/5 border border-white/5 h-12 rounded-xl mb-8 p-1">
-              <TabsTrigger value="login" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-black text-[10px] font-bold uppercase tracking-widest">Registry Access</TabsTrigger>
-              <TabsTrigger value="register" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-black text-[10px] font-bold uppercase tracking-widest">Join Society</TabsTrigger>
-            </TabsList>
+          <div className="space-y-8">
+            <div className="space-y-2 text-center lg:text-left">
+              <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
+                Secure Access <ShieldCheck className="size-6 text-primary" />
+              </h1>
+              <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Staff Registry entry.</p>
+            </div>
 
-            <TabsContent value="login" className="space-y-8">
-              <div className="space-y-2 text-center lg:text-left">
-                <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
-                  Secure Access <ShieldCheck className="size-6 text-primary" />
-                </h1>
-                <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Staff or Society Member entry.</p>
-              </div>
-
-              <form onSubmit={handleLogin} className="space-y-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Authorized Identifier</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                      <Input 
-                        type="email" 
-                        placeholder="name@hadrico.ph" 
-                        className="pl-10 h-12 bg-card border-white/5 text-white rounded-xl"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Secret Key</Label>
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <button type="button" className="text-[9px] font-bold text-primary hover:underline uppercase tracking-[0.2em]">Reset</button>
-                        </DialogTrigger>
-                        <DialogContent className="bg-card border-white/10 text-white rounded-2xl">
-                          <DialogHeader>
-                            <DialogTitle className="text-white font-headline uppercase">Credential Reset</DialogTitle>
-                            <DialogDescription className="text-muted-foreground text-xs italic">Provide your registered email to receive reset instructions.</DialogDescription>
-                          </DialogHeader>
-                          <div className="py-4">
-                            <Input placeholder="name@hadrico.ph" value={resetEmail} className="bg-background border-white/10 h-12 rounded-xl" onChange={(e) => setResetEmail(e.target.value)} />
-                          </div>
-                          <DialogFooter>
-                            <Button onClick={handleForgotPassword} disabled={isResetLoading} className="bg-primary text-black font-bold h-12 w-full uppercase tracking-widest text-[10px]">
-                              {isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Dispatch Reset"}
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
-                    </div>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                      <Input 
-                        type="password" 
-                        className="pl-10 h-12 bg-card border-white/5 text-white rounded-xl"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <Button className="w-full h-14 text-xs font-bold bg-primary text-black hover:bg-primary/90 shadow-[0_4px_20px_rgba(212,175,55,0.2)] uppercase tracking-widest rounded-xl transition-all" type="submit" disabled={isLoading}>
-                  {isLoading ? (
-                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Syncing...</>
-                  ) : (
-                    <><LogIn className="mr-2 h-4 w-4" /> Enter Portal</>
-                  )}
-                </Button>
-              </form>
-            </TabsContent>
-
-            <TabsContent value="register" className="space-y-8">
-              <div className="space-y-2 text-center lg:text-left">
-                <h1 className="text-3xl font-bold tracking-tight text-white font-headline uppercase flex items-center justify-center lg:justify-start gap-3">
-                  Join Society <Sparkles className="size-6 text-primary" />
-                </h1>
-                <p className="text-muted-foreground text-sm font-medium uppercase tracking-widest opacity-60">Register for premium member benefits.</p>
-              </div>
-
-              <form onSubmit={handleRegisterSociety} className="space-y-6">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-white text-[10px] font-bold uppercase">First Name</Label>
-                    <Input className="bg-card border-white/5 h-12 rounded-xl" value={regFirstName} onChange={(e) => setRegFirstName(e.target.value)} required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-white text-[10px] font-bold uppercase">Last Name</Label>
-                    <Input className="bg-card border-white/5 h-12 rounded-xl" value={regLastName} onChange={(e) => setRegLastName(e.target.value)} required />
+            <form onSubmit={handleLogin} className="space-y-6">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Authorized Identifier</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <Input 
+                      type="email" 
+                      placeholder="name@hadrico.ph" 
+                      className="pl-10 h-12 bg-card border-white/5 text-white rounded-xl"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Email Identity</Label>
-                  <Input type="email" placeholder="you@example.com" className="bg-card border-white/5 h-12 rounded-xl" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} required />
+                  <div className="flex items-center justify-between">
+                    <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Secret Key</Label>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <button type="button" className="text-[9px] font-bold text-primary hover:underline uppercase tracking-[0.2em]">Reset</button>
+                      </DialogTrigger>
+                      <DialogContent className="bg-card border-white/10 text-white rounded-2xl">
+                        <DialogHeader>
+                          <DialogTitle className="text-white font-headline uppercase">Credential Reset</DialogTitle>
+                          <DialogDescription className="text-muted-foreground text-xs italic">Provide your registered email to receive reset instructions.</DialogDescription>
+                        </DialogHeader>
+                        <div className="py-4">
+                          <Input placeholder="name@hadrico.ph" value={resetEmail} className="bg-background border-white/10 h-12 rounded-xl" onChange={(e) => setResetEmail(e.target.value)} />
+                        </div>
+                        <DialogFooter>
+                          <Button onClick={handleForgotPassword} disabled={isResetLoading} className="bg-primary text-black font-bold h-12 w-full uppercase tracking-widest text-[10px]">
+                            {isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Dispatch Reset"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <Input 
+                      type="password" 
+                      className="pl-10 h-12 bg-card border-white/5 text-white rounded-xl"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Secure Key</Label>
-                  <Input type="password" placeholder="Minimum 6 characters" className="bg-card border-white/5 h-12 rounded-xl" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required />
-                </div>
+              </div>
 
-                <Button className="w-full h-14 text-xs font-bold bg-primary text-black hover:bg-primary/90 shadow-[0_4px_20px_rgba(212,175,55,0.2)] uppercase tracking-widest rounded-xl transition-all" type="submit" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="size-4 animate-spin" /> : <><UserPlus className="mr-2 h-4 w-4" /> Establish Membership</>}
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+              <Button className="w-full h-14 text-xs font-bold bg-primary text-black hover:bg-primary/90 shadow-[0_4px_20px_rgba(212,175,55,0.2)] uppercase tracking-widest rounded-xl transition-all" type="submit" disabled={isLoading}>
+                {isLoading ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Syncing...</>
+                ) : (
+                  <><LogIn className="mr-2 h-4 w-4" /> Enter Portal</>
+                )}
+              </Button>
+            </form>
+          </div>
 
           <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex gap-3">
             <AlertCircle className="size-5 text-primary shrink-0" />
             <div className="space-y-1">
               <p className="text-[10px] font-bold text-white uppercase tracking-widest">Registry Guidance</p>
               <p className="text-[9px] text-muted-foreground leading-relaxed">
-                Staff members should use their official <b>@hadrico.ph</b> credentials. Society members can use any personal email to track their premium purchases.
+                Use <b>admin@hadrico.ph</b> with the default key <b>password123</b>. 
+                <br /><br />
+                <b>Important:</b> If you receive a configuration error, ensure <b>Email/Password</b> sign-in is enabled in your Firebase Console (Authentication {'&gt;'} Sign-in method).
               </p>
             </div>
           </div>

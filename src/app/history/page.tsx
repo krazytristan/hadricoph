@@ -25,12 +25,10 @@ import {
   RefreshCw, 
   XCircle, 
   Clock,
-  User,
   CreditCard,
   Banknote,
   Smartphone,
-  FileText,
-  UserCircle
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -114,7 +112,7 @@ export default function HistoryPage() {
     const separator = "--------------------------------------------------\n";
     
     const content = sales.map(s => {
-      return `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | Member: ${s.customerName || 'Guest'} | Status: ${s.status} | Total: ₱${s.totalAmount} | Payment: ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''}`;
+      return `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | Status: ${s.status} | Total: ₱${s.totalAmount} | Payment: ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''}`;
     }).join('\n');
 
     const totalRevenue = sales.reduce((acc, s) => acc + s.totalAmount, 0);
@@ -191,7 +189,6 @@ export default function HistoryPage() {
                 <TableHeader className="bg-white/[0.03]">
                   <TableRow className="border-white/5 hover:bg-transparent">
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground py-5 px-6">Order ID</TableHead>
-                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Identity</TableHead>
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Timestamp</TableHead>
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Payment</TableHead>
                     <TableHead className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Status</TableHead>
@@ -211,15 +208,6 @@ export default function HistoryPage() {
                             <ReceiptText className="size-3 text-primary opacity-50" />
                             {sale.id}
                           </div>
-                        </TableCell>
-                        <TableCell>
-                           <div className="flex items-center gap-2">
-                              <UserCircle className={cn("size-3.5", sale.customerId ? "text-primary" : "text-muted-foreground/30")} />
-                              <div className="flex flex-col">
-                                <span className="text-[10px] font-bold text-white uppercase tracking-tight">{sale.customerName || 'Guest Shopper'}</span>
-                                {sale.customerId && <span className="text-[8px] text-primary/60 font-bold uppercase tracking-widest">Society Member</span>}
-                              </div>
-                           </div>
                         </TableCell>
                         <TableCell className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight">
                           {mounted ? format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • hh:mm a') : '...'}
@@ -326,7 +314,6 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
 HADRICO CLOTHING PH - SALES AUDIT
 ---------------------------------
 Invoice Ref: ${sale.id}
-Shopper: ${sale.customerName || 'Guest'}
 Date: ${format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}
 Authorized: ${sale.staffMemberId}
 Payment: ${sale.paymentType} ${sale.referenceNumber ? `(Ref: ${sale.referenceNumber})` : ''}
@@ -384,13 +371,6 @@ Generated for Boutique Portal Archive.
           <div className="space-y-1 text-right">
             <p className="text-muted-foreground">Session Timestamp</p>
             <p className="text-white">{format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}</p>
-          </div>
-          <div className="space-y-1">
-            <p className="text-muted-foreground">Shopper Identity</p>
-            <div className="flex items-center gap-1.5 text-white">
-              <UserCircle className={cn("size-3", sale.customerId ? "text-primary" : "text-muted-foreground/30")} />
-              <span>{sale.customerName || 'Guest'}</span>
-            </div>
           </div>
           <div className="space-y-1 text-right">
             <p className="text-muted-foreground">Payment Channel</p>

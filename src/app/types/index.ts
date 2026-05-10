@@ -1,6 +1,6 @@
 
 export type ProductCategory = 'Tops' | 'Bottoms' | 'Accessories' | 'Outerwear' | 'Footwear';
-export type UserRole = 'Admin' | 'Manager' | 'Sales Associate' | 'Customer';
+export type UserRole = 'Admin' | 'Manager' | 'Sales Associate';
 export type OrderStatus = 'Completed' | 'Pending' | 'Processing' | 'Refunded' | 'Cancelled';
 
 export interface Product {
@@ -35,23 +35,10 @@ export interface StaffMember {
   updatedAt: string;
 }
 
-export interface Customer {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phoneNumber?: string;
-  address?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface SalesTransaction {
   id: string;
   transactionDateTime: string;
   staffMemberId: string;
-  customerId?: string; // Linked Society Member
-  customerName?: string;
   subtotalAmount: number;
   discountAmount: number;
   totalAmount: number;
@@ -74,7 +61,6 @@ export interface SalesItem {
   itemDiscountAmount: number;
   itemTotal: number;
   staffMemberId: string;
-  customerId?: string;
 }
 
 export interface Testimonial {
@@ -83,7 +69,6 @@ export interface Testimonial {
   author: string;
   location: string;
   role: string;
-  customerId?: string;
   createdAt: string;
 }
 

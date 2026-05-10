@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -11,14 +12,10 @@ import {
   Loader2,
   Lock,
   ShoppingBag,
-  Users,
   FileText,
   Sparkles,
   Menu,
-  X,
-  User,
-  Shield,
-  ReceiptText
+  Shield
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -26,7 +23,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { signOut, updatePassword } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
-import { StaffMember, Customer } from '@/app/types';
+import { StaffMember } from '@/app/types';
 import { useToast } from '@/hooks/use-toast';
 import {
   Dialog,
@@ -74,12 +71,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [db, userEmail]);
   const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(staffDocRef);
 
-  // Fetch Customer Profile (Society)
-  const customerDocRef = useMemoFirebase(() => {
-    return userEmail ? doc(db, 'customers', userEmail) : null;
-  }, [db, userEmail]);
-  const { data: customerProfile, isLoading: isCustomerLoading } = useDoc<Customer>(customerDocRef);
-
   const isMasterAdmin = useMemo(() => userEmail === 'admin@hadrico.ph', [userEmail]);
 
   const isAdmin = useMemo(() => {
@@ -92,53 +83,43 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return !!staffProfile;
   }, [isMasterAdmin, staffProfile]);
 
-  const isSocietyMember = useMemo(() => !!customerProfile, [customerProfile]);
-
-  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff', '/generate-reports', '/customers', '/testimonials'];
-  const customerOnlyPaths = ['/orders'];
+  const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff', '/generate-reports', '/testimonials'];
   
   const isStaffPath = staffOnlyPaths.some(p => pathname?.startsWith(p));
-  const isCustomerPath = customerOnlyPaths.some(p => pathname?.startsWith(p));
   
   const isAuthorized = useMemo(() => {
-    if (isUserLoading || (user && (isProfileLoading || isCustomerLoading))) return false;
+    if (isUserLoading || (user && isProfileLoading)) return false;
     if (isStaffPath) return isStaff;
-    if (isCustomerPath) return isSocietyMember;
     return true;
-  }, [isStaffPath, isCustomerPath, isStaff, isSocietyMember, isUserLoading, user, isProfileLoading, isCustomerLoading]);
+  }, [isStaffPath, isStaff, isUserLoading, user, isProfileLoading]);
 
   useEffect(() => {
     async function verifyAccess() {
-      if (!mounted || isUserLoading || (user && (isProfileLoading || isCustomerLoading))) return;
+      if (!mounted || isUserLoading || (user && isProfileLoading)) return;
 
       if (!user) {
         const publicPaths = ['/', '/login', '/collections'];
         if (!publicPaths.includes(pathname || '')) {
           router.push('/login');
         }
-      } else if ((isStaffPath || isCustomerPath) && !isAuthorized) {
+      } else if (isStaffPath && !isAuthorized) {
         toast({ variant: "destructive", title: "Access Restricted", description: "Identity verification required for this registry." });
         router.push('/collections');
       }
       setIsCheckingAuth(false);
     }
     verifyAccess();
-  }, [mounted, isUserLoading, isProfileLoading, isCustomerLoading, user, isAuthorized, router, toast, pathname, isStaffPath, isCustomerPath]);
+  }, [mounted, isUserLoading, isProfileLoading, user, isAuthorized, router, toast, pathname, isStaffPath]);
 
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
-      const items = [{ name: 'Collections', href: '/collections', icon: ShoppingBag }];
-      if (isSocietyMember) {
-        items.push({ name: 'My Orders', href: '/orders', icon: ReceiptText });
-      }
-      return items;
+      return [{ name: 'Collections', href: '/collections', icon: ShoppingBag }];
     }
 
     const items = [
       { name: 'POS Terminal', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Inventory', href: '/inventory', icon: Package },
       { name: 'Transactions', href: '/history', icon: History },
-      { name: 'Society Registry', href: '/customers', icon: Users },
       { name: 'Client Reflections', href: '/testimonials', icon: Sparkles },
     ];
 
@@ -150,7 +131,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       );
     }
     return items;
-  }, [isAdmin, isStaff, isMasterAdmin, isSocietyMember]);
+  }, [isAdmin, isStaff, isMasterAdmin]);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -181,7 +162,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (isUserLoading || (user && (isProfileLoading || isCustomerLoading)) || isCheckingAuth || !mounted) {
+  if (isUserLoading || (user && isProfileLoading) || isCheckingAuth || !mounted) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="size-8 animate-spin text-primary" />
@@ -190,7 +171,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const shouldHideProtectedContent = (isStaffPath || isCustomerPath) && !isAuthorized;
+  const shouldHideProtectedContent = isStaffPath && !isAuthorized;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
@@ -233,10 +214,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Avatar>
             <div className="overflow-hidden">
               <p className="text-[11px] font-bold text-white truncate uppercase tracking-tight">
-                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : (customerProfile ? `${customerProfile.firstName} ${customerProfile.lastName}` : user?.email?.split('@')[0])}
+                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : user?.email?.split('@')[0]}
               </p>
               <p className="text-[9px] text-primary font-bold uppercase tracking-[0.3em] opacity-60">
-                {staffProfile?.role || (customerProfile ? 'Society Member' : (isMasterAdmin ? 'Administrator' : 'Authorized'))}
+                {staffProfile?.role || (isMasterAdmin ? 'Administrator' : 'Authorized')}
               </p>
             </div>
           </div>
@@ -295,10 +276,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </Avatar>
                 <div className="overflow-hidden">
                   <p className="text-[10px] font-bold text-white truncate uppercase tracking-tight">
-                    {staffProfile?.firstName || customerProfile?.firstName || user?.email?.split('@')[0]}
+                    {staffProfile?.firstName || user?.email?.split('@')[0]}
                   </p>
                   <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                    {staffProfile?.role || (customerProfile ? 'Society Member' : 'Authorized')}
+                    {staffProfile?.role || 'Authorized'}
                   </p>
                 </div>
               </div>

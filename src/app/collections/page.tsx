@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -227,7 +226,7 @@ export default function CollectionsPage() {
             © 2024 HADRICO CLOTHING SHOP • LIPA CITY PH
           </p>
           <div className="flex gap-6">
-             <Link href="/" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-primary transition-colors">Home</Link>
+             <a href="https://vt.tiktok.com/ZS9cmR9oW/?page=TikTokShop" target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-primary transition-colors">TikTok Shop</a>
              <Link href="/login" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-primary transition-colors">Portal Access</Link>
           </div>
         </div>

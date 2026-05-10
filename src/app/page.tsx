@@ -294,14 +294,14 @@ export default function LandingPage() {
                       <div className="space-y-4">
                         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Follow the Society</p>
                         <div className="flex gap-6">
-                           <a href="https://facebook.com/hadricoph" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                           <a href="https://facebook.com/hadricoph" target="_blank" rel="noopener noreferrer" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
                               <Facebook className="size-4" /> HadriCo Ph
                            </a>
-                           <a href="https://instagram.com/hadricoph" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                           <a href="https://instagram.com/hadricoph" target="_blank" rel="noopener noreferrer" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
                               <Instagram className="size-4" /> @hadricoph
                            </a>
-                           <a href="https://tiktok.com/@hadricoph" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-                              <Smartphone className="size-4" /> HadricoPh
+                           <a href="https://vt.tiktok.com/ZS9cmR9oW/?page=TikTokShop" target="_blank" rel="noopener noreferrer" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                              <Smartphone className="size-4" /> TikTok Shop
                            </a>
                         </div>
                       </div>
@@ -390,7 +390,7 @@ export default function LandingPage() {
                   
                   <div className="p-6 bg-primary/5 border border-primary/20 rounded-[1.5rem] flex items-center gap-4">
                      <CheckCircle2 className="size-6 text-primary shrink-0" />
-                     <p className="text-[11px] text-white font-medium leading-tight">
+                     <p className="text-11px] text-white font-medium leading-tight">
                         Authentic studio piece. Available for in-person fitting and collection at our Lipa City boutique.
                      </p>
                   </div>
@@ -434,10 +434,18 @@ export default function LandingPage() {
            <div className="space-y-6 text-right md:text-left">
               <p className="text-[10px] font-bold text-white uppercase tracking-[0.3em]">Connect</p>
               <ul className="space-y-4">
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><Facebook className="size-4" /> HadriCo Ph</li>
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><Instagram className="size-4" /> @hadricoph</li>
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><Smartphone className="size-4" /> HadricoPh</li>
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><LogIn className="size-4" /> <Link href="/login" className="hover:text-primary transition-colors">Portal Access</Link></li>
+                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                  <Facebook className="size-4" /> <a href="https://facebook.com/hadricoph" target="_blank" rel="noopener noreferrer">HadriCo Ph</a>
+                </li>
+                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                  <Instagram className="size-4" /> <a href="https://instagram.com/hadricoph" target="_blank" rel="noopener noreferrer">@hadricoph</a>
+                </li>
+                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                  <Smartphone className="size-4" /> <a href="https://vt.tiktok.com/ZS9cmR9oW/?page=TikTokShop" target="_blank" rel="noopener noreferrer">TikTok Shop</a>
+                </li>
+                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium">
+                  <LogIn className="size-4" /> <Link href="/login" className="hover:text-primary transition-colors">Portal Access</Link>
+                </li>
               </ul>
            </div>
         </div>

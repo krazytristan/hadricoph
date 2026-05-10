@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -141,7 +140,7 @@ export default function LandingPage() {
                 <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
                   <div className="h-px w-12 bg-primary" /> Signature Edit
                 </div>
-                <h2 className="text-4xl md:text-6xl font-bold tracking-tight text-white font-headline uppercase leading-none">The Artisan <span className="text-primary">Narrative</span></h2>
+                <h2 className="text-4xl md:text-6xl font-bold tracking-tight text-white font-headline uppercase leading-none House tracking-tighter">The Artisan <span className="text-primary">Narrative</span></h2>
                 <p className="text-muted-foreground text-lg font-medium opacity-60 max-w-lg">Hand-finished garments that balance contemporary silhouettes with a timeless artisanal heritage.</p>
               </div>
               <Link href="/collections" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-8 py-4 rounded-full hover:bg-primary/5 transition-all shadow-lg">
@@ -284,7 +283,7 @@ export default function LandingPage() {
                          </div>
                          <div className="text-muted-foreground text-sm space-y-1 ml-8">
                             <p className="font-bold text-white">Daily Operations</p>
-                            <p>10:00 AM — 08:00 PM</p>
+                            <p>9:00 AM to 7:00 PM</p>
                          </div>
                       </div>
                    </div>
@@ -300,6 +299,9 @@ export default function LandingPage() {
                            </a>
                            <a href="https://instagram.com/hadricoph" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
                               <Instagram className="size-4" /> @hadricoph
+                           </a>
+                           <a href="https://tiktok.com/@hadricoph" className="text-white hover:text-primary transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                              <Smartphone className="size-4" /> HadricoPh
                            </a>
                         </div>
                       </div>
@@ -434,7 +436,7 @@ export default function LandingPage() {
               <ul className="space-y-4">
                 <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><Facebook className="size-4" /> HadriCo Ph</li>
                 <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><Instagram className="size-4" /> @hadricoph</li>
-                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><Smartphone className="size-4" /> HadriCo Ph (TikTok)</li>
+                <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><Smartphone className="size-4" /> HadricoPh</li>
                 <li className="flex items-center justify-end md:justify-start gap-3 text-muted-foreground text-xs font-medium"><LogIn className="size-4" /> <Link href="/login" className="hover:text-primary transition-colors">Portal Access</Link></li>
               </ul>
            </div>

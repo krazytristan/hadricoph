@@ -13,6 +13,12 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer, 
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  Legend
 } from 'recharts';
 import { 
   TrendingUp, 
@@ -27,7 +33,10 @@ import {
   Download,
   Lock,
   CalendarDays,
-  History
+  History,
+  Activity,
+  CreditCard,
+  PieChartIcon
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
@@ -39,6 +48,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+
+const COLORS = ['#D4AF37', '#7C3AED', '#007DFE', '#10B981', '#F59E0B'];
 
 export default function ReportsPage() {
   const db = useFirestore();
@@ -129,10 +140,6 @@ export default function ReportsPage() {
     return { totalRevenue, totalSales, avgOrderValue, totalDiscounts, monthlyRevenue, annualRevenue };
   }, [sales]);
 
-  const lowStockItems = useMemo(() => {
-    return products?.filter(p => p.stock >= 0 && p.stock <= 10) || [];
-  }, [products]);
-
   const chartData = useMemo(() => {
     if (!sales || !mounted) return [];
     
@@ -149,13 +156,25 @@ export default function ReportsPage() {
         }
       });
       
-      const total = daySales.reduce((acc, s) => acc + s.totalAmount, 0);
+      const totalRevenue = daySales.reduce((acc, s) => acc + s.totalAmount, 0);
+      const totalCount = daySales.length;
+
       return {
         day: format(day, 'EEE'),
-        total: total
+        revenue: totalRevenue,
+        volume: totalCount
       };
     });
   }, [sales, mounted]);
+
+  const paymentData = useMemo(() => {
+    if (!sales) return [];
+    const counts: Record<string, number> = {};
+    sales.forEach(s => {
+      counts[s.paymentType] = (counts[s.paymentType] || 0) + s.totalAmount;
+    });
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  }, [sales]);
 
   const handleDeleteTransaction = (id: string) => {
     if (!isAdmin) {
@@ -259,6 +278,7 @@ export default function ReportsPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Main Revenue Chart */}
           <Card className="lg:col-span-8 border-white/5 shadow-2xl bg-card overflow-hidden">
             <CardHeader className="bg-white/[0.02] border-b border-white/5">
               <div className="flex items-center justify-between">
@@ -303,12 +323,105 @@ export default function ReportsPage() {
                     }}
                     formatter={(value: any) => [`₱${value.toLocaleString()}`, 'Daily Revenue']}
                   />
-                  <Bar dataKey="total" fill="url(#barGradient)" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="revenue" fill="url(#barGradient)" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
+          {/* Payment Method Pie Chart */}
+          <Card className="lg:col-span-4 border-white/5 shadow-2xl bg-card overflow-hidden">
+            <CardHeader className="bg-white/[0.02] border-b border-white/5">
+              <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Payment Distribution</CardTitle>
+              <CardDescription className="text-[10px] uppercase font-bold text-muted-foreground opacity-50">Revenue by channel</CardDescription>
+            </CardHeader>
+            <CardContent className="h-[350px] p-4 flex flex-col items-center justify-center">
+              <ResponsiveContainer width="100%" height="70%">
+                <PieChart>
+                  <Pie
+                    data={paymentData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {paymentData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px' }}
+                    itemStyle={{ color: 'white', fontSize: '10px', fontWeight: 'bold' }}
+                  />
+                  <Legend 
+                    verticalAlign="bottom" 
+                    iconType="circle" 
+                    wrapperStyle={{ fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase', paddingBottom: '20px' }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="w-full space-y-3 px-4">
+                 {paymentData.map((d, i) => (
+                   <div key={i} className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0">
+                      <div className="flex items-center gap-2">
+                         <div className="size-2 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase">{d.name}</span>
+                      </div>
+                      <span className="text-[11px] font-bold text-white">₱{d.value.toLocaleString()}</span>
+                   </div>
+                 ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Sales Volume Trend */}
+          <Card className="lg:col-span-8 border-white/5 shadow-2xl bg-card overflow-hidden">
+             <CardHeader className="bg-white/[0.02] border-b border-white/5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-lg text-white font-headline">Order Volume Cycle</CardTitle>
+                    <CardDescription className="text-muted-foreground font-medium uppercase text-[10px] tracking-widest">Transaction count per day</CardDescription>
+                  </div>
+                  <Activity className="size-4 text-emerald-500" />
+                </div>
+             </CardHeader>
+             <CardContent className="h-[300px] p-6">
+                <ResponsiveContainer width="100%" height="100%">
+                   <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                      <XAxis 
+                        dataKey="day" 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)', fontWeight: 'bold' }} 
+                      />
+                      <YAxis 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)' }} 
+                      />
+                      <Tooltip 
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: 'none' }}
+                        itemStyle={{ color: 'white', fontWeight: 'bold' }}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="volume" 
+                        stroke="hsl(var(--primary))" 
+                        strokeWidth={4} 
+                        dot={{ r: 6, fill: 'hsl(var(--primary))', strokeWidth: 2, stroke: 'hsl(var(--card))' }} 
+                        activeDot={{ r: 8 }}
+                      />
+                   </LineChart>
+                </ResponsiveContainer>
+             </CardContent>
+          </Card>
+
+          {/* Key Metric Blocks */}
           <div className="lg:col-span-4 space-y-6">
             <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
               <CardHeader className="bg-white/[0.02] border-b border-white/5">
@@ -323,42 +436,43 @@ export default function ReportsPage() {
 
             <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
               <CardHeader className="bg-white/[0.02] border-b border-white/5">
-                <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Inventory Health</CardTitle>
+                <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Studio Ratios</CardTitle>
               </CardHeader>
-              <CardContent className="p-4">
-                {lowStockItems.length > 0 ? (
-                  <div className="space-y-3">
-                    {lowStockItems.slice(0, 3).map((item, idx) => (
-                      <div key={idx} className="flex items-center justify-between group bg-white/[0.02] p-2 rounded-lg border border-white/5">
-                        <div className="flex items-center gap-3">
-                          <div className="size-8 rounded bg-secondary/50 overflow-hidden border border-white/5">
-                            <img src={item.imageUrl} className="object-cover w-full h-full" alt={item.name} />
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-white truncate max-w-[100px] uppercase">{item.name}</span>
-                            <span className="text-[8px] text-destructive font-bold uppercase tracking-tighter">Low Stock</span>
-                          </div>
-                        </div>
-                        <Badge variant="destructive" className="text-[8px] font-bold h-4 px-1.5">
-                          {item.stock} LEFT
-                        </Badge>
-                      </div>
-                    ))}
-                    <Button variant="link" asChild className="w-full text-[10px] font-bold uppercase tracking-widest text-primary h-auto p-0 pt-2 border-t border-white/5 rounded-none">
-                      <Link href="/inventory">Replenish Stock <ArrowRight className="size-3 ml-2" /></Link>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="py-8 flex flex-col items-center justify-center gap-2 text-muted-foreground italic">
-                    <PackageCheck className="size-6 opacity-20" />
-                    <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Stock Levels Optimal</p>
-                  </div>
-                )}
+              <CardContent className="p-6 space-y-4">
+                 <div className="flex flex-col gap-2">
+                    <div className="flex justify-between items-center">
+                       <span className="text-[10px] font-bold text-muted-foreground uppercase">Cash Preference</span>
+                       <span className="text-[10px] font-bold text-white">
+                         {Math.round((paymentData.find(d => d.name === 'Cash')?.value || 0) / (stats.totalRevenue || 1) * 100)}%
+                       </span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                       <div 
+                        className="h-full bg-primary" 
+                        style={{ width: `${Math.round((paymentData.find(d => d.name === 'Cash')?.value || 0) / (stats.totalRevenue || 1) * 100)}%` }} 
+                       />
+                    </div>
+                 </div>
+                 <div className="flex flex-col gap-2">
+                    <div className="flex justify-between items-center">
+                       <span className="text-[10px] font-bold text-muted-foreground uppercase">Digital Preference</span>
+                       <span className="text-[10px] font-bold text-white">
+                         {Math.round((paymentData.filter(d => d.name !== 'Cash').reduce((acc, d) => acc + d.value, 0)) / (stats.totalRevenue || 1) * 100)}%
+                       </span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                       <div 
+                        className="h-full bg-[#007DFE]" 
+                        style={{ width: `${Math.round((paymentData.filter(d => d.name !== 'Cash').reduce((acc, d) => acc + d.value, 0)) / (stats.totalRevenue || 1) * 100)}%` }} 
+                       />
+                    </div>
+                 </div>
               </CardContent>
             </Card>
           </div>
         </div>
 
+        {/* Recent Activity Ledger */}
         <Card className="border-white/5 shadow-2xl bg-card overflow-hidden">
           <CardHeader className="bg-white/[0.02] border-b border-white/5 flex flex-row items-center justify-between">
             <div>

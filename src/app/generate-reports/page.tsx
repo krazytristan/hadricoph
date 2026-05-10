@@ -13,19 +13,14 @@ import {
   Loader2, 
   Calendar, 
   Info,
-  Users,
   Package,
   DollarSign,
   TrendingUp,
-  CreditCard,
-  Hash,
-  Receipt,
-  AlertTriangle,
   History,
-  Barcode
+  AlertTriangle
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
+import { collection, query, orderBy, doc, limit } from 'firebase/firestore';
 import { SalesTransaction, Product, StaffMember } from '../types';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -58,7 +53,7 @@ export default function GenerateReportsPage() {
 
   const salesQuery = useMemoFirebase(() => {
     if (!mounted || !user) return null;
-    return query(collection(db, 'salesTransactions'), orderBy('transactionDateTime', 'desc'));
+    return query(collection(db, 'salesTransactions'), orderBy('transactionDateTime', 'desc'), limit(1000));
   }, [db, mounted, user]);
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
@@ -112,7 +107,7 @@ export default function GenerateReportsPage() {
     } else if (reportType === 'Transaction') {
       content += `COMPLETE TRANSACTION LEDGER:\n`;
       sales.forEach(s => {
-        content += `[${format(new Date(s.transactionDateTime), 'MMMM dd, yyyy')}] ID: ${s.id} | Qty: ${s.totalQuantity || '---'} | ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''} | ₱${s.totalAmount.toLocaleString()} | Status: ${s.status}\n`;
+        content += `[${format(new Date(s.transactionDateTime), 'MMMM dd, yyyy • HH:mm')}] ID: ${s.id} | Qty: ${s.totalQuantity || '---'} | ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''} | ₱${s.totalAmount.toLocaleString()} | Status: ${s.status}\n`;
       });
     }
 
@@ -284,7 +279,7 @@ export default function GenerateReportsPage() {
                       <table className="w-full text-left">
                         <thead>
                           <tr className="border-b-2 border-black text-[9px] font-bold uppercase">
-                            <th className="py-3">Date</th>
+                            <th className="py-3">Date & Time</th>
                             <th className="py-3">Ref ID / Ref #</th>
                             <th className="py-3 text-center">Qty</th>
                             <th className="py-3">Method</th>
@@ -294,7 +289,10 @@ export default function GenerateReportsPage() {
                         <tbody>
                           {sales?.map(s => (
                             <tr key={s.id} className="border-b border-black/5 text-[10px] font-bold">
-                              <td className="py-3">{format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}</td>
+                              <td className="py-3">
+                                <div>{format(new Date(s.transactionDateTime), 'MMMM dd, yyyy')}</div>
+                                <div className="text-[8px] opacity-40">{format(new Date(s.transactionDateTime), 'hh:mm a')}</div>
+                              </td>
                               <td className="py-3 font-mono">
                                 <div>{s.id}</div>
                                 {s.referenceNumber && <div className="text-[8px] text-primary">Ext Ref: {s.referenceNumber}</div>}

@@ -101,58 +101,60 @@ export default function MyOrdersPage() {
                 </Button>
               </div>
             ) : (
-              <Table>
-                <TableHeader className="bg-white/[0.03]">
-                  <TableRow className="border-white/5 hover:bg-transparent">
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground py-6 px-8">Reference</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Order Date</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Status</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Payment</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-8">Details</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {orders.map((order) => {
-                    const status = STATUS_CONFIG[order.status] || STATUS_CONFIG.Pending;
-                    const StatusIcon = status.icon;
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader className="bg-white/[0.03]">
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground py-6 px-8">Reference</TableHead>
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Order Date</TableHead>
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Status</TableHead>
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Payment</TableHead>
+                      <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total</TableHead>
+                      <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-8">Details</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {orders.map((order) => {
+                      const status = STATUS_CONFIG[order.status] || STATUS_CONFIG.Pending;
+                      const StatusIcon = status.icon;
 
-                    return (
-                      <TableRow key={order.id} className="border-white/5 hover:bg-white/[0.01] transition-colors group">
-                        <TableCell className="font-mono font-bold text-[11px] text-white px-8">
-                          <div className="flex items-center gap-2">
-                            <ReceiptText className="size-3.5 text-primary opacity-50" />
-                            {order.id}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-[11px] text-muted-foreground font-medium">
-                          {mounted ? format(new Date(order.transactionDateTime), 'MMM dd, yyyy') : '...'}
-                        </TableCell>
-                        <TableCell>
-                          <div className={cn("inline-flex items-center px-4 py-1.5 rounded-full text-[9px] font-bold uppercase tracking-widest gap-2", status.color)}>
-                            <StatusIcon className="size-3" />
-                            {status.label}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2 text-[10px] font-bold text-white uppercase tracking-tighter">
-                            <CreditCard className="size-3 text-primary opacity-50" />
-                            {order.paymentType}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-bold text-primary text-sm">
-                          ₱{order.totalAmount.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-right px-8">
-                          <Button variant="ghost" size="icon" className="size-8 text-white hover:text-primary transition-all rounded-full hover:bg-white/5">
-                            <Eye className="size-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                      return (
+                        <TableRow key={order.id} className="border-white/5 hover:bg-white/[0.01] transition-colors group">
+                          <TableCell className="font-mono font-bold text-[11px] text-white px-8">
+                            <div className="flex items-center gap-2">
+                              <ReceiptText className="size-3.5 text-primary opacity-50" />
+                              {order.id}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-[11px] text-muted-foreground font-medium">
+                            {mounted ? format(new Date(order.transactionDateTime), 'MMM dd, yyyy') : '...'}
+                          </TableCell>
+                          <TableCell>
+                            <div className={cn("inline-flex items-center px-4 py-1.5 rounded-full text-[9px] font-bold uppercase tracking-widest gap-2", status.color)}>
+                              <StatusIcon className="size-3" />
+                              {status.label}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2 text-[10px] font-bold text-white uppercase tracking-tighter">
+                              <CreditCard className="size-3 text-primary opacity-50" />
+                              {order.paymentType}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-bold text-primary text-sm">
+                            ₱{order.totalAmount.toLocaleString()}
+                          </TableCell>
+                          <TableCell className="text-right px-8">
+                            <Button variant="ghost" size="icon" className="size-8 text-white hover:text-primary transition-all rounded-full hover:bg-white/5">
+                              <Eye className="size-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>

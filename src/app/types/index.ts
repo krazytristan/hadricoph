@@ -50,10 +50,12 @@ export interface SalesTransaction {
   id: string;
   transactionDateTime: string;
   staffMemberId: string;
-  customerId?: string;
+  customerId?: string; // Linked Society Member
+  customerName?: string;
   subtotalAmount: number;
   discountAmount: number;
   totalAmount: number;
+  totalQuantity: number;
   paymentType: 'Cash' | 'Card' | 'GCash' | 'Maya' | 'Online';
   status: OrderStatus;
   amountTendered?: number;
@@ -81,6 +83,7 @@ export interface Testimonial {
   author: string;
   location: string;
   role: string;
+  customerId?: string;
   createdAt: string;
 }
 

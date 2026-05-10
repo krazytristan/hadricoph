@@ -41,12 +41,13 @@ export default function LandingPage() {
   }, []);
 
   const featuredQuery = useMemoFirebase(() => {
+    if (!mounted) return null;
     return query(
       collection(db, 'products'),
       where('featured', '==', true),
       limit(6)
     );
-  }, [db]);
+  }, [db, mounted]);
 
   const { data: featuredProducts, isLoading: isProductsLoading } = useCollection<Product>(featuredQuery);
 
@@ -106,20 +107,20 @@ export default function LandingPage() {
           </div>
 
           <div className="container px-6 relative z-10 mx-auto text-center space-y-10">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest mb-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest mb-4">
               <Sparkles className="size-3 animate-pulse" /> Established in Lipa City
             </div>
             
             <div className="space-y-4">
-              <h1 className="text-6xl md:text-9xl font-bold tracking-tighter text-white font-headline leading-[0.85] animate-in fade-in slide-in-from-bottom-8 duration-1000">
+              <h1 className="text-6xl md:text-9xl font-bold tracking-tighter text-white font-headline leading-[0.85] uppercase">
                 THE ART OF <br /> <span className="text-primary italic">PREMIUM</span> APPAREL
               </h1>
-              <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl font-medium leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-1000 uppercase tracking-widest text-sm opacity-60">
+              <p className="max-w-[700px] mx-auto text-muted-foreground md:text-xl font-medium leading-relaxed uppercase tracking-widest text-sm opacity-60">
                 Contemporary Minimalist Essentials • Curated for the Modern Lifestyle
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-12 animate-in fade-in slide-in-from-bottom-16 duration-1000">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-12">
               <Button asChild size="lg" className="px-12 rounded-full h-16 text-base font-bold bg-primary text-black hover:bg-primary/90 transition-all hover:scale-105 shadow-[0_10px_40px_rgba(212,175,55,0.2)]">
                 <Link href="/collections">
                   View Signature Pieces <ArrowRight className="ml-2 size-5" />
@@ -140,7 +141,7 @@ export default function LandingPage() {
                 <div className="flex items-center gap-3 text-primary font-bold text-[10px] uppercase tracking-[0.4em]">
                   <div className="h-px w-12 bg-primary" /> Signature Edit
                 </div>
-                <h2 className="text-4xl md:text-6xl font-bold tracking-tight text-white font-headline uppercase leading-none House tracking-tighter">The Artisan <span className="text-primary">Narrative</span></h2>
+                <h2 className="text-4xl md:text-6xl font-bold tracking-tight text-white font-headline uppercase leading-none tracking-tighter">The Artisan <span className="text-primary">Narrative</span></h2>
                 <p className="text-muted-foreground text-lg font-medium opacity-60 max-w-lg">Hand-finished garments that balance contemporary silhouettes with a timeless artisanal heritage.</p>
               </div>
               <Link href="/collections" className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center gap-2 border border-primary/20 px-8 py-4 rounded-full hover:bg-primary/5 transition-all shadow-lg">

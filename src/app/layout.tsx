@@ -1,4 +1,3 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
@@ -7,6 +6,9 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 export const metadata: Metadata = {
   title: 'HadriCo Ph | Premium Artisanal Clothing & Boutique Apparel',
   description: 'Discover premium minimalist essentials and artisanal clothing at HadriCo Ph. Curated contemporary fashion rooted in Lipa City. Experience the art of premium apparel.',
+  icons: {
+    icon: 'data:image/x-icon;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQEAAAABclSR0AAAAA',
+  },
   keywords: ['HadriCo Ph', 'Lipa City Clothing', 'Artisanal Apparel', 'Premium Minimalist Fashion', 'Boutique Philippines'],
   authors: [{ name: 'HadriCo Studio' }],
   viewport: 'width=device-width, initial-scale=1',

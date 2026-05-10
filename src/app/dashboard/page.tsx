@@ -12,7 +12,6 @@ import {
   Plus, 
   Minus, 
   Trash2, 
-  CreditCard, 
   Banknote, 
   Tag, 
   ShoppingCart, 
@@ -27,7 +26,9 @@ import {
   Upload,
   ImageIcon,
   Smartphone,
-  CheckCircle2
+  CheckCircle2,
+  CreditCard,
+  FileText
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -72,9 +73,12 @@ export default function DashboardPage() {
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-  // Cash Change State
+  // Payment State
   const [showCashDialog, setShowCashDialog] = useState(false);
+  const [showRefDialog, setShowRefDialog] = useState(false);
+  const [tempPaymentMethod, setTempPaymentMethod] = useState<'GCash' | 'Maya' | null>(null);
   const [cashTendered, setCashTendered] = useState<string>('');
+  const [refNumber, setRefNumber] = useState<string>('');
 
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
@@ -149,10 +153,9 @@ export default function DashboardPage() {
     return () => clearTimeout(timeout);
   }, [cart]);
 
-  const handleCheckout = (method: 'Cash' | 'Card' | 'GCash', tendered?: number, change?: number) => {
+  const handleCheckout = (method: 'Cash' | 'Card' | 'GCash' | 'Maya', tendered?: number, change?: number, reference?: string) => {
     if (cart.length === 0 || !user) return;
 
-    // HD + 8 digits format
     const randomDigits = Math.floor(Math.random() * 100000000).toString().padStart(8, '0');
     const transactionId = `HD${randomDigits}`;
     
@@ -168,7 +171,8 @@ export default function DashboardPage() {
       paymentType: method,
       status: 'Completed',
       amountTendered: tendered !== undefined ? tendered : subtotal,
-      changeDue: change !== undefined ? change : 0
+      changeDue: change !== undefined ? change : 0,
+      referenceNumber: reference || null
     }, { merge: true });
 
     cart.forEach(item => {
@@ -195,7 +199,15 @@ export default function DashboardPage() {
     toast({ title: "Authorized", description: `Transaction Reference: ${transactionId} via ${method}` });
     setCart([]);
     setShowCashDialog(false);
+    setShowRefDialog(false);
     setCashTendered('');
+    setRefNumber('');
+    setTempPaymentMethod(null);
+  };
+
+  const triggerRefDialog = (method: 'GCash' | 'Maya') => {
+    setTempPaymentMethod(method);
+    setShowRefDialog(true);
   };
 
   const handleUpdateProduct = () => {
@@ -439,13 +451,18 @@ export default function DashboardPage() {
                     <Button 
                       className="h-12 gap-2 font-bold bg-[#007DFE] hover:bg-[#006bd9] text-white uppercase tracking-widest text-[10px]" 
                       disabled={cart.length === 0} 
-                      onClick={() => handleCheckout('GCash')}
+                      onClick={() => triggerRefDialog('GCash')}
                     >
                       <Smartphone className="size-4" /> GCash
                     </Button>
                   </div>
-                  <Button variant="outline" className="h-12 gap-2 font-bold border-primary/50 text-primary w-full uppercase tracking-widest text-[10px]" disabled={cart.length === 0} onClick={() => handleCheckout('Card')}>
-                    <CreditCard className="size-4" /> Card / Other
+                  <Button 
+                    variant="outline" 
+                    className="h-12 gap-2 font-bold border-primary/50 text-primary w-full uppercase tracking-widest text-[10px]" 
+                    disabled={cart.length === 0} 
+                    onClick={() => triggerRefDialog('Maya')}
+                  >
+                    <CreditCard className="size-4" /> Maya
                   </Button>
                 </div>
               </div>
@@ -502,6 +519,46 @@ export default function DashboardPage() {
               onClick={() => handleCheckout('Cash', Number(cashTendered), changeDue)}
             >
               <CheckCircle2 className="size-4" /> Finalize Cash Sale
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reference Number Dialog (GCash / Maya) */}
+      <Dialog open={showRefDialog} onOpenChange={setShowRefDialog}>
+        <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-white font-headline uppercase">{tempPaymentMethod} Authentication</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs italic">Enter the network reference number before proceeding.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-6">
+             <div className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Total Due</span>
+                <span className="text-xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
+             </div>
+             
+             <div className="space-y-2">
+                <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white">Reference Number (Ref #)</Label>
+                <div className="relative">
+                  <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Enter Reference Number" 
+                    className="pl-10 h-14 bg-background border-white/10 text-lg font-bold text-white focus:ring-1 focus:ring-primary/50"
+                    value={refNumber}
+                    onChange={(e) => setRefNumber(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+                <p className="text-[9px] text-muted-foreground italic">Verification is required for digital channel audits.</p>
+             </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              className="w-full h-12 gap-2 font-bold uppercase tracking-widest text-[10px] bg-primary text-black"
+              disabled={!refNumber || refNumber.trim().length < 4}
+              onClick={() => tempPaymentMethod && handleCheckout(tempPaymentMethod, subtotal, 0, refNumber)}
+            >
+              <CheckCircle2 className="size-4" /> Proceed with {tempPaymentMethod}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -53,10 +53,11 @@ export interface SalesTransaction {
   subtotalAmount: number;
   discountAmount: number;
   totalAmount: number;
-  paymentType: 'Cash' | 'Card' | 'GCash' | 'Online';
+  paymentType: 'Cash' | 'Card' | 'GCash' | 'Maya' | 'Online';
   status: OrderStatus;
   amountTendered?: number;
   changeDue?: number;
+  referenceNumber?: string;
 }
 
 export interface SalesItem {

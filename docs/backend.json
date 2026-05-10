@@ -116,7 +116,7 @@
         },
         "paymentType": {
           "type": "string",
-          "enum": ["Cash", "Card", "GCash"]
+          "enum": ["Cash", "Card", "GCash", "Maya"]
         },
         "status": {
           "type": "string"
@@ -126,6 +126,9 @@
         },
         "changeDue": {
           "type": "number"
+        },
+        "referenceNumber": {
+          "type": "string"
         }
       },
       "required": ["id", "transactionDateTime", "staffMemberId", "totalAmount", "paymentType", "status"]

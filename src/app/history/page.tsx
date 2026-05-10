@@ -113,7 +113,7 @@ export default function HistoryPage() {
     const separator = "--------------------------------------------------\n";
     
     const content = sales.map(s => {
-      return `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | Status: ${s.status} | Total: ₱${s.totalAmount} | Payment: ${s.paymentType}`;
+      return `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | Status: ${s.status} | Total: ₱${s.totalAmount} | Payment: ${s.paymentType} ${s.referenceNumber ? `(Ref: ${s.referenceNumber})` : ''}`;
     }).join('\n');
 
     const totalRevenue = sales.reduce((acc, s) => acc + s.totalAmount, 0);
@@ -214,9 +214,14 @@ export default function HistoryPage() {
                           {mounted ? format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • hh:mm a') : '...'}
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-[8px] font-bold text-white uppercase tracking-tighter border-white/10 bg-white/5">
-                            {sale.paymentType}
-                          </Badge>
+                          <div className="flex flex-col gap-1">
+                            <Badge variant="outline" className="text-[8px] font-bold text-white uppercase tracking-tighter border-white/10 bg-white/5 w-fit">
+                              {sale.paymentType}
+                            </Badge>
+                            {sale.referenceNumber && (
+                              <span className="text-[8px] text-primary font-mono opacity-60">Ref: {sale.referenceNumber}</span>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <DropdownMenu>
@@ -312,7 +317,7 @@ HADRICO CLOTHING PH - SALES AUDIT
 Invoice Ref: ${sale.id}
 Date: ${format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}
 Authorized: ${sale.staffMemberId}
-Payment: ${sale.paymentType}
+Payment: ${sale.paymentType} ${sale.referenceNumber ? `(Ref: ${sale.referenceNumber})` : ''}
 
 ITEMS:
 ${items.map(item => `- ${item.productName} (${item.variantDetails}): ${item.quantity}x @ ₱${item.unitPrice} = ₱${item.unitPrice * item.quantity}`).join('\n')}
@@ -380,9 +385,12 @@ Generated for Studio Record Keeping.
             <div className="flex items-center justify-end gap-1.5 text-white">
               {sale.paymentType === 'Cash' && <Banknote className="size-3" />}
               {sale.paymentType === 'GCash' && <Smartphone className="size-3 text-[#007DFE]" />}
-              {sale.paymentType === 'Card' && <CreditCard className="size-3" />}
+              {sale.paymentType === 'Maya' && <CreditCard className="size-3 text-emerald-500" />}
               <span>{sale.paymentType}</span>
             </div>
+            {sale.referenceNumber && (
+              <p className="text-[9px] text-primary font-mono mt-1">Ref: {sale.referenceNumber}</p>
+            )}
           </div>
         </div>
 

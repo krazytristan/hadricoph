@@ -42,7 +42,7 @@ import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'da
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const COLORS = ['#D4AF37', '#10B981', '#007DFE', '#7C3AED', '#F59E0B', '#EF4444'];
+const COLORS = ['#D4AF37', '#10B981', '#007DFE', '#10b981', '#F59E0B', '#EF4444'];
 
 export default function IntelligencePage() {
   const db = useFirestore();
@@ -68,14 +68,12 @@ export default function IntelligencePage() {
     return userEmail === 'admin@hadrico.ph' || !!staffProfile;
   }, [mounted, isProfileLoading, user, staffProfile]);
 
-  // Sales Query
   const salesQuery = useMemoFirebase(() => {
     if (!mounted || isProfileLoading || !user || !isAuthorizedStaff) return null;
     return query(collection(db, 'salesTransactions'), orderBy('transactionDateTime', 'desc'), limit(1000));
   }, [db, isAuthorizedStaff, isProfileLoading, mounted, user]);
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
-  // Products Query for Inventory Analytics
   const productsQuery = useMemoFirebase(() => {
     if (!mounted || !user || !isAuthorizedStaff) return null;
     return collection(db, 'products');
@@ -208,13 +206,13 @@ export default function IntelligencePage() {
 
           <Card className="lg:col-span-4 border-white/5 bg-card overflow-hidden">
             <CardHeader className="bg-white/[0.02] border-b border-white/5">
-              <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Inventory Share</CardTitle>
+              <CardTitle className="text-sm text-white font-headline uppercase tracking-widest">Payment Distribution</CardTitle>
             </CardHeader>
             <CardContent className="h-[350px] p-4 flex flex-col items-center justify-center">
               <ResponsiveContainer width="100%" height="70%">
                 <PieChart>
-                  <Pie data={categoryDistribution} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                    {categoryDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+                  <Pie data={paymentData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                    {paymentData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                   </Pie>
                   <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: 'none', borderRadius: '10px' }} itemStyle={{ color: 'white', fontSize: '10px' }} />
                   <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: '9px', textTransform: 'uppercase', fontWeight: 'bold' }} />

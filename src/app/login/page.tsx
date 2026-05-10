@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn, initiateEmailSignUp, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck, MapPin } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn, ShieldCheck, MapPin, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
@@ -41,6 +41,17 @@ export default function LoginPage() {
     const targetEmail = email.toLowerCase().trim();
     setIsLoading(true);
 
+    // Master Admin domain hint
+    if (targetEmail === 'admin@hadrico.com') {
+      toast({
+        variant: "destructive",
+        title: "Check Identity",
+        description: "Did you mean admin@hadrico.ph?",
+      });
+      setIsLoading(false);
+      return;
+    }
+
     try {
       let userCredential;
       
@@ -50,13 +61,22 @@ export default function LoginPage() {
         const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
         const isDefaultPassword = password === 'password123';
 
-        const isCredentialError = signInError.code === 'auth/invalid-credential' || 
-                                 signInError.code === 'auth/user-not-found' ||
-                                 signInError.code === 'auth/wrong-password' ||
-                                 signInError.code === 'auth/invalid-email';
+        // Firebase Auth error codes can vary
+        const isCredentialError = 
+          signInError.code === 'auth/invalid-credential' || 
+          signInError.code === 'auth/user-not-found' ||
+          signInError.code === 'auth/wrong-password' ||
+          signInError.code === 'auth/invalid-email';
 
         if (isCredentialError && isMasterAdmin && isDefaultPassword) {
-          userCredential = await initiateEmailSignUp(auth, targetEmail, password);
+          try {
+            userCredential = await initiateEmailSignUp(auth, targetEmail, password);
+          } catch (signUpError: any) {
+            if (signUpError.code === 'auth/operation-not-allowed') {
+              throw new Error("Email/Password provider is disabled in Firebase Console.");
+            }
+            throw signUpError;
+          }
         } else {
           throw signInError;
         }
@@ -78,7 +98,7 @@ export default function LoginPage() {
           updatedAt: new Date().toISOString(),
         }, { merge: true });
         
-        toast({ title: "Authorized", description: "Identity confirmed. Redirecting to management..." });
+        toast({ title: "Authorized", description: "Identity confirmed. Accessing Studio Portal..." });
         router.push('/dashboard');
         return;
       }
@@ -89,7 +109,7 @@ export default function LoginPage() {
       if (!staffDoc.exists() && !userEmail.endsWith('@hadrico.ph')) {
         toast({
           variant: "destructive",
-          title: "Access Denied",
+          title: "Access Restricted",
           description: "This portal is restricted to authorized credentials.",
         });
         return;
@@ -97,15 +117,22 @@ export default function LoginPage() {
 
       toast({
         title: "Session Initialized",
-        description: "Successfully signed in to HadriCo Ph portal.",
+        description: "Welcome back to the Studio Portal.",
       });
 
       router.push('/dashboard');
     } catch (error: any) {
+      console.error("Auth Error:", error);
+      let errorMessage = "Incorrect credentials. Please verify your identity.";
+      
+      if (error.message?.includes("provider is disabled")) {
+        errorMessage = "Email Sign-in is disabled. Please enable it in the Firebase Console.";
+      }
+
       toast({
         variant: "destructive",
         title: "Authentication Failed",
-        description: "Incorrect credentials. Please verify your identity.",
+        description: errorMessage,
       });
     } finally {
       setIsLoading(false);
@@ -114,15 +141,15 @@ export default function LoginPage() {
 
   const handleForgotPassword = async () => {
     if (!resetEmail) {
-      toast({ variant: "destructive", title: "Missing Email", description: "Provide your registered email." });
+      toast({ variant: "destructive", title: "Email Required", description: "Provide your registered email identifier." });
       return;
     }
     setIsResetLoading(true);
     try {
       await initiatePasswordReset(auth, resetEmail.toLowerCase().trim());
-      toast({ title: "Email Dispatched", description: "Check your inbox for reset instructions." });
+      toast({ title: "Audit Link Dispatched", description: "Check your inbox for reset instructions." });
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: "Could not send reset link." });
+      toast({ variant: "destructive", title: "Transmission Error", description: "Could not send reset link." });
     } finally {
       setIsResetLoading(false);
     }
@@ -154,7 +181,7 @@ export default function LoginPage() {
               Private <br /> <span className="text-primary">Studio</span> Access.
             </h2>
             <p className="text-xl text-muted-foreground leading-relaxed font-medium">
-              Authorized access for HadriCo Ph boutique operations and in-studio management.
+              Authorized access for boutique operations and in-studio management.
             </p>
           </div>
         </div>
@@ -240,6 +267,16 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex gap-3">
+            <AlertCircle className="size-5 text-primary shrink-0" />
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold text-white uppercase tracking-widest">Master Admin Access</p>
+              <p className="text-[9px] text-muted-foreground leading-relaxed">
+                Ensure you use <b>admin@hadrico.ph</b>. If login fails, verify that <b>Email/Password</b> sign-in is enabled in your Firebase Console (Authentication > Sign-in method).
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mt-12 lg:absolute lg:bottom-12 flex flex-col items-center lg:items-start gap-4">

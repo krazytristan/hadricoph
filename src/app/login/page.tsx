@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -261,18 +260,6 @@ export default function LoginPage() {
                 )}
               </Button>
             </form>
-          </div>
-
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex gap-3">
-            <AlertCircle className="size-5 text-primary shrink-0" />
-            <div className="space-y-1">
-              <p className="text-[10px] font-bold text-white uppercase tracking-widest">Registry Guidance</p>
-              <p className="text-[9px] text-muted-foreground leading-relaxed">
-                New staff members: Use your registered email with the default key <b>password123</b> to establish your session.
-                <br /><br />
-                <b>Important:</b> If you receive a configuration error, ensure <b>Email/Password</b> sign-in is enabled in your Firebase Console.
-              </p>
-            </div>
           </div>
         </div>
       </div>

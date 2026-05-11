@@ -85,7 +85,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff', '/generate-reports', '/testimonials'];
   
-  const isStaffPath = staffOnlyPaths.some(p => pathname?.startsWith(p));
+  const isStaffPath = useMemo(() => {
+    return staffOnlyPaths.some(p => pathname?.startsWith(p));
+  }, [pathname]);
   
   const isAuthorized = useMemo(() => {
     if (isUserLoading || (user && isProfileLoading)) return false;
@@ -95,15 +97,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     async function verifyAccess() {
-      if (!mounted || isUserLoading || (user && isProfileLoading)) return;
+      if (!mounted || isUserLoading) return;
+
+      // Normalize pathname for robust matching
+      const currentPath = pathname?.replace(/\/$/, '') || '/';
+      const publicPaths = ['', '/', '/login', '/collections'];
 
       if (!user) {
-        const publicPaths = ['/', '/login', '/collections'];
-        if (!publicPaths.includes(pathname || '')) {
+        if (!publicPaths.includes(currentPath)) {
           router.push('/login');
         }
-      } else if (isStaffPath && !isAuthorized) {
-        toast({ variant: "destructive", title: "Access Restricted", description: "Identity verification required for this registry." });
+      } else if (isStaffPath && !isAuthorized && !isProfileLoading) {
+        toast({ 
+          variant: "destructive", 
+          title: "Access Restricted", 
+          description: "Unauthorized session. Access to this registry is restricted." 
+        });
         router.push('/collections');
       }
       setIsCheckingAuth(false);
@@ -170,8 +179,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
-  const shouldHideProtectedContent = isStaffPath && !isAuthorized;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
@@ -297,7 +304,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         "pt-16 lg:pt-0"
       )}>
         <div className="p-4 md:p-8 lg:p-12 max-w-[1600px] mx-auto print-section">
-          {shouldHideProtectedContent ? null : children}
+          {children}
         </div>
       </main>
 

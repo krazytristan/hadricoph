@@ -1,9 +1,9 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Shell } from '@/components/layout/Shell';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Users, UserPlus, Shield, Loader2, Search, Edit2, Trash2, Mail, UserCheck, KeyRound, ShieldAlert } from 'lucide-react';
+import { UserPlus, Shield, Loader2, Search, Edit2, Trash2, Mail, KeyRound, ShieldAlert, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StaffMember, UserRole } from '../types';
 import { cn } from '@/lib/utils';
@@ -61,6 +61,17 @@ export default function StaffManagementPage() {
     role: 'Sales Associate' as UserRole,
   });
 
+  // Current user role check
+  const currentUserRef = useMemoFirebase(() => {
+    return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
+  }, [db, user?.email]);
+  const { data: staffProfile, isLoading: isProfileLoading } = useDoc<StaffMember>(currentUserRef);
+
+  const isAdmin = useMemo(() => {
+    const email = user?.email?.toLowerCase();
+    return email === 'admin@hadrico.ph' || staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager';
+  }, [user?.email, staffProfile?.role]);
+
   const staffQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'staffMembers');
@@ -80,6 +91,11 @@ export default function StaffManagementPage() {
         title: "Validation Error",
         description: "Please fill in all identity fields.",
       });
+      return;
+    }
+
+    if (!newStaff.email.includes('@')) {
+      toast({ variant: "destructive", title: "Invalid Email", description: "Provide a valid professional email address." });
       return;
     }
 
@@ -143,6 +159,25 @@ export default function StaffManagementPage() {
 
     setStaffToDelete(null);
   };
+
+  if (!isProfileLoading && !isAdmin) {
+    return (
+      <Shell>
+        <div className="h-[60vh] flex flex-col items-center justify-center gap-6 text-center">
+          <div className="size-20 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
+            <Lock className="size-10" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-headline font-bold text-white uppercase">Access Restricted</h1>
+            <p className="text-muted-foreground text-sm max-w-[400px]">Unauthorized session. Team management is restricted to administrative personnel.</p>
+          </div>
+          <Button asChild variant="outline" className="border-white/10 text-white rounded-full">
+            <a href="/dashboard">Return to Terminal</a>
+          </Button>
+        </div>
+      </Shell>
+    );
+  }
 
   return (
     <Shell>

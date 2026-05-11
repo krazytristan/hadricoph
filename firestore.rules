@@ -37,7 +37,7 @@ service cloud.firestore {
 
     match /staffMembers/{emailId} {
       allow read: if isSignedIn() && (getEmail() == emailId.lower() || isStaff());
-      allow write: if isMasterAdmin() || (isSignedIn() && getEmail() == emailId.lower());
+      allow write: if isAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
     match /salesTransactions/{txId} {

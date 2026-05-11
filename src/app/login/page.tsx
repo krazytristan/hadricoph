@@ -47,23 +47,27 @@ export default function LoginPage() {
       let userCredential;
       
       try {
+        // Attempt standard sign-in
         userCredential = await initiateEmailSignIn(auth, targetEmail, password);
       } catch (signInError: any) {
-        const isMasterAdmin = targetEmail === 'admin@hadrico.ph';
+        // If sign-in fails and it's the invitation key, attempt auto-signup
         const isDefaultPassword = password === 'password123';
-
-        if (signInError.code === 'auth/operation-not-allowed') {
-          throw new Error("AUTH_DISABLED");
-        }
-
-        const isCredentialError = 
+        const isAuthError = 
           signInError.code === 'auth/invalid-credential' || 
           signInError.code === 'auth/user-not-found' ||
           signInError.code === 'auth/wrong-password' ||
           signInError.code === 'auth/invalid-email';
 
-        if (isCredentialError && isMasterAdmin && isDefaultPassword) {
-          userCredential = await initiateEmailSignUp(auth, targetEmail, password);
+        if (isAuthError && isDefaultPassword) {
+          try {
+            userCredential = await initiateEmailSignUp(auth, targetEmail, password);
+          } catch (signUpError: any) {
+            // If signup fails because email is taken, it means they have an account but wrong password
+            if (signUpError.code === 'auth/email-already-in-use') {
+               throw signInError; // Re-throw the original credential error
+            }
+            throw signUpError;
+          }
         } else {
           throw signInError;
         }
@@ -72,36 +76,49 @@ export default function LoginPage() {
       const user = userCredential.user;
       const userEmail = (user.email || targetEmail).toLowerCase().trim();
 
-      // Step 1: Check Master Admin
+      // Step 1: Check for Master Admin bootstrap
       if (userEmail === 'admin@hadrico.ph') {
         const staffRef = doc(db, 'staffMembers', userEmail);
-        setDocumentNonBlocking(staffRef, {
-          id: userEmail,
-          firstName: 'System',
-          lastName: 'Administrator',
-          email: userEmail,
-          role: 'Admin',
-          status: 'Active',
-          requiresPasswordReset: password === 'password123',
-          updatedAt: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
-        }, { merge: true });
+        const adminDoc = await getDoc(staffRef);
+        
+        if (!adminDoc.exists()) {
+          setDocumentNonBlocking(staffRef, {
+            id: userEmail,
+            firstName: 'System',
+            lastName: 'Administrator',
+            email: userEmail,
+            role: 'Admin',
+            status: 'Active',
+            requiresPasswordReset: password === 'password123',
+            updatedAt: new Date().toISOString(),
+            createdAt: new Date().toISOString(),
+          }, { merge: true });
+        }
         
         toast({ title: "Authorized", description: "Master identity confirmed." });
         router.push('/dashboard');
         return;
       }
 
-      // Step 2: Check Staff Registry
+      // Step 2: Verify Identity against Staff Registry
       const staffDocRef = doc(db, 'staffMembers', userEmail);
       const staffDoc = await getDoc(staffDocRef);
 
       if (staffDoc.exists()) {
-        toast({ title: "Authorized", description: `Welcome back, ${staffDoc.data().firstName}.` });
+        const data = staffDoc.data();
+        if (data.status === 'Inactive') {
+          await auth.signOut();
+          toast({ variant: "destructive", title: "Access Revoked", description: "Your staff session has been deactivated." });
+          return;
+        }
+        
+        toast({ title: "Authorized", description: `Welcome back, ${data.firstName}.` });
         router.push('/dashboard');
         return;
       }
 
+      // If authenticated but not in registry, deny access and purge session
+      await auth.signOut();
       toast({
         variant: "destructive",
         title: "Access Restricted",
@@ -109,12 +126,15 @@ export default function LoginPage() {
       });
 
     } catch (error: any) {
+      console.error(error);
       let errorMessage = "Incorrect credentials. Please verify your identity.";
       let errorTitle = "Authentication Failed";
 
-      if (error.message === "AUTH_DISABLED") {
+      if (error.code === 'auth/operation-not-allowed') {
         errorTitle = "Configuration Error";
-        errorMessage = "Email/Password sign-in is disabled. Enable it in your Firebase Console.";
+        errorMessage = "Email/Password sign-in is disabled in Firebase Console.";
+      } else if (error.code === 'auth/too-many-requests') {
+        errorMessage = "Account temporarily locked due to many failed attempts. Try again later.";
       }
 
       toast({ variant: "destructive", title: errorTitle, description: errorMessage });
@@ -187,10 +207,10 @@ export default function LoginPage() {
                   <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Authorized Identifier</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    <Input 
+                    <input 
                       type="email" 
                       placeholder="name@hadrico.ph" 
-                      className="pl-10 h-12 bg-card border-white/5 text-white rounded-xl"
+                      className="flex h-12 w-full rounded-xl border border-white/5 bg-card px-10 py-2 text-base text-white ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
@@ -222,9 +242,9 @@ export default function LoginPage() {
                   </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    <Input 
+                    <input 
                       type="password" 
-                      className="pl-10 h-12 bg-card border-white/5 text-white rounded-xl"
+                      className="flex h-12 w-full rounded-xl border border-white/5 bg-card px-10 py-2 text-base text-white ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -248,9 +268,9 @@ export default function LoginPage() {
             <div className="space-y-1">
               <p className="text-[10px] font-bold text-white uppercase tracking-widest">Registry Guidance</p>
               <p className="text-[9px] text-muted-foreground leading-relaxed">
-                Use <b>admin@hadrico.ph</b> with the default key <b>password123</b>. 
+                New staff members: Use your registered email with the default key <b>password123</b> to establish your session.
                 <br /><br />
-                <b>Important:</b> If you receive a configuration error, ensure <b>Email/Password</b> sign-in is enabled in your Firebase Console (Authentication {'&gt;'} Sign-in method).
+                <b>Important:</b> If you receive a configuration error, ensure <b>Email/Password</b> sign-in is enabled in your Firebase Console.
               </p>
             </div>
           </div>

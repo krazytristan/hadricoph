@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -89,7 +89,7 @@ export default function DashboardPage() {
       }
       return [...prev, { ...product, quantity: 1 }];
     });
-    toast({ title: "Product Added", description: `${product.name} joined the cart.` });
+    toast({ title: "Cart Updated", description: `${product.name} added.` });
   };
 
   const removeFromCart = (productId: string) => {
@@ -173,7 +173,7 @@ export default function DashboardPage() {
       });
     });
 
-    toast({ title: "Transaction Complete", description: `Transaction ID: ${transactionId}` });
+    toast({ title: "Checkout Success", description: `Transaction ID: ${transactionId}` });
     setCart([]);
     setShowCashDialog(false);
     setShowRefDialog(false);
@@ -185,24 +185,24 @@ export default function DashboardPage() {
   return (
     <Shell>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full items-start">
-        {/* Left: Inventory List */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-4 rounded-xl border">
-            <div className="relative w-full sm:w-80">
+        {/* Left: Inventory */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-4 rounded border shadow-sm">
+            <div className="relative w-full sm:w-72">
               <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input 
-                placeholder="Search products by name or SKU..." 
-                className="pl-10 h-10 border-none shadow-none focus-visible:ring-0"
+                placeholder="Search catalog..." 
+                className="pl-10 h-10 border-none shadow-none focus-visible:ring-0 text-xs font-bold uppercase tracking-widest"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <div className="flex gap-1 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-hide">
+            <div className="flex gap-1 overflow-x-auto w-full sm:w-auto scrollbar-hide">
               <Button 
                 variant={activeCategory === 'All' ? 'default' : 'ghost'} 
                 size="sm"
                 onClick={() => setActiveCategory('All')}
-                className="rounded-full px-4 text-[10px] font-bold uppercase tracking-widest"
+                className="rounded-full px-4 text-[9px] font-bold uppercase tracking-widest"
               >
                 All
               </Button>
@@ -212,7 +212,7 @@ export default function DashboardPage() {
                   variant={activeCategory === cat ? 'default' : 'ghost'} 
                   size="sm"
                   onClick={() => setActiveCategory(cat)}
-                  className="rounded-full px-4 text-[10px] font-bold uppercase tracking-widest"
+                  className="rounded-full px-4 text-[9px] font-bold uppercase tracking-widest"
                 >
                   {cat}
                 </Button>
@@ -220,10 +220,10 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <Card className="rounded-xl overflow-hidden border shadow-sm">
+          <Card className="rounded border shadow-sm overflow-hidden">
             <CardContent className="p-0">
               {isProductsLoading ? (
-                <div className="py-24 text-center"><Loader2 className="size-8 animate-spin text-primary mx-auto" /></div>
+                <div className="py-32 text-center"><Loader2 className="size-8 animate-spin text-primary mx-auto" /></div>
               ) : filteredProducts && filteredProducts.length > 0 ? (
                 <Table>
                   <TableHeader className="bg-muted/30">
@@ -239,20 +239,20 @@ export default function DashboardPage() {
                       <TableRow key={product.id} className="hover:bg-muted/10 transition-colors">
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center gap-4">
-                            <div className="size-10 rounded-lg bg-muted overflow-hidden shrink-0 border">
+                            <div className="size-10 rounded bg-muted overflow-hidden shrink-0 border">
                               {product.imageUrl ? <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full" /> : <ImageIcon className="size-4 m-auto text-muted-foreground/20" />}
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <span className="font-bold text-sm uppercase truncate">{product.name}</span>
-                              <span className="text-[9px] text-muted-foreground font-mono">{product.sku || 'NO-SKU'}</span>
+                              <span className="font-bold text-xs uppercase truncate">{product.name}</span>
+                              <span className="text-[9px] text-muted-foreground font-bold tracking-widest uppercase">{product.sku || 'No SKU'}</span>
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-bold text-sm">
+                        <TableCell className="text-right font-bold text-xs">
                           ₱{product.price.toLocaleString()}
                         </TableCell>
                         <TableCell className="text-center">
-                          <Badge variant={product.stock <= 5 ? "destructive" : "outline"} className="text-[10px] font-bold">
+                          <Badge variant={product.stock <= 5 ? "destructive" : "outline"} className="text-[9px] font-bold rounded-sm border-none">
                             {product.stock}
                           </Badge>
                         </TableCell>
@@ -266,51 +266,51 @@ export default function DashboardPage() {
                   </TableBody>
                 </Table>
               ) : (
-                <div className="py-24 text-center text-muted-foreground space-y-2">
-                  <PackageSearch className="size-8 mx-auto opacity-20" />
-                  <p className="text-[10px] font-bold uppercase tracking-widest">No products found</p>
+                <div className="py-32 text-center text-muted-foreground space-y-2 opacity-30">
+                  <PackageSearch className="size-8 mx-auto" />
+                  <p className="text-[10px] font-bold uppercase tracking-widest">No products matching</p>
                 </div>
               )}
             </CardContent>
           </Card>
         </div>
 
-        {/* Right: Cart & Summary */}
-        <div className="lg:col-span-4 lg:sticky lg:top-8">
-          <Card className="rounded-2xl border shadow-xl flex flex-col h-[calc(100vh-10rem)] bg-white overflow-hidden">
+        {/* Right: Cart */}
+        <div className="lg:col-span-5 lg:sticky lg:top-10">
+          <Card className="rounded border shadow-xl flex flex-col h-[calc(100vh-8rem)] bg-white overflow-hidden">
             <div className="p-6 bg-black text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <ShoppingCart className="size-5 text-primary" />
-                <h2 className="font-bold uppercase tracking-[0.2em] text-xs">Current Session</h2>
+                <h2 className="font-bold uppercase tracking-[0.2em] text-[10px]">Session Cart</h2>
               </div>
-              <Badge className="bg-primary text-black font-bold text-[10px]">{cart.length} ITEMS</Badge>
+              <Badge className="bg-primary text-black font-bold text-[10px] rounded-sm">{cart.length} ITEMS</Badge>
             </div>
             
             <ScrollArea className="flex-1 p-4">
               {cart.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-32 opacity-20">
+                <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-32 opacity-10">
                   <ShoppingBag className="size-12" />
-                  <p className="text-[10px] font-bold uppercase tracking-widest">Empty Cart</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest">Waiting for items</p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {cart.map(item => (
-                    <div key={item.id} className="p-3 flex gap-4 border rounded-xl hover:border-primary/50 transition-all">
-                      <div className="size-16 rounded-lg bg-muted overflow-hidden shrink-0">
-                        {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full" /> : <ImageIcon className="size-5 m-auto text-muted-foreground/10" />}
+                    <div key={item.id} className="p-3 flex gap-4 border rounded hover:border-primary/30 transition-all">
+                      <div className="size-14 rounded bg-muted overflow-hidden shrink-0">
+                        {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full" /> : <ImageIcon className="size-4 m-auto text-muted-foreground/10" />}
                       </div>
-                      <div className="flex-1 flex flex-col justify-between py-1">
+                      <div className="flex-1 flex flex-col justify-between">
                         <div className="flex justify-between items-start">
-                          <h4 className="text-[11px] font-bold uppercase truncate">{item.name}</h4>
+                          <h4 className="text-[10px] font-bold uppercase truncate pr-4">{item.name}</h4>
                           <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="size-3.5" /></button>
                         </div>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <Button variant="outline" size="icon" className="size-6 rounded-md" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
-                            <span className="text-[11px] font-bold w-4 text-center">{item.quantity}</span>
-                            <Button variant="outline" size="icon" className="size-6 rounded-md" onClick={() => updateQuantity(item.id, 1)}><Plus className="size-3" /></Button>
+                            <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
+                            <span className="text-[10px] font-bold w-4 text-center">{item.quantity}</span>
+                            <Button variant="outline" size="icon" className="size-6" onClick={() => updateQuantity(item.id, 1)}><Plus className="size-3" /></Button>
                           </div>
-                          <span className="text-sm font-bold text-black">₱{(item.price * item.quantity).toLocaleString()}</span>
+                          <span className="text-xs font-bold">₱{(item.price * item.quantity).toLocaleString()}</span>
                         </div>
                       </div>
                     </div>
@@ -320,17 +320,17 @@ export default function DashboardPage() {
             </ScrollArea>
 
             {cart.length > 0 && (
-              <div className="px-6 py-4 bg-muted/5 border-t space-y-3">
+              <div className="px-6 py-4 bg-muted/10 border-t space-y-3">
                 <div className="flex items-center gap-2 opacity-50">
                   <Sparkles className="size-3 text-primary" />
-                  <p className="text-[9px] font-bold uppercase tracking-widest">Upsell Suggestions</p>
+                  <p className="text-[9px] font-bold uppercase tracking-widest">Suggested</p>
                 </div>
                 {isAiLoading ? (
-                  <div className="h-4 w-full bg-muted/20 animate-pulse rounded" />
+                  <div className="h-3 w-full bg-muted/20 animate-pulse rounded" />
                 ) : aiSuggestions.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {aiSuggestions.map((s, idx) => (
-                      <Badge key={idx} variant="outline" className="text-[9px] uppercase bg-white border-primary/20 text-primary">{s}</Badge>
+                      <Badge key={idx} variant="outline" className="text-[8px] uppercase border-primary/20 text-primary font-bold">{s}</Badge>
                     ))}
                   </div>
                 ) : null}
@@ -339,71 +339,72 @@ export default function DashboardPage() {
 
             <div className="p-8 bg-black text-white space-y-6">
               <div className="flex justify-between items-end">
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-50">Grand Total</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-40">Total Amount</span>
                 <span className="text-4xl font-bold text-primary tracking-tighter">₱{subtotal.toLocaleString()}</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Button className="h-14 bg-white text-black font-bold uppercase text-[11px] tracking-widest hover:bg-primary" disabled={cart.length === 0} onClick={() => setShowCashDialog(true)}>Pay Cash</Button>
-                <Button className="h-14 bg-blue-600 text-white font-bold uppercase text-[11px] tracking-widest hover:bg-blue-700" disabled={cart.length === 0} onClick={() => { setTempPaymentMethod('GCash'); setShowRefDialog(true); }}>GCash</Button>
+                <Button className="h-14 bg-white text-black font-bold uppercase text-[10px] tracking-widest hover:bg-primary transition-all rounded-none" disabled={cart.length === 0} onClick={() => setShowCashDialog(true)}>Pay Cash</Button>
+                <Button className="h-14 bg-blue-600 text-white font-bold uppercase text-[10px] tracking-widest hover:bg-blue-700 transition-all rounded-none" disabled={cart.length === 0} onClick={() => { setTempPaymentMethod('GCash'); setShowRefDialog(true); }}>GCash</Button>
               </div>
-              <Button variant="outline" className="h-14 w-full border-white/20 text-white font-bold uppercase text-[11px] tracking-widest hover:bg-white/5" disabled={cart.length === 0} onClick={() => { setTempPaymentMethod('Maya'); setShowRefDialog(true); }}>Maya Terminal</Button>
+              <Button variant="outline" className="h-12 w-full border-white/20 text-white font-bold uppercase text-[10px] tracking-widest hover:bg-white/5 rounded-none" disabled={cart.length === 0} onClick={() => { setTempPaymentMethod('Maya'); setShowRefDialog(true); }}>Maya Terminal</Button>
             </div>
           </Card>
         </div>
       </div>
 
-      {/* Simplified Payment Dialogs */}
+      {/* Cash Dialog */}
       <Dialog open={showCashDialog} onOpenChange={setShowCashDialog}>
-        <DialogContent className="sm:max-w-md bg-white p-8">
-          <DialogHeader><DialogTitle className="uppercase font-bold tracking-tight text-xl">Cash Payment</DialogTitle></DialogHeader>
-          <div className="space-y-8 py-4">
-            <div className="flex justify-between items-center pb-4 border-b">
-              <span className="text-sm font-bold uppercase opacity-50">Due Amount</span>
+        <DialogContent className="sm:max-w-md bg-white p-10 rounded-none border-none">
+          <DialogHeader><DialogTitle className="uppercase font-bold tracking-[0.2em] text-lg border-b pb-4">Cash Receipt</DialogTitle></DialogHeader>
+          <div className="space-y-8 py-6">
+            <div className="flex justify-between items-center pb-4 border-b border-dashed">
+              <span className="text-[10px] font-bold uppercase opacity-40">Net Due</span>
               <span className="text-3xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
             </div>
-            <div className="space-y-2">
-              <Label className="text-[11px] font-bold uppercase tracking-widest opacity-50">Received from Customer</Label>
+            <div className="space-y-3">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-40">Amount Rendered</Label>
               <Input 
                 type="number" 
                 placeholder="0.00" 
                 value={cashTendered} 
                 onChange={(e) => setCashTendered(e.target.value)} 
-                className="h-16 text-3xl font-bold border-2 focus-visible:ring-primary" 
+                className="h-16 text-3xl font-bold border-2 rounded-none focus-visible:ring-primary" 
                 autoFocus 
               />
             </div>
-            <div className="p-6 bg-muted/20 rounded-2xl flex justify-between items-center border">
-              <span className="text-sm font-bold uppercase">Change Due</span>
+            <div className="p-6 bg-muted/20 rounded flex justify-between items-center border">
+              <span className="text-[10px] font-bold uppercase">Change to Customer</span>
               <span className="text-3xl font-bold text-black">₱{changeDue.toLocaleString()}</span>
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full h-14 bg-black text-white font-bold uppercase text-xs rounded-xl" disabled={!cashTendered || Number(cashTendered) < subtotal} onClick={() => handleCheckout('Cash', Number(cashTendered), changeDue)}>Complete Transaction</Button>
+            <Button className="w-full h-14 bg-black text-white font-bold uppercase text-[10px] tracking-widest rounded-none" disabled={!cashTendered || Number(cashTendered) < subtotal} onClick={() => handleCheckout('Cash', Number(cashTendered), changeDue)}>Complete Sale</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* Reference Dialog */}
       <Dialog open={showRefDialog} onOpenChange={setShowRefDialog}>
-        <DialogContent className="sm:max-w-md bg-white p-8">
-          <DialogHeader><DialogTitle className="uppercase font-bold tracking-tight text-xl">{tempPaymentMethod} Payment</DialogTitle></DialogHeader>
-          <div className="space-y-8 py-4">
-            <div className="flex justify-between items-center pb-4 border-b">
-              <span className="text-sm font-bold uppercase opacity-50">Due Amount</span>
+        <DialogContent className="sm:max-w-md bg-white p-10 rounded-none border-none">
+          <DialogHeader><DialogTitle className="uppercase font-bold tracking-[0.2em] text-lg border-b pb-4">{tempPaymentMethod} Payment</DialogTitle></DialogHeader>
+          <div className="space-y-8 py-6">
+            <div className="flex justify-between items-center pb-4 border-b border-dashed">
+              <span className="text-[10px] font-bold uppercase opacity-40">Net Due</span>
               <span className="text-3xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
             </div>
-            <div className="space-y-2">
-              <Label className="text-[11px] font-bold uppercase tracking-widest opacity-50">Reference / Trace ID</Label>
+            <div className="space-y-3">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-40">Trace / Reference #</Label>
               <Input 
-                placeholder="Enter 4+ digit reference" 
+                placeholder="Enter 4+ digits" 
                 value={refNumber} 
                 onChange={(e) => setRefNumber(e.target.value)} 
-                className="h-14 font-bold text-xl border-2 focus-visible:ring-primary" 
+                className="h-14 font-bold text-xl border-2 rounded-none focus-visible:ring-primary" 
                 autoFocus 
               />
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full h-14 bg-black text-white font-bold uppercase text-xs rounded-xl" disabled={!refNumber || refNumber.length < 4} onClick={() => tempPaymentMethod && handleCheckout(tempPaymentMethod, subtotal, 0, refNumber)}>Authorize & Finalize</Button>
+            <Button className="w-full h-14 bg-black text-white font-bold uppercase text-[10px] tracking-widest rounded-none" disabled={!refNumber || refNumber.length < 4} onClick={() => tempPaymentMethod && handleCheckout(tempPaymentMethod, subtotal, 0, refNumber)}>Authorize Sale</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

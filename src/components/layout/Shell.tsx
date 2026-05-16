@@ -102,7 +102,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           router.push('/login');
         }
       } else if (isStaffPath && !isAuthorized && !isProfileLoading) {
-        toast({ variant: "destructive", title: "Access Restricted", description: "This area is for authorized staff only." });
+        toast({ variant: "destructive", title: "Access Restricted", description: "Authorized personnel only." });
         router.push('/collections');
       }
       setIsCheckingAuth(false);
@@ -116,7 +116,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }
 
     const items = [
-      { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
+      { name: 'POS Terminal', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Inventory', href: '/inventory', icon: Package },
       { name: 'Sales History', href: '/history', icon: History },
       { name: 'Testimonials', href: '/testimonials', icon: Sparkles },
@@ -124,9 +124,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
     if (isAdmin) {
       items.push(
-        { name: 'Team Registry', href: '/staff', icon: Shield },
-        { name: 'Analytics', href: '/reports', icon: BarChart2 },
-        { name: 'Generate Reports', href: '/generate-reports', icon: FileText }
+        { name: 'Staff Registry', href: '/staff', icon: Shield },
+        { name: 'Business Analytics', href: '/reports', icon: BarChart2 },
+        { name: 'Store Reports', href: '/generate-reports', icon: FileText }
       );
     }
     return items;
@@ -153,9 +153,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       await updatePassword(auth.currentUser, newPassword);
       const staffRef = doc(db, 'staffMembers', staffProfile.id);
       setDocumentNonBlocking(staffRef, { requiresPasswordReset: false, updatedAt: new Date().toISOString() }, { merge: true });
-      toast({ title: "Success", description: "Account security updated." });
+      toast({ title: "Success", description: "Password updated." });
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Error", description: "Password update failed." });
+      toast({ variant: "destructive", title: "Error", description: "Update failed." });
     } finally {
       setIsUpdatingPass(false);
     }
@@ -163,26 +163,26 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (isUserLoading || (user && isProfileLoading) || isCheckingAuth || !mounted) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-3">
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-white gap-4">
         <Loader2 className="size-6 animate-spin text-primary" />
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">Loading Portal</p>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">HadriCo Ph</p>
       </div>
     );
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-white">
       <div className="p-8">
-        <Link href="/" className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded bg-black flex items-center justify-center text-primary font-bold text-xl">H</div>
+        <Link href="/" className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-black text-primary flex items-center justify-center font-bold text-xl rounded shadow-sm">H</div>
           <div>
-            <h1 className="font-bold text-base leading-none text-foreground uppercase tracking-tight">HadriCo</h1>
-            <p className="text-[9px] text-primary uppercase tracking-widest font-bold mt-1">Staff Portal</p>
+            <h1 className="font-bold text-sm leading-none text-black uppercase tracking-tight">HadriCo</h1>
+            <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold mt-1">Portal</p>
           </div>
         </Link>
       </div>
 
-      <nav className="flex-1 px-4 space-y-1 overflow-y-auto scrollbar-hide">
+      <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon as any;
           const isActive = pathname === item.href;
@@ -190,73 +190,75 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link 
               key={item.href} href={item.href}
               className={cn(
-                "flex items-center px-4 py-3 rounded-lg text-xs font-semibold tracking-wide transition-colors group",
-                isActive ? "bg-black text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                "flex items-center px-4 py-3 rounded text-[11px] font-bold uppercase tracking-widest transition-all",
+                isActive ? "bg-black text-white" : "text-muted-foreground hover:bg-muted hover:text-black",
                 staffProfile?.requiresPasswordReset && "opacity-50 pointer-events-none"
               )}
             >
-              <Icon className={cn("size-4 mr-4 transition-colors", isActive ? "text-primary" : "text-primary/40 group-hover:text-primary")} />
+              <Icon className={cn("size-4 mr-4", isActive ? "text-primary" : "text-primary/40")} />
               {item.name}
             </Link>
           );
         })}
       </nav>
 
-      <div className="p-6 border-t space-y-4 bg-muted/20">
-        <div className="flex items-center gap-3 p-3 bg-white rounded-lg border shadow-sm">
-          <Avatar className="size-8">
-            <AvatarFallback className="bg-black text-primary font-bold text-xs">{user?.email?.[0].toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <div className="overflow-hidden">
-            <p className="text-[10px] font-bold text-foreground truncate uppercase">{staffProfile?.firstName || user?.email?.split('@')[0]}</p>
-            <p className="text-[8px] text-muted-foreground uppercase tracking-widest font-bold">{staffProfile?.role || 'Staff'}</p>
+      <div className="p-6 border-t bg-muted/20">
+        <div className="flex items-center gap-3 p-3 bg-white rounded border border-border shadow-sm mb-4">
+          <div className="size-8 rounded bg-black text-primary flex items-center justify-center font-bold text-xs">
+            {user?.email?.[0].toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold text-black truncate uppercase">{staffProfile?.firstName || 'Staff'}</p>
+            <p className="text-[8px] text-muted-foreground uppercase tracking-widest">{staffProfile?.role || 'Authorized'}</p>
           </div>
         </div>
         <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive text-[10px] font-bold uppercase tracking-widest h-10" onClick={handleLogout}>
-          <LogOut className="size-4 mr-3" /> Sign Out
+          <LogOut className="size-4 mr-3" /> Logout
         </Button>
       </div>
     </div>
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground">
-      <aside className="hidden lg:flex w-64 flex-col bg-card border-r shadow-sm no-print">{sidebarContent}</aside>
+    <div className="flex h-screen overflow-hidden bg-muted/10 text-black">
+      <aside className="hidden lg:flex w-64 flex-col bg-white border-r no-print">{sidebarContent}</aside>
 
       <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b z-50 flex items-center justify-between px-6 no-print">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded bg-black flex items-center justify-center text-primary font-bold text-lg">H</div>
-          <span className="font-bold text-sm text-foreground uppercase">HadriCo</span>
+          <span className="font-bold text-xs uppercase">HadriCo</span>
         </Link>
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
           <SheetTrigger asChild><Button variant="ghost" size="icon"><Menu className="size-5" /></Button></SheetTrigger>
-          <SheetContent side="left" className="p-0 w-64">{sidebarContent}</SheetContent>
+          <SheetContent side="left" className="p-0 w-64 border-r">{sidebarContent}</SheetContent>
         </Sheet>
       </div>
 
-      <main className="flex-1 overflow-auto bg-muted/10 pt-16 lg:pt-0">
-        <div className="p-4 md:p-8 lg:p-12 max-w-7xl mx-auto print-section">{children}</div>
+      <main className="flex-1 overflow-auto pt-16 lg:pt-0">
+        <div className="p-6 md:p-10 max-w-7xl mx-auto print-section">{children}</div>
       </main>
 
       <Dialog open={!!staffProfile?.requiresPasswordReset}>
         <DialogContent className="sm:max-w-md [&>button]:hidden">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 uppercase tracking-tight"><Lock className="size-5 text-primary" /> Setup Security Key</DialogTitle>
-            <DialogDescription className="text-xs">Your identity is confirmed. Please set a private password for your next login.</DialogDescription>
+            <DialogTitle className="uppercase font-bold tracking-tight flex items-center gap-2">
+              <Lock className="size-5 text-primary" /> Initial Security Setup
+            </DialogTitle>
+            <DialogDescription className="text-xs">Please update your secret key to continue.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest">New Password</Label>
-              <Input type="password" placeholder="Min. 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-50">New Password</Label>
+              <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest">Confirm Password</Label>
-              <Input type="password" placeholder="Verify password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-50">Confirm Password</Label>
+              <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full bg-black text-white hover:bg-primary transition-all uppercase text-[10px] font-bold" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
-              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Secure Account"}
+            <Button className="w-full bg-black text-white hover:bg-primary uppercase text-[10px] font-bold h-12" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
+              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Confirm Security Update"}
             </Button>
           </DialogFooter>
         </DialogContent>

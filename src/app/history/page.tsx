@@ -265,7 +265,7 @@ export default function HistoryPage() {
       </div>
 
       <Dialog open={!!viewingSale} onOpenChange={(open) => !open && setViewingSale(null)}>
-        <DialogContent className="sm:max-w-xl bg-white p-0 border-none rounded-none shadow-3xl overflow-hidden">
+        <DialogContent className="sm:max-w-xl bg-white p-0 border-none rounded-none shadow-3xl overflow-hidden print:shadow-none">
           <DialogHeader className="sr-only">
              <DialogTitle>Sales Audit Record</DialogTitle>
              <DialogDescription>Detailed breakdown of transaction {viewingSale?.id}</DialogDescription>
@@ -279,7 +279,6 @@ export default function HistoryPage() {
 
 function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
   const db = useFirestore();
-  const { toast } = useToast();
   
   const itemsQuery = useMemoFirebase(() => {
     if (!sale) return null;

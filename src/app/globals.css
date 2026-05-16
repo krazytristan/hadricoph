@@ -88,9 +88,10 @@
     display: none !important;
   }
 
-  /* Reset layout constraints for printing */
+  /* Reset layout constraints for printing - CRITICAL FOR MULTI-PAGE */
   html, body, #__next, [data-radix-portal] {
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
     background: white !important;
   }
@@ -103,9 +104,10 @@
     box-shadow: none !important;
     border: none !important;
     overflow: visible !important;
+    position: static !important;
   }
 
-  /* Tables in prints should not break rows mid-page */
+  /* Ensure tables and items don't break mid-row */
   tr, .audit-item {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
@@ -115,6 +117,7 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color: black !important;
+    box-shadow: none !important;
   }
 
   .text-primary {

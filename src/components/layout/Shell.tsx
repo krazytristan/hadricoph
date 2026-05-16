@@ -10,14 +10,13 @@ import {
   LogOut,
   Loader2,
   Lock,
-  ShoppingBag,
   FileText,
   Sparkles,
   Menu,
-  Shield,
   BarChart2,
   User,
-  Users2
+  Users2,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -168,18 +167,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white">
-      <div className="p-8">
+    <div className="flex flex-col h-full bg-black text-white">
+      <div className="p-8 border-b border-white/5">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-black text-primary flex items-center justify-center font-bold text-lg rounded">H</div>
+          <div className="w-10 h-10 bg-primary text-black flex items-center justify-center font-bold text-xl rounded shadow-lg shadow-primary/20">H</div>
           <div>
-            <h1 className="font-bold text-[10px] leading-none text-black uppercase tracking-[0.2em]">HadriCo</h1>
-            <p className="text-[8px] text-muted-foreground uppercase tracking-widest font-bold mt-1">Portal</p>
+            <h1 className="font-bold text-sm leading-none uppercase tracking-tighter">HadriCo</h1>
+            <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Portal</p>
           </div>
         </Link>
       </div>
 
-      <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto scrollbar-hide">
+        <p className="px-4 text-[9px] font-bold text-white/30 uppercase tracking-[0.2em] mb-4">Operations</p>
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon as any;
           const isActive = pathname === item.href;
@@ -188,92 +188,101 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={item.href} href={item.href}
               onClick={() => setIsMobileMenuOpen(false)}
               className={cn(
-                "flex items-center px-4 py-3 rounded text-[9px] font-bold uppercase tracking-[0.15em] transition-all",
-                isActive ? "bg-black text-white" : "text-muted-foreground hover:bg-muted hover:text-black",
+                "group flex items-center px-4 py-3 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all duration-200",
+                isActive 
+                  ? "bg-primary text-black shadow-lg shadow-primary/10" 
+                  : "text-white/60 hover:bg-white/5 hover:text-white",
                 staffProfile?.requiresPasswordReset && "opacity-50 pointer-events-none"
               )}
             >
-              <Icon className={cn("size-3.5 mr-4", isActive ? "text-primary" : "text-muted-foreground/40")} />
+              <Icon className={cn("size-4 mr-4 transition-colors", isActive ? "text-black" : "text-primary/40 group-hover:text-primary")} />
               {item.name}
+              {isActive && <ChevronRight className="size-3 ml-auto opacity-50" />}
             </Link>
           );
         })}
       </nav>
 
-      <div className="p-6">
-        <div className="p-4 bg-white rounded border border-border mb-4 flex items-center gap-3">
-          <div className="size-8 rounded bg-black text-primary flex items-center justify-center font-bold text-[10px] shrink-0">
+      <div className="p-6 border-t border-white/5 bg-white/[0.02]">
+        <div className="p-4 rounded-xl border border-white/10 mb-6 flex items-center gap-3 bg-black/50">
+          <div className="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 border border-primary/20">
             {user?.email?.[0].toUpperCase() || <User className="size-4" />}
           </div>
           <div className="min-w-0">
-            <p className="text-[9px] font-bold text-black truncate uppercase tracking-tight">{staffProfile?.firstName || 'System'} {staffProfile?.lastName || 'Admin'}</p>
-            <p className="text-[7px] text-muted-foreground uppercase tracking-widest font-bold">{staffProfile?.role || 'Admin'}</p>
+            <p className="text-[10px] font-bold text-white truncate uppercase tracking-tight">{staffProfile?.firstName || 'Master'} {staffProfile?.lastName || 'Admin'}</p>
+            <p className="text-[8px] text-primary uppercase tracking-widest font-bold opacity-60">{staffProfile?.role || 'Administrator'}</p>
           </div>
         </div>
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive text-[9px] font-bold uppercase tracking-widest h-10 px-3" onClick={handleLogout}>
-          <LogOut className="size-3.5 mr-3" /> Logout
+        <Button variant="ghost" className="w-full justify-start text-white/40 hover:text-destructive hover:bg-destructive/5 text-[10px] font-bold uppercase tracking-widest h-11 px-4 rounded-xl" onClick={handleLogout}>
+          <LogOut className="size-4 mr-4" /> Sign Out
         </Button>
       </div>
     </div>
   );
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-[#F9F9F9] text-black">
+    <div className="flex h-screen overflow-hidden bg-[#FDFDFD]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 flex-col bg-white border-r no-print shrink-0">
+      <aside className="hidden lg:flex w-72 flex-col no-print shrink-0 shadow-2xl z-50">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Header */}
-      <div className="lg:hidden h-16 bg-white border-b z-50 flex items-center justify-between px-6 no-print shrink-0">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-black flex items-center justify-center text-primary font-bold text-lg">H</div>
-          <span className="font-bold text-[10px] uppercase tracking-widest">HadriCo</span>
-        </Link>
-        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-10 w-10">
-              <Menu className="size-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-64 border-r">
-            <SheetHeader className="sr-only">
-              <SheetTitle>Navigation Menu</SheetTitle>
-            </SheetHeader>
-            {sidebarContent}
-          </SheetContent>
-        </Sheet>
-      </div>
+      {/* Main Layout Content */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
+        {/* Mobile Header */}
+        <header className="lg:hidden h-20 bg-black text-white border-b border-white/10 z-50 flex items-center justify-between px-6 no-print shrink-0 shadow-lg">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded bg-primary flex items-center justify-center text-black font-bold text-lg">H</div>
+            <span className="font-bold text-xs uppercase tracking-tighter">HadriCo Ph</span>
+          </Link>
+          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-10 w-10 text-primary">
+                <Menu className="size-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-72 border-none">
+              <SheetHeader className="sr-only"><SheetTitle>Navigation Menu</SheetTitle></SheetHeader>
+              {sidebarContent}
+            </SheetContent>
+          </Sheet>
+        </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden relative">
-        <div className="p-4 md:p-8 lg:p-10 max-w-7xl mx-auto print-section">
-          {children}
-        </div>
-      </main>
+        {/* Main Content Area */}
+        <main className="flex-1 overflow-y-auto scrollbar-hide relative bg-[#fcfcfc]">
+          <div className="w-full h-full p-6 lg:p-10 no-print">
+            {children}
+          </div>
+          {/* Print Section for receipts/reports */}
+          <div className="hidden print:block print:p-0 absolute inset-0 bg-white">
+            {children}
+          </div>
+        </main>
+      </div>
 
       {/* Mandatory Password Update Overlay */}
       <Dialog open={!!staffProfile?.requiresPasswordReset}>
-        <DialogContent className="sm:max-w-md [&>button]:hidden">
+        <DialogContent className="sm:max-w-md [&>button]:hidden bg-white border-none shadow-2xl rounded-none">
           <DialogHeader>
-            <DialogTitle className="uppercase font-bold tracking-tight flex items-center gap-2">
-              <Lock className="size-5 text-primary" /> Initial Security Setup
+            <DialogTitle className="uppercase font-bold tracking-[0.2em] text-lg flex items-center gap-3 text-black">
+              <Lock className="size-5 text-primary" /> Security Provision
             </DialogTitle>
-            <DialogDescription className="text-xs">Please update your secret key to continue.</DialogDescription>
+            <DialogDescription className="text-[10px] font-bold uppercase tracking-widest opacity-60">Initialize your private secure key to continue.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+          <div className="grid gap-6 py-8">
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-50">New Password</Label>
-              <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+              <Label className="text-[9px] font-bold uppercase tracking-widest opacity-40">New Private Key</Label>
+              <Input type="password" placeholder="••••••••" className="h-14 bg-muted/20 border-none rounded-none text-lg" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-50">Confirm Password</Label>
-              <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+              <Label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Verify Key</Label>
+              <Input type="password" placeholder="••••••••" className="h-14 bg-muted/20 border-none rounded-none text-lg" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full bg-black text-white hover:bg-primary uppercase text-[10px] font-bold h-12" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
-              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Confirm Security Update"}
+            <Button className="w-full bg-black text-white hover:bg-primary hover:text-black uppercase text-[10px] font-bold h-14 rounded-none transition-all shadow-xl" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
+              {isUpdatingPass ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+              Initialize Security Key
             </Button>
           </DialogFooter>
         </DialogContent>

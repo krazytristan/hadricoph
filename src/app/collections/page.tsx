@@ -7,7 +7,8 @@ import {
   ShoppingBag, 
   SearchIcon,
   Loader2,
-  ImageIcon
+  ImageIcon,
+  ArrowLeft
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
@@ -43,63 +44,41 @@ export default function CollectionsPage() {
 
   if (!mounted) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <Loader2 className="size-8 animate-spin text-primary" />
-      </div>
+      <div className="flex h-screen w-screen items-center justify-center bg-background"><Loader2 className="size-6 animate-spin text-primary" /></div>
     );
   }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      {/* Navigation */}
-      <header className="px-6 lg:px-12 h-20 flex items-center border-b border-white/5 bg-background/80 backdrop-blur-xl sticky top-0 z-50">
-        <Link className="flex items-center justify-center gap-3" href="/">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl shadow-[0_0_20px_rgba(212,175,55,0.2)]">
-            H
-          </div>
-          <div className="flex flex-col">
-            <span className="font-headline font-bold text-xl tracking-tight text-white leading-none">HadriCo</span>
-            <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em] mt-1">Boutique Ph</span>
-          </div>
+      <header className="px-6 h-20 flex items-center border-b sticky top-0 bg-white/80 backdrop-blur-md z-50">
+        <Link className="flex items-center gap-3" href="/">
+          <div className="w-8 h-8 rounded bg-black flex items-center justify-center text-primary font-bold text-lg">H</div>
+          <span className="font-bold text-base uppercase tracking-tight">HadriCo Catalog</span>
+        </Link>
+        <Link href="/" className="ml-auto text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-black flex items-center gap-2">
+          <ArrowLeft className="size-3" /> Back to Home
         </Link>
       </header>
 
-      <main className="flex-1">
-        {/* Banner Section */}
-        <section className="relative w-full py-16 md:py-24 flex items-center justify-center overflow-hidden border-b border-white/5">
-          <div className="absolute inset-0 z-0">
-            <img
-              alt="HadriCo Editorial"
-              className="object-cover w-full h-full opacity-20 grayscale"
-              src="https://picsum.photos/seed/hadr-col-banner/1920/600"
-              data-ai-hint="fashion studio"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
-          </div>
-
-          <div className="container px-6 relative z-10 mx-auto text-center space-y-4">
-            <h1 className="text-3xl md:text-6xl font-bold tracking-tighter text-white font-headline uppercase leading-none">
-              The <span className="text-primary">Boutique</span> Catalog
-            </h1>
-            <p className="max-w-[600px] mx-auto text-muted-foreground font-medium text-[10px] md:text-sm uppercase tracking-[0.3em] leading-relaxed">
-              Premium Minimalist Essentials • Lipa City Ph
-            </p>
+      <main className="flex-1 pb-24">
+        <section className="bg-muted/30 py-16 border-b">
+          <div className="container px-6 mx-auto text-center space-y-4">
+            <h1 className="text-4xl font-bold uppercase tracking-tight">Product Catalog</h1>
+            <p className="text-sm text-muted-foreground uppercase tracking-widest">Lipa City • Premium Selection</p>
           </div>
         </section>
 
-        {/* Browser Section */}
-        <section className="w-full py-8 md:py-24">
-          <div className="container px-6 mx-auto">
-            {/* Toolbar */}
-            <div className="flex flex-col lg:flex-row items-center justify-between gap-8 mb-12">
-              <div className="flex gap-2 w-full lg:w-auto overflow-x-auto pb-4 lg:pb-0 scrollbar-hide">
+        <section className="py-12">
+          <div className="container px-6 mx-auto space-y-12">
+            <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+              <div className="flex gap-2 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 scrollbar-hide">
                 <Button 
                   variant={activeCategory === 'All' ? 'default' : 'outline'} 
                   size="sm"
                   onClick={() => setActiveCategory('All')}
-                  className="rounded-full h-10 px-6 border-white/10 uppercase text-[10px] font-bold tracking-widest"
+                  className="rounded px-6 uppercase text-[10px] font-bold tracking-widest"
                 >
-                  All Items
+                  All
                 </Button>
                 {CATEGORIES.map(cat => (
                   <Button 
@@ -107,18 +86,18 @@ export default function CollectionsPage() {
                     variant={activeCategory === cat ? 'default' : 'outline'} 
                     size="sm"
                     onClick={() => setActiveCategory(cat)}
-                    className="rounded-full h-10 px-6 border-white/10 whitespace-nowrap uppercase text-[10px] font-bold tracking-widest"
+                    className="rounded px-6 whitespace-nowrap uppercase text-[10px] font-bold tracking-widest"
                   >
                     {cat}
                   </Button>
                 ))}
               </div>
 
-              <div className="relative w-full lg:w-96">
-                <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <div className="relative w-full lg:w-80">
+                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <input 
-                  placeholder="Search artisanal pieces..." 
-                  className="w-full bg-card border border-white/5 rounded-full px-12 h-12 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary/20 transition-all"
+                  placeholder="Search piece..." 
+                  className="w-full bg-white border rounded h-10 px-10 text-sm focus:ring-1 focus:ring-primary/20 transition-all outline-none"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -126,108 +105,59 @@ export default function CollectionsPage() {
             </div>
 
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-32 md:py-48 gap-4">
-                <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Syncing Boutique Database...</p>
+              <div className="flex flex-col items-center justify-center py-24 gap-4">
+                <Loader2 className="size-8 animate-spin text-primary" />
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Syncing Catalog...</p>
               </div>
             ) : filteredProducts && filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                 {filteredProducts.map((product) => {
                   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
                   return (
-                    <div key={product.id} className="group flex flex-col gap-6 bg-card/30 rounded-3xl p-4 border border-white/5 hover:border-primary/20 transition-all duration-500 hover:shadow-2xl">
-                      <div className="relative aspect-square rounded-2xl overflow-hidden bg-secondary flex items-center justify-center">
+                    <div key={product.id} className="flex flex-col gap-4 group">
+                      <div className="relative aspect-square rounded bg-muted overflow-hidden">
                         {product.imageUrl ? (
-                          <img 
-                            src={product.imageUrl} 
-                            alt={product.name} 
-                            className="object-cover w-full h-full grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
-                            data-ai-hint="fashion apparel"
-                          />
+                          <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105" />
                         ) : (
-                          <ImageIcon className="size-12 text-white/5" />
+                          <div className="w-full h-full flex items-center justify-center"><ImageIcon className="size-10 text-muted-foreground/20" /></div>
                         )}
-                        <div className="absolute top-4 left-4 flex flex-col gap-2">
-                          <Badge className="bg-primary text-black font-bold text-[9px] uppercase tracking-widest rounded-md border-none px-2.5 py-1">
-                            {product.category}
-                          </Badge>
-                          {hasDiscount && (
-                            <Badge className="bg-red-600 text-white font-bold text-[9px] uppercase tracking-widest rounded-md border-none px-2.5 py-1">
-                              Sale
-                            </Badge>
-                          )}
+                        <div className="absolute top-3 left-3 flex flex-col gap-1">
+                          <Badge className="bg-black text-white text-[8px] uppercase tracking-widest rounded border-none">{product.category}</Badge>
+                          {hasDiscount && <Badge className="bg-primary text-white text-[8px] uppercase tracking-widest rounded border-none">Sale</Badge>}
                         </div>
                         {product.stock <= 0 && (
-                          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-                            <span className="text-[10px] font-bold text-white uppercase tracking-[0.3em]">Sold Out</span>
+                          <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center">
+                            <span className="text-[10px] font-bold uppercase tracking-widest">Out of Stock</span>
                           </div>
                         )}
                       </div>
-                      <div className="space-y-1 px-2 pb-2">
+                      <div className="space-y-1">
                         <div className="flex justify-between items-start gap-4">
-                          <h3 className="text-base font-bold text-white font-headline tracking-tight group-hover:text-primary transition-colors truncate uppercase">
-                            {product.name}
-                          </h3>
-                          <div className="flex flex-col items-end">
-                            <span className={cn("font-bold text-base font-headline tracking-tighter whitespace-nowrap", hasDiscount ? "text-primary" : "text-white")}>
-                              ₱{product.price.toLocaleString()}
-                            </span>
-                            {hasDiscount && (
-                              <span className="text-[10px] text-muted-foreground line-through opacity-50">
-                                ₱{product.compareAtPrice?.toLocaleString()}
-                              </span>
-                            )}
+                          <h3 className="text-xs font-bold uppercase truncate">{product.name}</h3>
+                          <div className="text-right">
+                            <span className={cn("font-bold text-sm", hasDiscount ? "text-primary" : "text-black")}>₱{product.price.toLocaleString()}</span>
+                            {hasDiscount && <p className="text-[9px] text-muted-foreground line-through">₱{product.compareAtPrice?.toLocaleString()}</p>}
                           </div>
                         </div>
-                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">
-                           Size {product.size} {product.color ? `• ${product.color}` : ''}
-                        </p>
-                        <div className="pt-4 flex items-center justify-between">
-                           <span className={product.stock > 0 ? "text-[9px] text-emerald-500 font-bold uppercase tracking-tighter" : "text-[9px] text-destructive font-bold uppercase tracking-tighter"}>
-                             {product.stock > 0 ? `In Stock (${product.stock})` : "Archived Piece"}
-                           </span>
-                           <Badge variant="outline" className="h-8 border-primary/20 text-[9px] uppercase font-bold text-primary px-3 rounded-full">
-                             Studio Piece
-                           </Badge>
-                        </div>
+                        <p className="text-[9px] text-muted-foreground uppercase tracking-widest">Size {product.size} • {product.color || 'Standard'}</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="py-24 md:py-48 text-center space-y-6 bg-white/[0.02] rounded-3xl border border-dashed border-white/10 px-6">
-                <ShoppingBag className="size-12 mx-auto text-muted-foreground opacity-20" />
-                <div className="space-y-2">
-                  <p className="text-white font-bold font-headline uppercase tracking-widest">No Pieces Found</p>
-                  <p className="text-xs text-muted-foreground">Adjust your filters or try a different search term.</p>
-                </div>
-                <Button variant="outline" onClick={() => {setActiveCategory('All'); setSearchQuery('');}} className="mt-4 rounded-full border-white/10 text-white text-[10px] uppercase font-bold px-8 h-10 tracking-widest">
-                  Reset Browsing
-                </Button>
+              <div className="py-24 text-center space-y-4 border rounded-lg border-dashed">
+                <ShoppingBag className="size-10 mx-auto text-muted-foreground/20" />
+                <p className="text-[10px] font-bold uppercase tracking-widest">No matching pieces found</p>
+                <Button variant="link" size="sm" onClick={() => {setActiveCategory('All'); setSearchQuery('');}} className="text-primary uppercase text-[9px] font-bold">Reset Filters</Button>
               </div>
             )}
           </div>
         </section>
       </main>
 
-      {/* Footer Minimal */}
-      <footer className="border-t border-white/5 py-12 bg-background">
-        <div className="container px-6 mx-auto flex flex-col md:flex-row justify-between items-center gap-8 text-center md:text-left">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-base">H</div>
-            <div className="flex flex-col">
-              <span className="text-xs font-bold text-white uppercase tracking-widest">HadriCo Ph</span>
-              <span className="text-[8px] text-muted-foreground font-bold uppercase">61 A.Mabini St. Brgy 5, Lipa City</span>
-            </div>
-          </div>
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-40">
-            © 2024 HADRICO CLOTHING SHOP • LIPA CITY PH
-          </p>
-          <div className="flex gap-6">
-             <a href="https://vt.tiktok.com/ZS9cmR9oW/?page=TikTokShop" target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-primary transition-colors">TikTok Shop</a>
-          </div>
-        </div>
+      <footer className="py-8 border-t bg-muted/10 text-center">
+        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">© 2024 HADRICO PH • LIPA CITY</p>
       </footer>
     </div>
   );

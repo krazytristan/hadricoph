@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -15,7 +14,8 @@ import {
   FileText,
   Sparkles,
   Menu,
-  Shield
+  Shield,
+  BarChart2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -65,7 +65,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const userEmail = user?.email?.toLowerCase();
 
-  // Fetch Staff Profile
   const staffDocRef = useMemoFirebase(() => {
     return userEmail ? doc(db, 'staffMembers', userEmail) : null;
   }, [db, userEmail]);
@@ -84,10 +83,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [isMasterAdmin, staffProfile]);
 
   const staffOnlyPaths = ['/dashboard', '/inventory', '/history', '/reports', '/staff', '/generate-reports', '/testimonials'];
-  
-  const isStaffPath = useMemo(() => {
-    return staffOnlyPaths.some(p => pathname?.startsWith(p));
-  }, [pathname]);
+  const isStaffPath = useMemo(() => staffOnlyPaths.some(p => pathname?.startsWith(p)), [pathname]);
   
   const isAuthorized = useMemo(() => {
     if (isUserLoading || (user && isProfileLoading)) return false;
@@ -98,8 +94,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     async function verifyAccess() {
       if (!mounted || isUserLoading) return;
-
-      // Normalize pathname for robust matching
       const currentPath = pathname?.replace(/\/$/, '') || '/';
       const publicPaths = ['', '/', '/login', '/collections'];
 
@@ -108,11 +102,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           router.push('/login');
         }
       } else if (isStaffPath && !isAuthorized && !isProfileLoading) {
-        toast({ 
-          variant: "destructive", 
-          title: "Access Restricted", 
-          description: "Unauthorized session. Access to this registry is restricted." 
-        });
+        toast({ variant: "destructive", title: "Access Restricted", description: "This area is for authorized staff only." });
         router.push('/collections');
       }
       setIsCheckingAuth(false);
@@ -122,20 +112,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const NAV_ITEMS = useMemo(() => {
     if (!isStaff && !isMasterAdmin) {
-      return [{ name: 'Collections', href: '/collections', icon: ShoppingBag }];
+      return [{ name: 'Catalog', href: '/collections', icon: ShoppingBag }];
     }
 
     const items = [
-      { name: 'POS Terminal', href: '/dashboard', icon: LayoutDashboard },
+      { name: 'POS Checkout', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Inventory', href: '/inventory', icon: Package },
-      { name: 'Transactions', href: '/history', icon: History },
-      { name: 'Client Reflections', href: '/testimonials', icon: Sparkles },
+      { name: 'Sales History', href: '/history', icon: History },
+      { name: 'Testimonials', href: '/testimonials', icon: Sparkles },
     ];
 
     if (isAdmin) {
       items.push(
         { name: 'Team Registry', href: '/staff', icon: Shield },
-        { name: 'Studio Intelligence', href: '/reports', icon: Sparkles },
+        { name: 'Analytics', href: '/reports', icon: BarChart2 },
         { name: 'Generate Reports', href: '/generate-reports', icon: FileText }
       );
     }
@@ -150,11 +140,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const handleSetupPassword = async () => {
     if (!auth.currentUser || !staffProfile) return;
     if (newPassword.length < 6) {
-      toast({ variant: "destructive", title: "Insecure Key", description: "Password must be at least 6 characters." });
+      toast({ variant: "destructive", title: "Error", description: "Password must be at least 6 characters." });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ variant: "destructive", title: "Logic Mismatch", description: "Password confirmation does not match." });
+      toast({ variant: "destructive", title: "Error", description: "Passwords do not match." });
       return;
     }
 
@@ -163,9 +153,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       await updatePassword(auth.currentUser, newPassword);
       const staffRef = doc(db, 'staffMembers', staffProfile.id);
       setDocumentNonBlocking(staffRef, { requiresPasswordReset: false, updatedAt: new Date().toISOString() }, { merge: true });
-      toast({ title: "Authorized", description: "Identity confirmed. Access granted." });
+      toast({ title: "Success", description: "Account security updated." });
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Setup Failed", description: "Authentication layer error." });
+      toast({ variant: "destructive", title: "Error", description: "Password update failed." });
     } finally {
       setIsUpdatingPass(false);
     }
@@ -173,169 +163,100 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (isUserLoading || (user && isProfileLoading) || isCheckingAuth || !mounted) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
-        <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Initializing Studio Portal...</p>
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-3">
+        <Loader2 className="size-6 animate-spin text-primary" />
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">Loading Portal</p>
       </div>
     );
   }
 
+  const sidebarContent = (
+    <div className="flex flex-col h-full">
+      <div className="p-8">
+        <Link href="/" className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded bg-black flex items-center justify-center text-primary font-bold text-xl">H</div>
+          <div>
+            <h1 className="font-bold text-base leading-none text-foreground uppercase tracking-tight">HadriCo</h1>
+            <p className="text-[9px] text-primary uppercase tracking-widest font-bold mt-1">Staff Portal</p>
+          </div>
+        </Link>
+      </div>
+
+      <nav className="flex-1 px-4 space-y-1 overflow-y-auto scrollbar-hide">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon as any;
+          const isActive = pathname === item.href;
+          return (
+            <Link 
+              key={item.href} href={item.href}
+              className={cn(
+                "flex items-center px-4 py-3 rounded-lg text-xs font-semibold tracking-wide transition-colors group",
+                isActive ? "bg-black text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                staffProfile?.requiresPasswordReset && "opacity-50 pointer-events-none"
+              )}
+            >
+              <Icon className={cn("size-4 mr-4 transition-colors", isActive ? "text-primary" : "text-primary/40 group-hover:text-primary")} />
+              {item.name}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="p-6 border-t space-y-4 bg-muted/20">
+        <div className="flex items-center gap-3 p-3 bg-white rounded-lg border shadow-sm">
+          <Avatar className="size-8">
+            <AvatarFallback className="bg-black text-primary font-bold text-xs">{user?.email?.[0].toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div className="overflow-hidden">
+            <p className="text-[10px] font-bold text-foreground truncate uppercase">{staffProfile?.firstName || user?.email?.split('@')[0]}</p>
+            <p className="text-[8px] text-muted-foreground uppercase tracking-widest font-bold">{staffProfile?.role || 'Staff'}</p>
+          </div>
+        </div>
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive text-[10px] font-bold uppercase tracking-widest h-10" onClick={handleLogout}>
+          <LogOut className="size-4 mr-3" /> Sign Out
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-72 flex-col bg-card border-r border-white/5 shadow-2xl no-print">
-        <div className="p-8 flex flex-col gap-1">
-          <Link href="/" className="flex items-center gap-3 mb-8 group">
-            <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-2xl transition-transform group-hover:scale-105 shadow-[0_0_25px_rgba(212,175,55,0.2)]">H</div>
-            <div>
-              <h1 className="font-headline font-bold text-lg leading-none text-white uppercase tracking-tighter">HadriCo</h1>
-              <p className="text-[9px] text-primary uppercase tracking-[0.4em] font-bold mt-1">Studio Portal</p>
-            </div>
-          </Link>
-        </div>
+      <aside className="hidden lg:flex w-64 flex-col bg-card border-r shadow-sm no-print">{sidebarContent}</aside>
 
-        <nav className="flex-1 px-4 py-2 space-y-2 overflow-y-auto scrollbar-hide">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon as any;
-            const isActive = pathname === item.href;
-            return (
-              <Link 
-                key={item.href} href={item.href}
-                className={cn(
-                  "flex items-center px-5 py-4 rounded-xl text-[10px] font-bold uppercase tracking-[0.25em] transition-all group",
-                  isActive ? "bg-primary text-black shadow-lg" : "text-muted-foreground hover:bg-white/5 hover:text-white",
-                  staffProfile?.requiresPasswordReset && "opacity-50 pointer-events-none"
-                )}
-              >
-                <Icon className={cn("size-4 mr-4 transition-colors", isActive ? "text-black" : "text-primary group-hover:text-primary")} />
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="p-6 border-t border-white/5 space-y-4">
-          <div className="flex items-center gap-4 p-4 bg-white/[0.03] rounded-2xl border border-white/5">
-            <Avatar className="size-10 border-2 border-primary/20">
-              <AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">{user?.email?.[0].toUpperCase() || '?'}</AvatarFallback>
-            </Avatar>
-            <div className="overflow-hidden">
-              <p className="text-[11px] font-bold text-white truncate uppercase tracking-tight">
-                {staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : user?.email?.split('@')[0]}
-              </p>
-              <p className="text-[9px] text-primary font-bold uppercase tracking-[0.3em] opacity-60">
-                {staffProfile?.role || (isMasterAdmin ? 'Administrator' : 'Authorized')}
-              </p>
-            </div>
-          </div>
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive hover:bg-destructive/5 text-[10px] font-bold uppercase tracking-widest h-12 rounded-xl" size="sm" onClick={handleLogout}>
-            <LogOut className="size-4 mr-3" /> End Session
-          </Button>
-        </div>
-      </aside>
-
-      {/* Mobile Nav Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-white/5 z-50 flex items-center justify-between px-6 no-print">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b z-50 flex items-center justify-between px-6 no-print">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-black font-bold text-base shadow-lg">H</div>
-          <span className="font-headline font-bold text-sm text-white uppercase tracking-tighter">HadriCo</span>
+          <div className="w-8 h-8 rounded bg-black flex items-center justify-center text-primary font-bold text-lg">H</div>
+          <span className="font-bold text-sm text-foreground uppercase">HadriCo</span>
         </Link>
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-white">
-              <Menu className="size-6" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="bg-card border-white/5 p-0 w-[280px]">
-            <SheetHeader className="p-6 text-left border-b border-white/5">
-              <SheetTitle className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-black font-bold text-xl shadow-lg">H</div>
-                <div className="flex flex-col">
-                  <span className="font-headline font-bold text-white uppercase tracking-tighter text-base">HadriCo Ph</span>
-                  <span className="text-[8px] text-primary font-bold uppercase tracking-[0.3em]">Studio Management</span>
-                </div>
-              </SheetTitle>
-            </SheetHeader>
-            <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon as any;
-                const isActive = pathname === item.href;
-                return (
-                  <Link 
-                    key={item.href} 
-                    href={item.href}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={cn(
-                      "flex items-center px-5 py-4 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all",
-                      isActive ? "bg-primary text-black shadow-lg" : "text-muted-foreground hover:bg-white/5 hover:text-white"
-                    )}
-                  >
-                    <Icon className={cn("size-4 mr-4", isActive ? "text-black" : "text-primary")} />
-                    {item.name}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-white/5 bg-white/[0.01]">
-              <div className="flex items-center gap-3 mb-6">
-                <Avatar className="size-10 border-2 border-primary/20">
-                  <AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">{user?.email?.[0].toUpperCase() || '?'}</AvatarFallback>
-                </Avatar>
-                <div className="overflow-hidden">
-                  <p className="text-[10px] font-bold text-white truncate uppercase tracking-tight">
-                    {staffProfile?.firstName || user?.email?.split('@')[0]}
-                  </p>
-                  <p className="text-[8px] text-primary font-bold uppercase tracking-widest opacity-60">
-                    {staffProfile?.role || 'Authorized'}
-                  </p>
-                </div>
-              </div>
-              <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive h-12 rounded-xl text-[10px] font-bold uppercase tracking-widest" size="sm" onClick={handleLogout}>
-                <LogOut className="size-4 mr-3" /> End Session
-              </Button>
-            </div>
-          </SheetContent>
+          <SheetTrigger asChild><Button variant="ghost" size="icon"><Menu className="size-5" /></Button></SheetTrigger>
+          <SheetContent side="left" className="p-0 w-64">{sidebarContent}</SheetContent>
         </Sheet>
       </div>
 
-      {/* Main Content Area */}
-      <main className={cn(
-        "flex-1 overflow-auto bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.03),transparent_50%)] scrollbar-hide transition-all",
-        "pt-16 lg:pt-0"
-      )}>
-        <div className="p-4 md:p-8 lg:p-12 max-w-[1600px] mx-auto print-section">
-          {children}
-        </div>
+      <main className="flex-1 overflow-auto bg-muted/10 pt-16 lg:pt-0">
+        <div className="p-4 md:p-8 lg:p-12 max-w-7xl mx-auto print-section">{children}</div>
       </main>
 
-      {/* Password Reset Modal */}
       <Dialog open={!!staffProfile?.requiresPasswordReset}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-white/10 [&>button]:hidden shadow-2xl rounded-3xl p-8">
+        <DialogContent className="sm:max-w-md [&>button]:hidden">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-3 font-headline uppercase tracking-tighter text-xl">
-              <Lock className="size-6 text-primary" /> Secure Access Required
-            </DialogTitle>
-            <DialogDescription className="text-muted-foreground text-sm italic mt-2">
-              Identity confirmation is required to access the boutique portal. Please set your private session key.
-            </DialogDescription>
+            <DialogTitle className="flex items-center gap-2 uppercase tracking-tight"><Lock className="size-5 text-primary" /> Setup Security Key</DialogTitle>
+            <DialogDescription className="text-xs">Your identity is confirmed. Please set a private password for your next login.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-6 py-8">
-            <div className="space-y-3">
-              <Label className="text-[10px] font-bold uppercase text-white tracking-[0.2em]">New Secret Key</Label>
-              <Input type="password" placeholder="Minimum 6 characters" className="bg-background border-white/10 h-14 rounded-xl text-white px-5" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest">New Password</Label>
+              <Input type="password" placeholder="Min. 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
-            <div className="space-y-3">
-              <Label className="text-[10px] font-bold uppercase text-white tracking-[0.2em]">Confirm Secret Key</Label>
-              <Input type="password" placeholder="Verify your key" className="bg-background border-white/10 h-14 rounded-xl text-white px-5" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest">Confirm Password</Label>
+              <Input type="password" placeholder="Verify password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
-            <Button 
-              className="w-full bg-primary text-black font-bold h-14 uppercase tracking-widest text-xs rounded-full shadow-xl" 
-              disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} 
-              onClick={handleSetupPassword}
-            >
-              {isUpdatingPass ? <Loader2 className="size-5 animate-spin" /> : "Authorize Studio Entry"}
+            <Button className="w-full bg-black text-white hover:bg-primary transition-all uppercase text-[10px] font-bold" disabled={isUpdatingPass || !newPassword || newPassword !== confirmPassword} onClick={handleSetupPassword}>
+              {isUpdatingPass ? <Loader2 className="size-4 animate-spin" /> : "Secure Account"}
             </Button>
           </DialogFooter>
         </DialogContent>

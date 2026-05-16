@@ -35,6 +35,7 @@ import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { SalesTransaction, Product, StaffMember } from '../types';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 const COLORS = ['#D4AF37', '#000000', '#71717a', '#a1a1aa', '#d4d4d8'];
@@ -120,7 +121,7 @@ export default function IntelligencePage() {
           <Lock className="size-12 text-muted-foreground opacity-20" />
           <div className="space-y-1">
             <h1 className="text-xl font-bold uppercase tracking-tight">Restricted Access</h1>
-            <p className="text-xs text-muted-foreground max-w-sm uppercase tracking-widest font-bold opacity-60">Management permissions required to view business analytics.</p>
+            <p className="text-xs text-muted-foreground max-sm uppercase tracking-widest font-bold opacity-60">Management permissions required to view business analytics.</p>
           </div>
           <Button asChild variant="outline" className="rounded-full uppercase text-[10px] font-bold tracking-widest h-11 px-8"><Link href="/dashboard">Back to Terminal</Link></Button>
         </div>

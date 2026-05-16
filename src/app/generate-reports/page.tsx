@@ -130,7 +130,7 @@ export default function GenerateReportsPage() {
 
   return (
     <Shell>
-      <div className="space-y-10 h-full flex flex-col pb-20">
+      <div className="space-y-10 h-full flex flex-col pb-20 print:pb-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 no-print">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold uppercase tracking-tight flex items-center gap-3">
@@ -148,7 +148,7 @@ export default function GenerateReportsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 flex-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 flex-1 print:block">
           {/* Configuration Panel */}
           <div className="lg:col-span-4 space-y-6 no-print">
             <Card className="bg-white border shadow-sm rounded-2xl overflow-hidden">
@@ -208,14 +208,14 @@ export default function GenerateReportsPage() {
           </div>
 
           {/* Audit Preview */}
-          <div className="lg:col-span-8">
-            <div className="bg-white text-black min-h-[1050px] shadow-2xl rounded-sm p-16 mx-auto relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section border border-black/5">
+          <div className="lg:col-span-8 print:w-full print:block">
+            <div className="bg-white text-black min-h-[1050px] print:min-h-0 shadow-2xl rounded-sm p-16 mx-auto relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section border border-black/5 print:border-none">
               {/* Document Watermark */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] rotate-[-45deg] select-none">
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] rotate-[-45deg] select-none no-print">
                 <h1 className="text-[160px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO STUDIO</h1>
               </div>
 
-              <div className="relative z-10">
+              <div className="relative z-10 print:static">
                 {/* Header */}
                 <div className="flex justify-between items-start border-b-2 border-black pb-12 mb-16">
                   <div className="space-y-4">
@@ -293,7 +293,7 @@ export default function GenerateReportsPage() {
                         </thead>
                         <tbody>
                           {sales?.map(s => (
-                            <tr key={s.id} className="border-b border-black/5 text-[11px] font-bold">
+                            <tr key={s.id} className="border-b border-black/5 text-[11px] font-bold audit-item">
                               <td className="py-5">
                                 <div>{format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}</div>
                                 <div className="text-[9px] opacity-40 font-mono mt-0.5">{format(new Date(s.transactionDateTime), 'hh:mm a')}</div>
@@ -334,7 +334,7 @@ export default function GenerateReportsPage() {
                             acc[s.staffMemberId].count += 1;
                             return acc;
                           }, {} as Record<string, { rev: number, count: number }>) || {}).sort((a, b) => b[1].rev - a[1].rev).map(([id, data]) => (
-                            <tr key={id} className="border-b border-black/5 text-[12px] font-bold">
+                            <tr key={id} className="border-b border-black/5 text-[12px] font-bold audit-item">
                               <td className="py-6">
                                 <div className="uppercase tracking-widest">{id.split('@')[0]}</div>
                                 <div className="text-[9px] opacity-30 lowercase mt-1 font-medium">{id}</div>
@@ -381,7 +381,7 @@ export default function GenerateReportsPage() {
                             </thead>
                             <tbody>
                               {products?.filter(p => p.stock < 10).map(p => (
-                                <tr key={p.id} className="border-b border-black/5 text-[12px] font-bold">
+                                <tr key={p.id} className="border-b border-black/5 text-[12px] font-bold audit-item">
                                   <td className="py-6 uppercase tracking-wider">{p.name}</td>
                                   <td className="py-6 font-mono text-[10px] text-black/50">{p.sku || 'N/A'}</td>
                                   <td className="py-6 text-right text-red-600 font-bold">{p.stock} UNITS REMAINING</td>
@@ -400,7 +400,7 @@ export default function GenerateReportsPage() {
                   )}
 
                   {/* Footer Signature */}
-                  <div className="pt-40 grid grid-cols-2 gap-20">
+                  <div className="pt-40 grid grid-cols-2 gap-20 print:break-inside-avoid">
                     <div className="space-y-10">
                       <div className="border-b-2 border-black w-full" />
                       <div className="text-[10px] font-bold uppercase tracking-[0.3em] space-y-1.5">

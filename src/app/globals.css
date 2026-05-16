@@ -75,46 +75,53 @@
 
 @media print {
   @page {
-    margin: 0;
+    margin: 1cm;
     size: auto;
   }
 
-  /* Reset all elements to hidden by default for targeted printing */
-  body * {
-    visibility: hidden;
+  /* Force display: none on everything except the print target */
+  body > *:not(.print-root) {
+    display: none !important;
   }
 
-  /* Targeted section to print */
-  .print-section, .print-section * {
-    visibility: visible !important;
-  }
-
-  .print-section {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 2cm !important; /* Professional standard margin */
-    background: white !important;
-    color: black !important;
-    box-shadow: none !important;
-    border: none !important;
-  }
-
-  /* Utility to hide UI elements specifically */
   .no-print {
     display: none !important;
   }
 
-  /* Force colors and backgrounds for professional branding elements */
+  /* Reset layout constraints for printing */
+  html, body, #__next, [data-radix-portal] {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  .print-section {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+
+  /* Tables in prints should not break rows mid-page */
+  tr, .audit-item {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    color: black !important;
   }
 
-  /* Clean background */
-  body {
-    background: white !important;
+  .text-primary {
+    color: #b38b1d !important; /* Fixed gold for print */
+  }
+
+  .bg-black {
+    background-color: black !important;
   }
 }

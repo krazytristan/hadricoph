@@ -229,14 +229,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#FDFDFD]">
+    <div className="flex h-screen print:h-auto overflow-hidden print:overflow-visible bg-[#FDFDFD]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-72 flex-col no-print shrink-0 shadow-2xl z-50">
         {sidebarContent}
       </aside>
 
       {/* Main Layout Content */}
-      <div className="flex-1 flex flex-col min-w-0 relative">
+      <div className="flex-1 flex flex-col min-w-0 relative print:block print:w-full">
         {/* Mobile Header */}
         <header className="lg:hidden h-20 bg-black text-white border-b border-white/10 z-50 flex items-center justify-between px-6 no-print shrink-0 shadow-lg">
           <Link href="/" className="flex items-center gap-3">
@@ -260,8 +260,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto scrollbar-hide relative bg-[#fcfcfc]">
-          <div className="w-full h-full p-6 lg:p-10">
+        <main className="flex-1 overflow-y-auto print:overflow-visible scrollbar-hide relative bg-[#fcfcfc] print:bg-white print:p-0">
+          <div className="w-full h-full print:h-auto p-6 lg:p-10 print:p-0">
             {children}
           </div>
         </main>

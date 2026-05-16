@@ -15,7 +15,9 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend
+  Legend,
+  AreaChart,
+  Area
 } from 'recharts';
 import { 
   TrendingUp, 
@@ -28,7 +30,7 @@ import {
   Lock,
   Layers,
   ArrowUpRight,
-  TrendingDown
+  Package
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
@@ -107,6 +109,15 @@ export default function IntelligencePage() {
     });
   }, [sales, mounted]);
 
+  const categoryDistribution = useMemo(() => {
+    if (!products) return [];
+    const dist: Record<string, number> = {};
+    products.forEach(p => {
+      dist[p.category] = (dist[p.category] || 0) + p.stock;
+    });
+    return Object.entries(dist).map(([category, count]) => ({ category, count }));
+  }, [products]);
+
   const paymentData = useMemo(() => {
     if (!sales) return [];
     const counts: Record<string, number> = {};
@@ -155,13 +166,14 @@ export default function IntelligencePage() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <StatItem title="Monthly Liquidity" value={`₱${stats.monthlyRevenue.toLocaleString()}`} icon={CalendarDays} subtitle="Current Billing Period" />
           <StatItem title="Gross Revenue" value={`₱${stats.totalRevenue.toLocaleString()}`} icon={DollarSign} subtitle="Historical Cumulative" />
           <StatItem title="Transaction Volume" value={stats.totalSales.toString()} icon={ShoppingCart} subtitle="Total Completed Sales" />
+          <StatItem title="Inventory Value" value={`₱${products?.reduce((acc, p) => acc + (p.price * p.stock), 0).toLocaleString()}`} icon={Package} subtitle="Current Asset Value" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Card className="lg:col-span-8 rounded-2xl shadow-sm border bg-white flex flex-col">
             <CardHeader className="px-8 py-6 border-b bg-muted/5 flex flex-row items-center justify-between">
               <div>
@@ -230,10 +242,68 @@ export default function IntelligencePage() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-           <MetricMini label="Inventory Asset Value" value={`₱${products?.reduce((acc, p) => acc + (p.price * p.stock), 0).toLocaleString()}`} icon={Layers} />
-           <MetricMini label="Unique Catalog SKUs" value={products?.length.toString() || '0'} icon={Activity} />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+          <Card className="lg:col-span-6 rounded-2xl shadow-sm border bg-white flex flex-col">
+            <CardHeader className="px-8 py-6 border-b bg-muted/5">
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em]">Sales Volume Trend</CardTitle>
+              <CardDescription className="text-[9px] uppercase tracking-widest mt-1">Total transactions over time</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 p-8">
+              <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                  <XAxis 
+                    dataKey="day" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 9, fill: '#000', fontWeight: 800, letterSpacing: '0.1em' }} 
+                  />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 9, fill: '#888', fontWeight: 600 }} 
+                  />
+                  <Tooltip 
+                    contentStyle={{ borderRadius: '12px', border: '1px solid #eee', fontSize: '10px', fontWeight: 'bold' }} 
+                  />
+                  <Area type="monotone" dataKey="volume" stroke="#D4AF37" fill="rgba(212, 175, 55, 0.1)" strokeWidth={3} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-6 rounded-2xl shadow-sm border bg-white flex flex-col">
+            <CardHeader className="px-8 py-6 border-b bg-muted/5">
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em]">Inventory Category Distribution</CardTitle>
+              <CardDescription className="text-[9px] uppercase tracking-widest mt-1">Stock levels per fashion category</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 p-8">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={categoryDistribution} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
+                  <XAxis type="number" hide />
+                  <YAxis 
+                    dataKey="category" 
+                    type="category" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 9, fill: '#000', fontWeight: 800, letterSpacing: '0.1em' }} 
+                    width={100}
+                  />
+                  <Tooltip 
+                    contentStyle={{ borderRadius: '12px', border: '1px solid #eee', fontSize: '10px', fontWeight: 'bold' }} 
+                  />
+                  <Bar dataKey="count" fill="#000" radius={[0, 4, 4, 0]} barSize={20} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pb-12">
            <MetricMini label="Avg Settlement Size" value={`₱${Math.round(stats.totalRevenue / (stats.totalSales || 1)).toLocaleString()}`} icon={TrendingUp} />
+           <MetricMini label="Unique Catalog SKUs" value={products?.length.toString() || '0'} icon={Activity} />
+           <MetricMini label="Total Studio Assets" value={products?.reduce((acc, p) => acc + p.stock, 0).toString() || '0'} icon={Layers} />
            <MetricMini label="Operational Status" value="Online" icon={ArrowUpRight} statusColor="text-emerald-500" />
         </div>
       </div>

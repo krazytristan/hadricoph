@@ -16,7 +16,8 @@ import {
   Menu,
   Shield,
   BarChart2,
-  User
+  User,
+  Users2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -111,10 +112,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [mounted, isUserLoading, isProfileLoading, user, isAuthorized, router, toast, pathname, isStaffPath]);
 
   const NAV_ITEMS = useMemo(() => {
-    if (!isStaff && !isMasterAdmin) {
-      return [{ name: 'Catalog', href: '/collections', icon: ShoppingBag }];
-    }
-
     const items = [
       { name: 'POS Terminal', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Inventory', href: '/inventory', icon: Package },
@@ -124,13 +121,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
     if (isAdmin) {
       items.push(
-        { name: 'Staff Registry', href: '/staff', icon: Shield },
+        { name: 'Staff Registry', href: '/staff', icon: Users2 },
         { name: 'Business Analytics', href: '/reports', icon: BarChart2 },
         { name: 'Store Reports', href: '/generate-reports', icon: FileText }
       );
     }
     return items;
-  }, [isAdmin, isStaff, isMasterAdmin]);
+  }, [isAdmin]);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -172,12 +169,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white">
-      <div className="p-6 md:p-8">
+      <div className="p-8">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-black text-primary flex items-center justify-center font-bold text-xl rounded shadow-sm">H</div>
+          <div className="w-8 h-8 bg-black text-primary flex items-center justify-center font-bold text-lg rounded">H</div>
           <div>
-            <h1 className="font-bold text-sm leading-none text-black uppercase tracking-tight">HadriCo</h1>
-            <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold mt-1">Portal</p>
+            <h1 className="font-bold text-[10px] leading-none text-black uppercase tracking-[0.2em]">HadriCo</h1>
+            <p className="text-[8px] text-muted-foreground uppercase tracking-widest font-bold mt-1">Portal</p>
           </div>
         </Link>
       </div>
@@ -191,37 +188,37 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={item.href} href={item.href}
               onClick={() => setIsMobileMenuOpen(false)}
               className={cn(
-                "flex items-center px-4 py-3 rounded text-[11px] font-bold uppercase tracking-widest transition-all",
+                "flex items-center px-4 py-3 rounded text-[9px] font-bold uppercase tracking-[0.15em] transition-all",
                 isActive ? "bg-black text-white" : "text-muted-foreground hover:bg-muted hover:text-black",
                 staffProfile?.requiresPasswordReset && "opacity-50 pointer-events-none"
               )}
             >
-              <Icon className={cn("size-4 mr-4", isActive ? "text-primary" : "text-primary/40")} />
+              <Icon className={cn("size-3.5 mr-4", isActive ? "text-primary" : "text-muted-foreground/40")} />
               {item.name}
             </Link>
           );
         })}
       </nav>
 
-      <div className="p-6 border-t bg-muted/20">
-        <div className="flex items-center gap-3 p-3 bg-white rounded border border-border shadow-sm mb-4">
-          <div className="size-8 rounded bg-black text-primary flex items-center justify-center font-bold text-xs shrink-0">
+      <div className="p-6">
+        <div className="p-4 bg-white rounded border border-border mb-4 flex items-center gap-3">
+          <div className="size-8 rounded bg-black text-primary flex items-center justify-center font-bold text-[10px] shrink-0">
             {user?.email?.[0].toUpperCase() || <User className="size-4" />}
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold text-black truncate uppercase">{staffProfile?.firstName || 'Staff'}</p>
-            <p className="text-[8px] text-muted-foreground uppercase tracking-widest truncate">{staffProfile?.role || 'Authorized'}</p>
+            <p className="text-[9px] font-bold text-black truncate uppercase tracking-tight">{staffProfile?.firstName || 'System'} {staffProfile?.lastName || 'Admin'}</p>
+            <p className="text-[7px] text-muted-foreground uppercase tracking-widest font-bold">{staffProfile?.role || 'Admin'}</p>
           </div>
         </div>
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive text-[10px] font-bold uppercase tracking-widest h-10 px-3" onClick={handleLogout}>
-          <LogOut className="size-4 mr-3" /> Logout
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive text-[9px] font-bold uppercase tracking-widest h-10 px-3" onClick={handleLogout}>
+          <LogOut className="size-3.5 mr-3" /> Logout
         </Button>
       </div>
     </div>
   );
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-muted/10 text-black">
+    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-[#F9F9F9] text-black">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 flex-col bg-white border-r no-print shrink-0">
         {sidebarContent}
@@ -231,7 +228,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="lg:hidden h-16 bg-white border-b z-50 flex items-center justify-between px-6 no-print shrink-0">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded bg-black flex items-center justify-center text-primary font-bold text-lg">H</div>
-          <span className="font-bold text-xs uppercase">HadriCo</span>
+          <span className="font-bold text-[10px] uppercase tracking-widest">HadriCo</span>
         </Link>
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
           <SheetTrigger asChild>

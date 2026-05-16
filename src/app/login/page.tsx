@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateEmailSignIn, initiateEmailSignUp, initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Mail, Lock, Loader2, LogIn, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, Loader2, LogIn } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
@@ -125,8 +125,8 @@ export default function LoginPage() {
             <span className="font-bold text-xl uppercase tracking-tighter">HadriCo Ph</span>
           </Link>
           <div className="space-y-1">
-            <h1 className="text-lg font-bold uppercase tracking-widest text-black">Staff Authorization</h1>
-            <p className="text-xs text-muted-foreground uppercase tracking-widest">Enter portal credentials</p>
+            <h1 className="text-sm font-bold uppercase tracking-widest text-black">Staff Portal</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Authorized Access Only</p>
           </div>
         </div>
 
@@ -136,27 +136,27 @@ export default function LoginPage() {
               <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Email Address</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/40" />
-                <Input type="email" placeholder="name@hadrico.ph" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 h-12" required />
+                <Input type="email" placeholder="name@hadrico.ph" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 h-12 text-xs" required />
               </div>
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
                 <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Password</Label>
                 <Dialog>
-                  <DialogTrigger asChild><button type="button" className="text-[9px] font-bold text-primary uppercase tracking-widest hover:underline">Forgot Key?</button></DialogTrigger>
-                  <DialogContent>
+                  <DialogTrigger asChild><button type="button" className="text-[9px] font-bold text-primary uppercase tracking-widest hover:underline">Forgot Password?</button></DialogTrigger>
+                  <DialogContent className="bg-white">
                     <DialogHeader>
-                      <DialogTitle className="uppercase font-bold">Initiate Reset</DialogTitle>
-                      <DialogDescription className="text-xs">Provide email to receive instructions.</DialogDescription>
+                      <DialogTitle className="uppercase font-bold text-sm">Reset Password</DialogTitle>
+                      <DialogDescription className="text-[10px] uppercase tracking-widest">Provide email to receive reset instructions.</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4"><Input placeholder="name@hadrico.ph" value={resetEmail} className="h-12" onChange={(e) => setResetEmail(e.target.value)} /></div>
+                    <div className="py-4"><Input placeholder="name@hadrico.ph" value={resetEmail} className="h-12 text-xs" onChange={(e) => setResetEmail(e.target.value)} /></div>
                     <DialogFooter><Button onClick={handleForgotPassword} disabled={isResetLoading} className="w-full bg-black text-white h-12 uppercase text-[10px] font-bold">{isResetLoading ? <Loader2 className="size-4 animate-spin" /> : "Send Reset Link"}</Button></DialogFooter>
                   </DialogContent>
                 </Dialog>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/40" />
-                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10 h-12" required />
+                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10 h-12 text-xs" required />
               </div>
             </div>
           </div>
@@ -166,7 +166,10 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <p className="text-center text-[9px] text-muted-foreground uppercase tracking-widest">Authorized Access Only</p>
+        <footer className="text-center space-y-2">
+          <p className="text-[9px] text-muted-foreground uppercase tracking-widest">© 2024 HADRICO PH • LIPA CITY</p>
+          <Link href="/" className="text-[8px] font-bold text-primary uppercase tracking-widest hover:underline">Back to Landing Page</Link>
+        </footer>
       </div>
     </div>
   );

@@ -8,7 +8,8 @@ import {
   SearchIcon,
   Loader2,
   ImageIcon,
-  ArrowLeft
+  ArrowLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
@@ -63,8 +64,8 @@ export default function CollectionsPage() {
       <main className="flex-1 pb-24">
         <section className="bg-muted/30 py-16 border-b">
           <div className="container px-6 mx-auto text-center space-y-4">
-            <h1 className="text-4xl font-bold uppercase tracking-tight">Product Catalog</h1>
-            <p className="text-sm text-muted-foreground uppercase tracking-widest">Lipa City • Premium Selection</p>
+            <h1 className="text-3xl font-bold uppercase tracking-tight">Product Catalog</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em]">Premium Selection • Lipa City</p>
           </div>
         </section>
 
@@ -97,7 +98,7 @@ export default function CollectionsPage() {
                 <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <input 
                   placeholder="Search piece..." 
-                  className="w-full bg-white border rounded h-10 px-10 text-sm focus:ring-1 focus:ring-primary/20 transition-all outline-none"
+                  className="w-full bg-white border rounded h-10 px-10 text-xs focus:ring-1 focus:ring-primary/20 transition-all outline-none uppercase font-medium"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -107,7 +108,7 @@ export default function CollectionsPage() {
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-24 gap-4">
                 <Loader2 className="size-8 animate-spin text-primary" />
-                <p className="text-[10px] font-bold uppercase text-muted-foreground">Syncing Catalog...</p>
+                <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Syncing Catalog...</p>
               </div>
             ) : filteredProducts && filteredProducts.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
@@ -115,49 +116,53 @@ export default function CollectionsPage() {
                   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
                   return (
                     <div key={product.id} className="flex flex-col gap-4 group">
-                      <div className="relative aspect-square rounded bg-muted overflow-hidden">
+                      <div className="relative aspect-square rounded bg-muted overflow-hidden border shadow-sm">
                         {product.imageUrl ? (
                           <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center"><ImageIcon className="size-10 text-muted-foreground/20" /></div>
                         )}
                         <div className="absolute top-3 left-3 flex flex-col gap-1">
-                          <Badge className="bg-black text-white text-[8px] uppercase tracking-widest rounded border-none">{product.category}</Badge>
-                          {hasDiscount && <Badge className="bg-primary text-white text-[8px] uppercase tracking-widest rounded border-none">Sale</Badge>}
+                          <Badge className="bg-black text-white text-[8px] uppercase tracking-widest rounded-sm border-none px-2 py-0.5">{product.category}</Badge>
+                          {hasDiscount && <Badge className="bg-primary text-white text-[8px] uppercase tracking-widest rounded-sm border-none px-2 py-0.5">Sale</Badge>}
                         </div>
                         {product.stock <= 0 && (
                           <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center">
-                            <span className="text-[10px] font-bold uppercase tracking-widest">Out of Stock</span>
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-black">Out of Stock</span>
                           </div>
                         )}
                       </div>
                       <div className="space-y-1">
-                        <div className="flex justify-between items-start gap-4">
-                          <h3 className="text-xs font-bold uppercase truncate">{product.name}</h3>
+                        <div className="flex justify-between items-start gap-4 px-1">
+                          <h3 className="text-[11px] font-bold uppercase truncate">{product.name}</h3>
                           <div className="text-right">
-                            <span className={cn("font-bold text-sm", hasDiscount ? "text-primary" : "text-black")}>₱{product.price.toLocaleString()}</span>
+                            <span className={cn("font-bold text-xs", hasDiscount ? "text-primary" : "text-black")}>₱{product.price.toLocaleString()}</span>
                             {hasDiscount && <p className="text-[9px] text-muted-foreground line-through">₱{product.compareAtPrice?.toLocaleString()}</p>}
                           </div>
                         </div>
-                        <p className="text-[9px] text-muted-foreground uppercase tracking-widest">Size {product.size} • {product.color || 'Standard'}</p>
+                        <p className="text-[9px] text-muted-foreground uppercase tracking-widest px-1">Size {product.size} • {product.color || 'Standard'}</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="py-24 text-center space-y-4 border rounded-lg border-dashed">
+              <div className="py-24 text-center space-y-4 border rounded border-dashed bg-muted/20">
                 <ShoppingBag className="size-10 mx-auto text-muted-foreground/20" />
-                <p className="text-[10px] font-bold uppercase tracking-widest">No matching pieces found</p>
-                <Button variant="link" size="sm" onClick={() => {setActiveCategory('All'); setSearchQuery('');}} className="text-primary uppercase text-[9px] font-bold">Reset Filters</Button>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">No matching pieces found</p>
+                <Button variant="link" size="sm" onClick={() => {setActiveCategory('All'); setSearchQuery('');}} className="text-primary uppercase text-[9px] font-bold tracking-widest">Reset Filters</Button>
               </div>
             )}
           </div>
         </section>
       </main>
 
-      <footer className="py-8 border-t bg-muted/10 text-center">
-        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">© 2024 HADRICO PH • LIPA CITY</p>
+      <footer className="py-12 border-t border-border bg-black text-white text-center space-y-4">
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-6 h-6 rounded bg-primary flex items-center justify-center text-black font-bold text-xs">H</div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em]">HadriCo Ph</p>
+        </div>
+        <p className="text-[9px] text-muted-foreground uppercase tracking-widest">© 2024 HADRICO PH • LIPA CITY, BATANGAS</p>
       </footer>
     </div>
   );

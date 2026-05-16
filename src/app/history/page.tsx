@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -134,7 +133,7 @@ export default function HistoryPage() {
   return (
     <Shell>
       <div className="space-y-6 h-full flex flex-col">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 no-print">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold uppercase tracking-tight">Sales History</h1>
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">Complete Transaction Registry & Archive</p>
@@ -146,7 +145,7 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        <Card className="rounded-xl shadow-sm overflow-hidden border bg-white flex-1 flex flex-col">
+        <Card className="rounded-xl shadow-sm overflow-hidden border bg-white flex-1 flex flex-col no-print">
           <div className="p-6 border-b bg-muted/5 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="relative w-full sm:w-96">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/40" />
@@ -294,7 +293,7 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
   if (!sale) return null;
 
   return (
-    <div className="flex flex-col bg-white">
+    <div className="flex flex-col bg-white print-section">
       <div className="p-10 space-y-10">
         <div className="text-center space-y-3">
           <div className="w-16 h-16 bg-black text-primary flex items-center justify-center font-bold text-3xl mx-auto rounded-xl">H</div>

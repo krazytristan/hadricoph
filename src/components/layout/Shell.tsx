@@ -261,11 +261,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto scrollbar-hide relative bg-[#fcfcfc]">
-          <div className="w-full h-full p-6 lg:p-10 no-print">
-            {children}
-          </div>
-          {/* Print Section for receipts/reports */}
-          <div className="hidden print:block print:p-0 absolute inset-0 bg-white">
+          <div className="w-full h-full p-6 lg:p-10">
             {children}
           </div>
         </main>

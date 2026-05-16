@@ -16,7 +16,8 @@ import {
   BarChart2,
   User,
   Users2,
-  ChevronRight
+  ChevronRight,
+  Calendar
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ import { signOut, updatePassword } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { StaffMember } from '@/app/types';
 import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
 import {
   Dialog,
   DialogContent,
@@ -58,9 +60,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [isUpdatingPass, setIsUpdatingPass] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [sessionDate, setSessionDate] = useState<string>('');
 
   useEffect(() => {
     setMounted(true);
+    setSessionDate(format(new Date(), 'EEEE, MMM dd, yyyy'));
   }, []);
 
   const userEmail = user?.email?.toLowerCase();
@@ -168,7 +172,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-black text-white">
-      <div className="p-8 border-b border-white/5">
+      <div className="p-8 border-b border-white/5 space-y-4">
         <Link href="/" className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary text-black flex items-center justify-center font-bold text-xl rounded shadow-lg shadow-primary/20">H</div>
           <div>
@@ -176,6 +180,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <p className="text-[8px] text-primary uppercase tracking-[0.3em] font-bold mt-1">Portal</p>
           </div>
         </Link>
+        <div className="flex items-center gap-2 px-1 text-[9px] font-bold text-white/40 uppercase tracking-widest">
+          <Calendar className="size-3 text-primary/60" />
+          {sessionDate}
+        </div>
       </div>
 
       <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto scrollbar-hide">
@@ -233,7 +241,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <header className="lg:hidden h-20 bg-black text-white border-b border-white/10 z-50 flex items-center justify-between px-6 no-print shrink-0 shadow-lg">
           <Link href="/" className="flex items-center gap-3">
             <div className="w-9 h-9 rounded bg-primary flex items-center justify-center text-black font-bold text-lg">H</div>
-            <span className="font-bold text-xs uppercase tracking-tighter">HadriCo Ph</span>
+            <div className="flex flex-col">
+              <span className="font-bold text-[10px] uppercase tracking-tighter">HadriCo Ph</span>
+              <span className="text-[7px] text-primary font-bold uppercase tracking-widest">{sessionDate}</span>
+            </div>
           </Link>
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>

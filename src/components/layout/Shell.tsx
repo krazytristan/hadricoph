@@ -15,11 +15,11 @@ import {
   Sparkles,
   Menu,
   Shield,
-  BarChart2
+  BarChart2,
+  User
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { signOut, updatePassword } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
@@ -172,7 +172,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white">
-      <div className="p-8">
+      <div className="p-6 md:p-8">
         <Link href="/" className="flex items-center gap-3">
           <div className="w-10 h-10 bg-black text-primary flex items-center justify-center font-bold text-xl rounded shadow-sm">H</div>
           <div>
@@ -189,6 +189,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           return (
             <Link 
               key={item.href} href={item.href}
+              onClick={() => setIsMobileMenuOpen(false)}
               className={cn(
                 "flex items-center px-4 py-3 rounded text-[11px] font-bold uppercase tracking-widest transition-all",
                 isActive ? "bg-black text-white" : "text-muted-foreground hover:bg-muted hover:text-black",
@@ -204,15 +205,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="p-6 border-t bg-muted/20">
         <div className="flex items-center gap-3 p-3 bg-white rounded border border-border shadow-sm mb-4">
-          <div className="size-8 rounded bg-black text-primary flex items-center justify-center font-bold text-xs">
-            {user?.email?.[0].toUpperCase()}
+          <div className="size-8 rounded bg-black text-primary flex items-center justify-center font-bold text-xs shrink-0">
+            {user?.email?.[0].toUpperCase() || <User className="size-4" />}
           </div>
           <div className="min-w-0">
             <p className="text-[10px] font-bold text-black truncate uppercase">{staffProfile?.firstName || 'Staff'}</p>
-            <p className="text-[8px] text-muted-foreground uppercase tracking-widest">{staffProfile?.role || 'Authorized'}</p>
+            <p className="text-[8px] text-muted-foreground uppercase tracking-widest truncate">{staffProfile?.role || 'Authorized'}</p>
           </div>
         </div>
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive text-[10px] font-bold uppercase tracking-widest h-10" onClick={handleLogout}>
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive text-[10px] font-bold uppercase tracking-widest h-10 px-3" onClick={handleLogout}>
           <LogOut className="size-4 mr-3" /> Logout
         </Button>
       </div>
@@ -220,24 +221,41 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-muted/10 text-black">
-      <aside className="hidden lg:flex w-64 flex-col bg-white border-r no-print">{sidebarContent}</aside>
+    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-muted/10 text-black">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 flex-col bg-white border-r no-print shrink-0">
+        {sidebarContent}
+      </aside>
 
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b z-50 flex items-center justify-between px-6 no-print">
+      {/* Mobile Header */}
+      <div className="lg:hidden h-16 bg-white border-b z-50 flex items-center justify-between px-6 no-print shrink-0">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded bg-black flex items-center justify-center text-primary font-bold text-lg">H</div>
           <span className="font-bold text-xs uppercase">HadriCo</span>
         </Link>
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-          <SheetTrigger asChild><Button variant="ghost" size="icon"><Menu className="size-5" /></Button></SheetTrigger>
-          <SheetContent side="left" className="p-0 w-64 border-r">{sidebarContent}</SheetContent>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-10 w-10">
+              <Menu className="size-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0 w-64 border-r">
+            <SheetHeader className="sr-only">
+              <SheetTitle>Navigation Menu</SheetTitle>
+            </SheetHeader>
+            {sidebarContent}
+          </SheetContent>
         </Sheet>
       </div>
 
-      <main className="flex-1 overflow-auto pt-16 lg:pt-0">
-        <div className="p-6 md:p-10 max-w-7xl mx-auto print-section">{children}</div>
+      {/* Main Content Area */}
+      <main className="flex-1 overflow-y-auto overflow-x-hidden relative">
+        <div className="p-4 md:p-8 lg:p-10 max-w-7xl mx-auto print-section">
+          {children}
+        </div>
       </main>
 
+      {/* Mandatory Password Update Overlay */}
       <Dialog open={!!staffProfile?.requiresPasswordReset}>
         <DialogContent className="sm:max-w-md [&>button]:hidden">
           <DialogHeader>

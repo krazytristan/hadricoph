@@ -12,8 +12,6 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer, 
-  LineChart,
-  Line,
   PieChart,
   Pie,
   Cell,
@@ -29,7 +27,8 @@ import {
   FileText,
   Lock,
   Layers,
-  ArrowUpRight
+  ArrowUpRight,
+  TrendingDown
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
@@ -38,7 +37,7 @@ import { startOfWeek, endOfWeek, eachDayOfInterval, format, isSameDay } from 'da
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const COLORS = ['#D4AF37', '#222222', '#10B981', '#F59E0B', '#EF4444'];
+const COLORS = ['#D4AF37', '#000000', '#71717a', '#a1a1aa', '#d4d4d8'];
 
 export default function IntelligencePage() {
   const db = useFirestore();
@@ -100,7 +99,7 @@ export default function IntelligencePage() {
     return days.map(day => {
       const daySales = sales.filter(s => isSameDay(new Date(s.transactionDateTime), day));
       return { 
-        day: format(day, 'EEE'), 
+        day: format(day, 'EEE').toUpperCase(), 
         revenue: daySales.reduce((acc, s) => acc + s.totalAmount, 0), 
         volume: daySales.length 
       };
@@ -117,13 +116,13 @@ export default function IntelligencePage() {
   if (!isAdmin && mounted && !isProfileLoading) {
     return (
       <Shell>
-        <div className="h-[60vh] flex flex-col items-center justify-center gap-6 text-center">
-          <Lock className="size-10 text-muted-foreground opacity-20" />
+        <div className="h-full flex flex-col items-center justify-center gap-6 text-center py-48">
+          <Lock className="size-12 text-muted-foreground opacity-20" />
           <div className="space-y-1">
-            <h1 className="text-xl font-bold uppercase">Restricted Access</h1>
-            <p className="text-xs text-muted-foreground">Management permissions required to view business analytics.</p>
+            <h1 className="text-xl font-bold uppercase tracking-tight">Restricted Access</h1>
+            <p className="text-xs text-muted-foreground max-w-sm uppercase tracking-widest font-bold opacity-60">Management permissions required to view business analytics.</p>
           </div>
-          <Button asChild variant="outline" size="sm" className="rounded-full uppercase text-[10px] font-bold"><Link href="/dashboard">Back to Terminal</Link></Button>
+          <Button asChild variant="outline" className="rounded-full uppercase text-[10px] font-bold tracking-widest h-11 px-8"><Link href="/dashboard">Back to Terminal</Link></Button>
         </div>
       </Shell>
     );
@@ -131,53 +130,99 @@ export default function IntelligencePage() {
 
   if (isSalesLoading || isProfileLoading || isProductsLoading || !mounted) {
     return (
-      <Shell><div className="h-[60vh] flex flex-col items-center justify-center gap-4"><Loader2 className="size-6 animate-spin text-primary" /><p className="text-[10px] font-bold uppercase text-muted-foreground">Loading Analytics...</p></div></Shell>
+      <Shell>
+        <div className="h-full flex flex-col items-center justify-center gap-4 py-48">
+          <Loader2 className="size-8 animate-spin text-primary" />
+          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Synchronizing Analytics...</p>
+        </div>
+      </Shell>
     );
   }
 
   return (
     <Shell>
-      <div className="space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-8 h-full flex flex-col">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold uppercase tracking-tight">Business Analytics</h1>
-            <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">Real-time performance metrics</p>
+            <h1 className="text-2xl font-bold uppercase tracking-tight">Business Intelligence</h1>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">Real-time Performance Metrics & Studio Insights</p>
           </div>
-          <Button asChild size="sm" className="bg-black text-white hover:bg-primary rounded px-6 uppercase text-[10px] font-bold"><Link href="/generate-reports"><FileText className="size-3.5 mr-2" /> Generate Documents</Link></Button>
+          <Button asChild className="bg-black text-white hover:bg-primary hover:text-black rounded-xl px-8 h-11 font-bold uppercase text-[10px] tracking-widest shadow-xl transition-all">
+            <Link href="/generate-reports">
+              <FileText className="size-4 mr-2" /> Generate Audit Documents
+            </Link>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <StatItem title="Current Month" value={`₱${stats.monthlyRevenue.toLocaleString()}`} icon={CalendarDays} />
-          <StatItem title="All-Time Revenue" value={`₱${stats.totalRevenue.toLocaleString()}`} icon={DollarSign} />
-          <StatItem title="Total Transactions" value={stats.totalSales.toString()} icon={ShoppingCart} />
+          <StatItem title="Monthly Liquidity" value={`₱${stats.monthlyRevenue.toLocaleString()}`} icon={CalendarDays} subtitle="Current Billing Period" />
+          <StatItem title="Gross Revenue" value={`₱${stats.totalRevenue.toLocaleString()}`} icon={DollarSign} subtitle="Historical Cumulative" />
+          <StatItem title="Transaction Volume" value={stats.totalSales.toString()} icon={ShoppingCart} subtitle="Total Completed Sales" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Card className="lg:col-span-8 shadow-sm">
-            <CardHeader className="border-b bg-muted/10"><CardTitle className="text-sm font-bold uppercase tracking-widest">Weekly Revenue Stream</CardTitle></CardHeader>
-            <CardContent className="h-[350px] p-6">
-              <ResponsiveContainer width="100%" height="100%">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+          <Card className="lg:col-span-8 rounded-2xl shadow-sm border bg-white flex flex-col">
+            <CardHeader className="px-8 py-6 border-b bg-muted/5 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em]">Weekly Revenue Stream</CardTitle>
+                <CardDescription className="text-[9px] uppercase tracking-widest mt-1">Daily settlement breakdown</CardDescription>
+              </div>
+              <Badge variant="outline" className="rounded-full px-3 h-6 border-primary/20 bg-primary/5 text-primary text-[8px] font-bold uppercase tracking-widest">Live Sync</Badge>
+            </CardHeader>
+            <CardContent className="flex-1 p-8">
+              <ResponsiveContainer width="100%" height={350}>
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eee" />
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#888', fontWeight: 'bold' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#888' }} tickFormatter={(val) => `₱${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}`} />
-                  <Tooltip cursor={{ fill: 'rgba(0,0,0,0.02)' }} contentStyle={{ borderRadius: '8px', border: '1px solid #eee', fontSize: '10px', fontWeight: 'bold' }} />
-                  <Bar dataKey="revenue" fill="#D4AF37" radius={[4, 4, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                  <XAxis 
+                    dataKey="day" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 9, fill: '#000', fontWeight: 800, letterSpacing: '0.1em' }} 
+                    dy={10}
+                  />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 9, fill: '#888', fontWeight: 600 }} 
+                    tickFormatter={(val) => `₱${val >= 1000 ? (val / 1000).toFixed(0) + 'K' : val}`}
+                  />
+                  <Tooltip 
+                    cursor={{ fill: 'rgba(212, 175, 55, 0.05)' }} 
+                    contentStyle={{ borderRadius: '12px', border: '1px solid #eee', fontSize: '10px', fontWeight: 'bold', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} 
+                  />
+                  <Bar dataKey="revenue" fill="#D4AF37" radius={[4, 4, 0, 0]} barSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-4 shadow-sm">
-            <CardHeader className="border-b bg-muted/10"><CardTitle className="text-sm font-bold uppercase tracking-widest">Payment Methods</CardTitle></CardHeader>
-            <CardContent className="h-[350px] p-4 flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="80%">
+          <Card className="lg:col-span-4 rounded-2xl shadow-sm border bg-white flex flex-col">
+            <CardHeader className="px-8 py-6 border-b bg-muted/5">
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em]">Payment Channel Mix</CardTitle>
+              <CardDescription className="text-[9px] uppercase tracking-widest mt-1">Revenue distribution by method</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 p-8 flex flex-col items-center justify-center">
+              <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
-                  <Pie data={paymentData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                    {paymentData.map((_, i) => <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} />)}
+                  <Pie 
+                    data={paymentData} 
+                    cx="50%" 
+                    cy="50%" 
+                    innerRadius={65} 
+                    outerRadius={90} 
+                    paddingAngle={8} 
+                    dataKey="value"
+                  >
+                    {paymentData.map((_, i) => <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} stroke="none" />)}
                   </Pie>
-                  <Tooltip contentStyle={{ border: 'none', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                  <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: '9px', fontWeight: 'bold', textTransform: 'uppercase' }} />
+                  <Tooltip 
+                    contentStyle={{ border: 'none', borderRadius: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', fontSize: '10px', fontWeight: 'bold' }} 
+                  />
+                  <Legend 
+                    verticalAlign="bottom" 
+                    iconType="circle" 
+                    wrapperStyle={{ fontSize: '9px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em', paddingTop: '20px' }} 
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </CardContent>
@@ -185,37 +230,45 @@ export default function IntelligencePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-           <MetricMini label="Inventory Value" value={`₱${products?.reduce((acc, p) => acc + (p.price * p.stock), 0).toLocaleString()}`} icon={Layers} />
-           <MetricMini label="Stocked SKUs" value={products?.length.toString() || '0'} icon={Activity} />
-           <MetricMini label="Avg Transaction" value={`₱${Math.round(stats.totalRevenue / (stats.totalSales || 1)).toLocaleString()}`} icon={TrendingUp} />
-           <MetricMini label="Store Status" value="Active" icon={ArrowUpRight} />
+           <MetricMini label="Inventory Asset Value" value={`₱${products?.reduce((acc, p) => acc + (p.price * p.stock), 0).toLocaleString()}`} icon={Layers} />
+           <MetricMini label="Unique Catalog SKUs" value={products?.length.toString() || '0'} icon={Activity} />
+           <MetricMini label="Avg Settlement Size" value={`₱${Math.round(stats.totalRevenue / (stats.totalSales || 1)).toLocaleString()}`} icon={TrendingUp} />
+           <MetricMini label="Operational Status" value="Online" icon={ArrowUpRight} statusColor="text-emerald-500" />
         </div>
       </div>
     </Shell>
   );
 
-  function StatItem({ title, value, icon: Icon }: any) {
+  function StatItem({ title, value, icon: Icon, subtitle }: any) {
     return (
-      <Card className="border shadow-sm">
-        <CardContent className="p-6 space-y-4">
-          <div className="size-10 rounded bg-muted flex items-center justify-center text-primary"><Icon className="size-5" /></div>
+      <Card className="rounded-2xl border shadow-sm bg-white overflow-hidden group">
+        <CardContent className="p-8 space-y-4">
+          <div className="flex justify-between items-start">
+            <div className="size-12 rounded-xl bg-muted/50 flex items-center justify-center text-primary border border-black/5 group-hover:bg-primary group-hover:text-black transition-colors duration-300">
+              <Icon className="size-6" />
+            </div>
+            <TrendingUp className="size-4 text-emerald-500 opacity-20" />
+          </div>
           <div className="space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{title}</p>
-            <p className="text-2xl font-bold text-black tracking-tight">{value}</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">{title}</p>
+            <p className="text-3xl font-bold text-black tracking-tight">{value}</p>
+            <p className="text-[8px] font-bold text-muted-foreground/40 uppercase tracking-widest">{subtitle}</p>
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  function MetricMini({ label, value, icon: Icon }: any) {
+  function MetricMini({ label, value, icon: Icon, statusColor }: any) {
     return (
-      <Card className="border shadow-sm">
-        <CardContent className="p-4 flex items-center gap-3">
-          <div className="size-8 rounded bg-muted flex items-center justify-center text-primary/60"><Icon className="size-4" /></div>
-          <div>
-            <p className="text-[8px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
-            <p className="text-sm font-bold text-black">{value}</p>
+      <Card className="rounded-xl border shadow-sm bg-white hover:border-primary/20 transition-all">
+        <CardContent className="p-5 flex items-center gap-5">
+          <div className="size-10 rounded-lg bg-muted flex items-center justify-center text-primary/40">
+            <Icon className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-muted-foreground/50">{label}</p>
+            <p className={cn("text-[11px] font-bold uppercase tracking-tight truncate", statusColor || "text-black")}>{value}</p>
           </div>
         </CardContent>
       </Card>

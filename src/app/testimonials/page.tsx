@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -36,10 +35,12 @@ import {
   Loader2, 
   MessageSquare,
   MapPin,
-  User
+  User,
+  Sparkles
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Testimonial, StaffMember } from '../types';
+import { cn } from '@/lib/utils';
 
 export default function TestimonialsPage() {
   const db = useFirestore();
@@ -54,7 +55,6 @@ export default function TestimonialsPage() {
     quote: ''
   });
 
-  // Role check for management permissions
   const staffDocRef = useMemoFirebase(() => {
     const email = user?.email?.toLowerCase();
     return email ? doc(db, 'staffMembers', email) : null;
@@ -63,7 +63,6 @@ export default function TestimonialsPage() {
 
   const isAdmin = staffProfile?.role === 'Admin' || staffProfile?.role === 'Manager' || user?.email === 'admin@hadrico.ph';
 
-  // Fetch Testimonials
   const testimonialsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(db, 'testimonials');
@@ -109,70 +108,59 @@ export default function TestimonialsPage() {
     toast({ title: "Removed", description: "Testimonial deleted from landing page." });
   };
 
-  if (!isAdmin && !isLoading && staffProfile) {
-    return (
-      <Shell>
-        <div className="h-[60vh] flex flex-col items-center justify-center gap-4 text-center">
-          <MessageSquare className="size-12 text-muted-foreground opacity-20" />
-          <p className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Access Restricted</p>
-        </div>
-      </Shell>
-    );
-  }
-
   return (
     <Shell>
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-headline font-bold text-white uppercase tracking-tight">Client Reflections</h1>
-            <p className="text-sm text-muted-foreground">Manage feedback published on the boutique landing page.</p>
+      <div className="space-y-6 h-full flex flex-col">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold uppercase tracking-tight flex items-center gap-3">
+              <Sparkles className="size-6 text-primary" /> Client Reflections
+            </h1>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">Manage feedback published on the public landing page</p>
           </div>
           
           <Dialog open={isAdding} onOpenChange={setIsAdding}>
             <DialogTrigger asChild>
-              <Button className="gap-2 bg-primary text-black font-bold uppercase text-[10px] tracking-widest px-6 h-11">
-                <Plus className="size-4" /> New Reflection
+              <Button className="gap-2 bg-black text-white hover:bg-primary hover:text-black rounded-xl px-8 h-11 font-bold uppercase text-[9px] tracking-widest shadow-xl transition-all">
+                <Plus className="size-3.5" /> New Provision
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] bg-card border-white/10 text-white">
+            <DialogContent className="sm:max-w-[500px] bg-white p-10 rounded-none border-none shadow-3xl">
               <DialogHeader>
-                <DialogTitle className="text-white font-headline">Add Client Reflection</DialogTitle>
-                <DialogDescription className="text-muted-foreground text-xs">
-                  Create a new testimonial to showcase on your public catalog.
-                </DialogDescription>
+                <DialogTitle className="uppercase font-bold tracking-[0.2em] text-xl border-b border-black pb-8">Add Reflection</DialogTitle>
+                <DialogDescription className="sr-only">New testimonial details</DialogDescription>
               </DialogHeader>
-              <div className="grid gap-6 py-4">
+              <div className="space-y-8 py-8">
                 <div className="space-y-2">
-                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Client Name</Label>
+                  <Label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Client Identity</Label>
                   <Input 
                     value={formData.author} 
                     onChange={(e) => setFormData({...formData, author: e.target.value})} 
-                    className="bg-background border-white/10" 
+                    className="h-12 bg-muted/20 border-none rounded-none text-xs" 
                     placeholder="e.g. Maria Clara"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Location</Label>
+                  <Label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Location Context</Label>
                   <Input 
                     value={formData.location} 
                     onChange={(e) => setFormData({...formData, location: e.target.value})} 
-                    className="bg-background border-white/10" 
+                    className="h-12 bg-muted/20 border-none rounded-none text-xs" 
                     placeholder="e.g. Lipa City"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-white text-[10px] font-bold uppercase tracking-widest">Reflection Narrative</Label>
+                  <Label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Reflection Narrative</Label>
                   <Textarea 
                     value={formData.quote} 
                     onChange={(e) => setFormData({...formData, quote: e.target.value})} 
                     placeholder="Type the client's experience or feedback..."
-                    className="bg-background border-white/10 min-h-[120px] text-xs italic leading-relaxed"
+                    className="bg-muted/20 border-none rounded-none min-h-[120px] text-xs italic leading-relaxed"
                   />
                 </div>
               </div>
               <DialogFooter>
-                <Button onClick={handleAdd} className="bg-primary text-black font-bold w-full h-12 uppercase tracking-widest text-xs shadow-lg">
+                <Button onClick={handleAdd} className="bg-black text-white font-bold w-full h-16 rounded-none shadow-2xl tracking-[0.2em] hover:bg-primary hover:text-black transition-all text-[11px] uppercase">
                   Publish to Landing Page
                 </Button>
               </DialogFooter>
@@ -180,59 +168,64 @@ export default function TestimonialsPage() {
           </Dialog>
         </div>
 
-        <Card className="border-white/5 bg-card shadow-2xl overflow-hidden">
-          <CardContent className="p-0">
+        <Card className="rounded-xl shadow-sm overflow-hidden border bg-white flex-1 flex flex-col">
+          <div className="flex-1 overflow-x-auto">
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center p-32 gap-4">
-                <Loader2 className="size-10 animate-spin text-primary" />
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Syncing reflections...</p>
+              <div className="h-64 flex flex-col items-center justify-center gap-4">
+                <Loader2 className="size-8 animate-spin text-primary" />
+                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Syncing Database...</p>
               </div>
-            ) : testimonials && testimonials.length > 0 ? (
+            ) : !testimonials || testimonials.length === 0 ? (
+              <div className="h-64 flex flex-col items-center justify-center gap-6 text-muted-foreground opacity-20">
+                <Quote className="size-16" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.3em]">No reflections detected</p>
+              </div>
+            ) : (
               <Table>
-                <TableHeader>
-                  <TableRow className="border-white/5 bg-white/[0.03]">
-                    <TableHead className="text-[10px] font-bold uppercase text-muted-foreground px-6 py-5">Client</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Reflection Narrative</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase text-muted-foreground">Location</TableHead>
-                    <TableHead className="text-right text-[10px] font-bold uppercase text-muted-foreground px-6">Manage</TableHead>
+                <TableHeader className="bg-muted/10 sticky top-0 z-10">
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="px-8 py-5 text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Client Identity</TableHead>
+                    <TableHead className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Reflection Narrative</TableHead>
+                    <TableHead className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Location</TableHead>
+                    <TableHead className="text-right px-8 text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {testimonials.map((t) => (
-                    <TableRow key={t.id} className="border-white/5 hover:bg-white/[0.01] transition-colors group">
-                      <TableCell className="px-6">
-                        <div className="flex items-center gap-3">
-                          <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
-                            {t.author ? t.author[0] : 'U'}
+                    <TableRow key={t.id} className="hover:bg-muted/5 transition-colors group border-b last:border-0">
+                      <TableCell className="px-8 py-6">
+                        <div className="flex items-center gap-4">
+                          <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase shadow-inner border border-primary/20 shrink-0">
+                            {t.author ? t.author[0] : <User className="size-4" />}
                           </div>
-                          <span className="text-sm font-bold text-white uppercase tracking-tight">{t.author || 'Unknown Client'}</span>
+                          <span className="font-bold text-[11px] text-black uppercase tracking-tight">{t.author || 'Unknown Client'}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <p className="text-xs text-muted-foreground italic max-w-[400px] line-clamp-2 leading-relaxed">
+                      <TableCell className="max-w-md">
+                        <p className="text-[10px] text-muted-foreground italic leading-relaxed line-clamp-2">
                           "{t.quote}"
                         </p>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                        <div className="flex items-center gap-2 text-[9px] font-bold text-black uppercase tracking-widest">
                           <MapPin className="size-3 text-primary opacity-50" />
                           {t.location || 'N/A'}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right px-6">
-                        <div className="flex justify-end gap-2">
+                      <TableCell className="text-right px-8">
+                        <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all">
                           <Button 
-                            size="icon" 
                             variant="ghost" 
-                            className="size-8 text-primary hover:bg-primary/10" 
+                            size="icon" 
+                            className="size-9 rounded-full text-black hover:bg-muted" 
                             onClick={() => setEditingTestimonial(t)}
                           >
                             <Edit2 className="size-4" />
                           </Button>
                           <Button 
-                            size="icon" 
                             variant="ghost" 
-                            className="size-8 text-destructive hover:bg-destructive/10" 
+                            size="icon" 
+                            className="size-9 rounded-full text-destructive hover:bg-destructive/10" 
                             onClick={() => handleDelete(t.id)}
                           >
                             <Trash2 className="size-4" />
@@ -243,46 +236,33 @@ export default function TestimonialsPage() {
                   ))}
                 </TableBody>
               </Table>
-            ) : (
-              <div className="p-32 text-center space-y-6">
-                <div className="size-20 rounded-full bg-secondary/50 flex items-center justify-center mx-auto">
-                  <Quote className="size-10 text-muted-foreground opacity-10" />
-                </div>
-                <div className="space-y-2">
-                  <p className="text-sm font-bold uppercase tracking-widest text-white">No Reflections Found</p>
-                  <p className="text-xs text-muted-foreground">Publish client feedback to feature it on the boutique landing page.</p>
-                </div>
-              </div>
             )}
-          </CardContent>
+          </div>
         </Card>
       </div>
 
       {/* Edit Dialog */}
       <Dialog open={!!editingTestimonial} onOpenChange={(open) => !open && setEditingTestimonial(null)}>
-        <DialogContent className="bg-card border-white/10 text-white shadow-2xl">
+        <DialogContent className="sm:max-w-[500px] bg-white p-10 rounded-none border-none shadow-3xl">
           <DialogHeader>
-            <DialogTitle className="font-headline text-white uppercase tracking-tight">Edit Narrative</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Updating the reflection for {editingTestimonial?.author}.
-            </DialogDescription>
+            <DialogTitle className="uppercase font-bold tracking-[0.2em] text-xl border-b border-black pb-8">Edit Record</DialogTitle>
           </DialogHeader>
           {editingTestimonial && (
-            <div className="grid gap-4 py-4">
+            <div className="space-y-8 py-8">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Author</Label>
+                <Label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Client Label</Label>
                 <Input 
                   value={editingTestimonial.author} 
                   onChange={(e) => setEditingTestimonial({...editingTestimonial, author: e.target.value})} 
-                  className="bg-background border-white/10"
+                  className="h-12 bg-muted/20 border-none rounded-none text-xs" 
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase text-muted-foreground">Revised Narrative</Label>
+                <Label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Revised Narrative</Label>
                 <Textarea 
                   value={editingTestimonial.quote} 
                   onChange={(e) => setEditingTestimonial({...editingTestimonial, quote: e.target.value})} 
-                  className="bg-background border-white/10 min-h-[120px] text-xs italic leading-relaxed" 
+                  className="bg-muted/20 border-none rounded-none min-h-[120px] text-xs italic leading-relaxed" 
                 />
               </div>
             </div>
@@ -290,9 +270,9 @@ export default function TestimonialsPage() {
           <DialogFooter>
             <Button 
               onClick={handleUpdate} 
-              className="bg-primary text-black font-bold w-full h-11 uppercase tracking-widest text-xs shadow-lg"
+              className="bg-black text-white font-bold w-full h-16 rounded-none shadow-2xl tracking-[0.2em] hover:bg-primary hover:text-black transition-all text-[11px] uppercase"
             >
-              Save Changes
+              Synchronize Changes
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -84,52 +84,44 @@
     display: none !important;
   }
 
-  /* CRITICAL: Force containers to expand for print to prevent blank pages or data loss */
-  html, body {
-    height: auto !important;
-    overflow: visible !important;
-    background: white !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  /* Target all possible wrapper divs that might have height/overflow constraints */
-  div, main, section, [data-radix-scroll-area-viewport], .Shell_main_container, aside {
-    overflow: visible !important;
+  /* CRITICAL: Aggressive Print Reset to prevent blank pages and truncated data */
+  html, body, #__next, [data-radix-scroll-area-viewport], main, section, div {
     height: auto !important;
     min-height: 0 !important;
+    overflow: visible !important;
     display: block !important;
     position: static !important;
-    transform: none !important;
+    background: white !important;
+    color: black !important;
     width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
   }
 
-  /* The actual report content container */
+  /* Target the specific printable section specifically */
   .print-section {
     display: block !important;
     visibility: visible !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    box-shadow: none !important;
     border: none !important;
-    overflow: visible !important;
     background: white !important;
+    overflow: visible !important;
   }
 
-  /* Ensure tables and items don't break mid-row */
-  tr, .audit-item, .card-print, table {
+  /* Prevent page breaks inside audit items or table rows */
+  tr, .audit-item, .card-print, table, .print-break-inside-avoid {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  /* Preserve colors and brand identity in print */
+  /* High-fidelity color preservation for branding */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    color: black !important;
-    box-shadow: none !important;
-    text-shadow: none !important;
   }
 
   .text-primary {

@@ -35,10 +35,20 @@ export interface StaffMember {
   updatedAt: string;
 }
 
+export interface Customer {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string;
+  createdAt: string;
+}
+
 export interface SalesTransaction {
   id: string;
   transactionDateTime: string;
   staffMemberId: string;
+  customerId?: string;
   subtotalAmount: number;
   discountAmount: number;
   totalAmount: number;
@@ -48,6 +58,7 @@ export interface SalesTransaction {
   amountTendered?: number;
   changeDue?: number;
   referenceNumber?: string;
+  voucherApplied?: string;
 }
 
 export interface SalesItem {

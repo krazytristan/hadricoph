@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,13 +22,17 @@ import {
   ImageIcon,
   TicketPercent,
   RefreshCw,
-  Coins
+  Coins,
+  UserCircle2,
+  TrendingUp,
+  Activity,
+  AlertCircle
 } from 'lucide-react';
-import { Product, CartItem, ProductCategory, StaffMember } from '../types';
+import { Product, CartItem, ProductCategory, StaffMember, Customer, SalesTransaction } from '../types';
 import { useToast } from '@/hooks/use-toast';
 import { getUpsellSuggestions } from '@/ai/flows/ai-upsell-suggestions';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, query, where, Timestamp } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import {
@@ -45,8 +50,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { format, startOfDay } from 'date-fns';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
@@ -65,6 +78,7 @@ export default function DashboardPage() {
   const [voucherCode, setVoucherCode] = useState('');
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [isVoucherApplied, setIsVoucherApplied] = useState(false);
+  const [selectedCustomerEmail, setSelectedCustomerEmail] = useState<string>('guest');
 
   const [showCashDialog, setShowCashDialog] = useState(false);
   const [showRefDialog, setShowRefDialog] = useState(false);
@@ -72,6 +86,7 @@ export default function DashboardPage() {
   const [cashTendered, setCashTendered] = useState<string>('');
   const [refNumber, setRefNumber] = useState<string>('');
 
+  // Fetch Session Data
   const staffDocRef = useMemoFirebase(() => {
     return user?.email ? doc(db, 'staffMembers', user.email.toLowerCase()) : null;
   }, [db, user?.email]);
@@ -82,6 +97,23 @@ export default function DashboardPage() {
     return collection(db, 'products');
   }, [db, user]);
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
+
+  const customersQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'customers');
+  }, [db, user]);
+  const { data: customers } = useCollection<Customer>(customersQuery);
+
+  const todaySalesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    const today = startOfDay(new Date()).toISOString();
+    return query(collection(db, 'salesTransactions'), where('transactionDateTime', '>=', today));
+  }, [db, user]);
+  const { data: todaySales } = useCollection<SalesTransaction>(todaySalesQuery);
+
+  const todayGross = useMemo(() => {
+    return todaySales?.reduce((acc, s) => acc + s.totalAmount, 0) || 0;
+  }, [todaySales]);
 
   const filteredProducts = products?.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -167,6 +199,7 @@ export default function DashboardPage() {
       id: transactionId,
       transactionDateTime: new Date().toISOString(),
       staffMemberId: user.email || user.uid,
+      customerId: selectedCustomerEmail !== 'guest' ? selectedCustomerEmail : null,
       subtotalAmount: subtotal,
       discountAmount: discountAmount,
       totalAmount: finalTotal,
@@ -210,6 +243,7 @@ export default function DashboardPage() {
     setCashTendered('');
     setRefNumber('');
     setTempPaymentMethod(null);
+    setSelectedCustomerEmail('guest');
   };
 
   return (
@@ -217,6 +251,27 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full max-w-full">
         {/* Left: Inventory Section */}
         <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <Card className="bg-black text-white p-6 rounded-xl shadow-lg border-none flex items-center gap-6">
+                <div className="size-12 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
+                  <TrendingUp className="size-6" />
+                </div>
+                <div>
+                   <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Session Liquidity</p>
+                   <p className="text-2xl font-bold tracking-tighter">₱{todayGross.toLocaleString()}</p>
+                </div>
+             </Card>
+             <Card className="bg-white p-6 rounded-xl shadow-sm border border-border flex items-center gap-6">
+                <div className="size-12 rounded-lg bg-muted flex items-center justify-center text-black">
+                  <Activity className="size-6" />
+                </div>
+                <div>
+                   <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Settled Today</p>
+                   <p className="text-2xl font-bold tracking-tighter text-black">{todaySales?.length || 0} Transactions</p>
+                </div>
+             </Card>
+          </div>
+
           <div className="flex flex-col sm:flex-row gap-6 justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-border">
             <div className="relative w-full sm:w-80">
               <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/50" />
@@ -278,11 +333,17 @@ export default function DashboardPage() {
                       <TableRow key={product.id} className="hover:bg-muted/5 transition-colors border-b last:border-0 group">
                         <TableCell className="px-8 py-5">
                           <div className="flex items-center gap-5">
-                            <div className="size-12 rounded-lg bg-muted overflow-hidden shrink-0 border border-border/50 shadow-inner">
+                            <div className="size-12 rounded-lg bg-muted overflow-hidden shrink-0 border border-border/50 shadow-inner relative">
                               {product.imageUrl ? <img src={product.imageUrl} alt={product.name} className="object-cover w-full h-full" /> : <ImageIcon className="size-5 m-auto text-muted-foreground/10" />}
+                              {product.stock < 5 && product.stock > 0 && (
+                                <div className="absolute inset-0 bg-red-500/10 animate-pulse border border-red-500/20" />
+                              )}
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <span className="font-bold text-[11px] uppercase tracking-tight text-black">{product.name}</span>
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-[11px] uppercase tracking-tight text-black">{product.name}</span>
+                                {product.stock < 5 && product.stock > 0 && <AlertCircle className="size-3 text-red-500" />}
+                              </div>
                               <div className="flex items-center gap-2 mt-1">
                                 <span className="text-[8px] text-primary font-bold tracking-widest uppercase">{product.category}</span>
                                 <span className="text-[8px] text-muted-foreground font-bold tracking-widest uppercase bg-muted/50 px-1.5 rounded">{product.sku || 'REF-N/A'}</span>
@@ -295,8 +356,8 @@ export default function DashboardPage() {
                         </TableCell>
                         <TableCell className="text-center">
                           <span className={cn(
-                            "text-[11px] font-bold px-3 py-1 rounded-full",
-                            product.stock <= 5 ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
+                            "text-[10px] font-bold px-3 py-1 rounded-full",
+                            product.stock <= 5 ? "bg-red-50 text-red-600 border border-red-100" : "bg-muted text-muted-foreground"
                           )}>
                             {product.stock}
                           </span>
@@ -336,6 +397,27 @@ export default function DashboardPage() {
                 <h2 className="font-bold uppercase tracking-[0.3em] text-[10px]">Session Cart</h2>
               </div>
               <Badge className="bg-primary text-black font-bold text-[10px] rounded px-3 h-6 flex items-center">{cart.length} ITEMS</Badge>
+            </div>
+
+            {/* Customer Link Section */}
+            <div className="p-6 bg-muted/5 border-b border-border space-y-3 shrink-0">
+               <div className="flex items-center gap-2">
+                 <UserCircle2 className="size-3.5 text-primary" />
+                 <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Customer Identity</span>
+               </div>
+               <Select value={selectedCustomerEmail} onValueChange={setSelectedCustomerEmail}>
+                 <SelectTrigger className="h-10 bg-white border-border rounded-lg text-[9px] font-bold uppercase tracking-widest">
+                   <SelectValue placeholder="Guest Transaction" />
+                 </SelectTrigger>
+                 <SelectContent className="rounded-xl shadow-2xl border-none">
+                    <SelectItem value="guest" className="text-[9px] font-bold uppercase py-2">Anonymous Guest</SelectItem>
+                    {customers?.map(c => (
+                      <SelectItem key={c.id} value={c.email} className="text-[9px] font-bold uppercase py-2">
+                        {c.firstName} {c.lastName} ({c.email})
+                      </SelectItem>
+                    ))}
+                 </SelectContent>
+               </Select>
             </div>
             
             {/* Scrollable Items */}

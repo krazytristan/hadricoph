@@ -75,7 +75,7 @@
 
 @media print {
   @page {
-    margin: 1cm;
+    margin: 1.5cm;
     size: auto;
   }
 
@@ -83,18 +83,18 @@
     display: none !important;
   }
 
-  /* Reset layout constraints for printing - Ensures content shows and expands */
+  /* CRITICAL: Force containers to expand for print */
   html, body {
     height: auto !important;
     overflow: visible !important;
     background: white !important;
   }
 
-  /* Force display on the main content and remove overflow-hidden from parents */
-  div, main, section {
+  div, main, section, [data-radix-scroll-area-viewport] {
     overflow: visible !important;
     height: auto !important;
     min-height: 0 !important;
+    display: block !important;
   }
 
   .print-section {
@@ -127,5 +127,9 @@
 
   .bg-black {
     background-color: black !important;
+  }
+
+  .bg-primary {
+    background-color: #b38b1d !important;
   }
 }

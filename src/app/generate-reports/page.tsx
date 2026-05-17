@@ -19,15 +19,17 @@ import {
   AlertTriangle,
   UserCheck,
   Building2,
-  FileSearch,
   CheckCircle,
   Layers,
-  ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Users2,
+  TicketPercent,
+  Activity,
+  Briefcase
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc, limit } from 'firebase/firestore';
-import { SalesTransaction, Product, StaffMember } from '../types';
+import { SalesTransaction, Product, StaffMember, Customer } from '../types';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -40,7 +42,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 
-type ReportType = 'Financial' | 'Inventory' | 'Transaction' | 'Staff';
+type ReportType = 'Financial' | 'Inventory' | 'Transaction' | 'Staff' | 'Customer' | 'Marketing';
 
 export default function GenerateReportsPage() {
   const db = useFirestore();
@@ -61,7 +63,7 @@ export default function GenerateReportsPage() {
 
   const salesQuery = useMemoFirebase(() => {
     if (!mounted || !user) return null;
-    return query(collection(db, 'salesTransactions'), orderBy('transactionDateTime', 'desc'), limit(1000));
+    return query(collection(db, 'salesTransactions'), orderBy('transactionDateTime', 'desc'), limit(2000));
   }, [db, mounted, user]);
   const { data: sales, isLoading: isSalesLoading } = useCollection<SalesTransaction>(salesQuery);
 
@@ -70,6 +72,12 @@ export default function GenerateReportsPage() {
     return collection(db, 'products');
   }, [db, mounted, user]);
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
+
+  const customersQuery = useMemoFirebase(() => {
+    if (!mounted || !user) return null;
+    return collection(db, 'customers');
+  }, [db, mounted, user]);
+  const { data: customers, isLoading: isCustomersLoading } = useCollection<Customer>(customersQuery);
 
   const handlePrint = () => {
     window.print();
@@ -85,8 +93,18 @@ export default function GenerateReportsPage() {
 
     if (reportType === 'Financial') {
       const totalRev = sales.reduce((acc, s) => acc + s.totalAmount, 0);
-      content += `TOTAL REVENUE: ₱${totalRev.toLocaleString()}\n`;
+      content += `TOTAL REVENUE: PHP ${totalRev.toLocaleString()}\n`;
       content += `TOTAL TRANSACTIONS: ${sales.length}\n`;
+    } else if (reportType === 'Customer') {
+      content += `CUSTOMER SOCIETY METRICS:\n`;
+      content += `TOTAL REGISTERED MEMBERS: ${customers?.length || 0}\n`;
+      const linkedSales = sales.filter(s => !!s.customerId).length;
+      content += `MEMBER ATTRIBUTED SALES: ${linkedSales} / ${sales.length}\n`;
+    } else if (reportType === 'Marketing') {
+      const totalDiscount = sales.reduce((acc, s) => acc + (s.discountAmount || 0), 0);
+      content += `MARKETING IMPACT AUDIT:\n`;
+      content += `TOTAL DISCOUNTS APPLIED: PHP ${totalDiscount.toLocaleString()}\n`;
+      content += `VOUCHER UTILIZATION COUNT: ${sales.filter(s => !!s.voucherApplied).length}\n`;
     } else if (reportType === 'Staff') {
       content += `STAFF PERFORMANCE BREAKDOWN:\n`;
       const staffMap: Record<string, { revenue: number, count: number }> = {};
@@ -96,16 +114,16 @@ export default function GenerateReportsPage() {
         staffMap[s.staffMemberId].count += 1;
       });
       Object.entries(staffMap).forEach(([id, data]) => {
-        content += `- ${id}: ₱${data.revenue.toLocaleString()} (${data.count} Sales)\n`;
+        content += `- ${id}: PHP ${data.revenue.toLocaleString()} (${data.count} Sales)\n`;
       });
     } else if (reportType === 'Inventory') {
       const totalStockVal = products.reduce((acc, p) => acc + (p.price * p.stock), 0);
       content += `TOTAL UNIQUE SKUS: ${products.length}\n`;
-      content += `ESTIMATED STOCK VALUE: ₱${totalStockVal.toLocaleString()}\n`;
+      content += `ESTIMATED STOCK VALUE: PHP ${totalStockVal.toLocaleString()}\n`;
     } else if (reportType === 'Transaction') {
       content += `COMPLETE TRANSACTION LEDGER:\n`;
       sales.forEach(s => {
-        content += `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | ₱${s.totalAmount.toLocaleString()} | ${s.paymentType}\n`;
+        content += `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | PHP ${s.totalAmount.toLocaleString()} | ${s.paymentType}\n`;
       });
     }
 
@@ -119,7 +137,7 @@ export default function GenerateReportsPage() {
     toast({ title: "Audit Saved", description: "Full digital ledger downloaded." });
   };
 
-  if (!mounted || isSalesLoading || isProductsLoading) {
+  if (!mounted || isSalesLoading || isProductsLoading || isCustomersLoading) {
     return (
       <Shell>
         <div className="h-screen w-full flex flex-col items-center justify-center gap-4">
@@ -163,7 +181,6 @@ export default function GenerateReportsPage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x border-t-0">
-              {/* Parameter 1: Category Selection */}
               <div className="p-6 space-y-3">
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-muted-foreground ml-1">Report Narrative</label>
                 <Select value={reportType} onValueChange={(val: ReportType) => setReportType(val)}>
@@ -175,11 +192,12 @@ export default function GenerateReportsPage() {
                     <SelectItem value="Financial" className="text-[10px] font-bold uppercase py-3">Financial Performance</SelectItem>
                     <SelectItem value="Inventory" className="text-[10px] font-bold uppercase py-3">Inventory Valuation</SelectItem>
                     <SelectItem value="Staff" className="text-[10px] font-bold uppercase py-3">Staff Performance</SelectItem>
+                    <SelectItem value="Customer" className="text-[10px] font-bold uppercase py-3">Customer Society</SelectItem>
+                    <SelectItem value="Marketing" className="text-[10px] font-bold uppercase py-3">Promotional Audit</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* Parameter 2: Audit Period */}
               <div className="p-6 space-y-3">
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-muted-foreground ml-1">Documentation Period</label>
                 <div className="h-12 px-6 bg-muted/20 rounded-xl flex items-center gap-4">
@@ -188,7 +206,6 @@ export default function GenerateReportsPage() {
                 </div>
               </div>
 
-              {/* Parameter 3: Document Status Info */}
               <div className="p-6 flex items-center gap-6">
                 <div className="size-12 rounded-xl bg-primary/5 flex items-center justify-center text-primary shrink-0 border border-primary/10">
                   <Info className="size-6" />
@@ -204,7 +221,7 @@ export default function GenerateReportsPage() {
 
         {/* Audit Document Preview */}
         <div className="flex-1 print:block flex justify-center">
-          <div className="bg-white text-black min-h-[1100px] w-full max-w-5xl shadow-2xl rounded-sm p-20 relative overflow-hidden print:p-0 print:shadow-none print:m-0 print-section border border-black/5 print:border-none">
+          <div className="bg-white text-black min-h-[1100px] h-full w-full max-w-5xl shadow-2xl rounded-sm p-20 relative overflow-visible print:p-0 print:shadow-none print:m-0 print-section border border-black/5 print:border-none">
             
             {/* Document Watermark */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] rotate-[-35deg] select-none no-print">
@@ -237,12 +254,15 @@ export default function GenerateReportsPage() {
 
               {/* Document Title */}
               <div className="text-center space-y-6 mb-20">
-                <h3 className="text-6xl font-bold uppercase tracking-tighter border-y-2 border-black/10 py-10">
-                  {reportType === 'Transaction' ? 'Operational Ledger' : `${reportType} Studio Audit`}
+                <h3 className="text-5xl md:text-6xl font-bold uppercase tracking-tighter border-y-2 border-black/10 py-10">
+                  {reportType === 'Transaction' ? 'Operational Ledger' : 
+                   reportType === 'Customer' ? 'Customer Society Audit' :
+                   reportType === 'Marketing' ? 'Promotional Performance' :
+                   `${reportType} Studio Audit`}
                 </h3>
                 <div className="flex items-center justify-center gap-8">
                   <div className="h-px w-20 bg-black/10" />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.5em] opacity-40">Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.5em] opacity-40">Documentation Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
                   <div className="h-px w-20 bg-black/10" />
                 </div>
               </div>
@@ -277,6 +297,100 @@ export default function GenerateReportsPage() {
                         <div className="flex justify-between border-b border-black/5 pb-4"><span>Digital Channel (GCash/Maya)</span><span>₱{sales?.filter(s => s.paymentType !== 'Cash').reduce((acc, s) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
                         <div className="flex justify-between border-b border-black/5 pb-4"><span>Vault Liquidity (Cash)</span><span>₱{sales?.filter(s => s.paymentType === 'Cash').reduce((acc, s) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
                      </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Customer Society Report */}
+              {reportType === 'Customer' && (
+                <div className="space-y-16 animate-in fade-in duration-700">
+                  <div className="grid grid-cols-2 gap-12">
+                    <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl">
+                      <Users2 className="size-10 mx-auto mb-4 text-primary" />
+                      <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Registered Society Members</p>
+                      <p className="text-5xl font-bold tracking-tighter font-mono">{customers?.length || 0}</p>
+                    </div>
+                    <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
+                      <Activity className="size-10 mx-auto mb-4 text-primary" />
+                      <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Member Sales Attribution</p>
+                      <p className="text-5xl font-bold tracking-tighter font-mono">
+                         {Math.round(((sales?.filter(s => !!s.customerId).length || 0) / (sales?.length || 1)) * 100)}%
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-10">
+                    <h4 className="text-[12px] font-bold uppercase tracking-[0.5em] border-b-2 border-black pb-4">Premium Membership Registry</h4>
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest bg-black/5">
+                          <th className="py-6 px-4">Member Identity</th>
+                          <th className="py-6 px-4">Registry Date</th>
+                          <th className="py-6 px-4 text-right">Lifetime Contribution</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {customers?.slice(0, 10).map(c => {
+                          const lifetime = sales?.filter(s => s.customerId === c.email).reduce((acc, s) => acc + s.totalAmount, 0) || 0;
+                          return (
+                            <tr key={c.id} className="border-b border-black/5 text-[12px] font-bold">
+                              <td className="py-6 px-4 uppercase tracking-widest">{c.firstName} {c.lastName}</td>
+                              <td className="py-6 px-4 opacity-40">{format(new Date(c.createdAt), 'MMM dd, yyyy')}</td>
+                              <td className="py-6 px-4 text-right font-mono">₱{lifetime.toLocaleString()}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Marketing Report */}
+              {reportType === 'Marketing' && (
+                <div className="space-y-16 animate-in fade-in duration-700">
+                  <div className="grid grid-cols-2 gap-12">
+                    <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl">
+                      <TicketPercent className="size-10 mx-auto mb-4 text-primary" />
+                      <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Total Promotional Deduction</p>
+                      <p className="text-5xl font-bold tracking-tighter font-mono">₱{sales?.reduce((acc, s) => acc + (s.discountAmount || 0), 0).toLocaleString()}</p>
+                    </div>
+                    <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
+                      <Briefcase className="size-10 mx-auto mb-4 text-primary" />
+                      <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Voucher Redemptions</p>
+                      <p className="text-5xl font-bold tracking-tighter font-mono">
+                         {sales?.filter(s => !!s.voucherApplied).length || 0}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-10">
+                    <h4 className="text-[12px] font-bold uppercase tracking-[0.5em] border-b-2 border-black pb-4">Promotional Code Ledger</h4>
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest bg-black/5">
+                          <th className="py-6 px-4">Voucher Identifier</th>
+                          <th className="py-6 px-4 text-center">Frequency</th>
+                          <th className="py-6 px-4 text-right">Adjustment Yield</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(sales?.reduce((acc, s) => {
+                          if (s.voucherApplied) {
+                            if (!acc[s.voucherApplied]) acc[s.voucherApplied] = { count: 0, total: 0 };
+                            acc[s.voucherApplied].count += 1;
+                            acc[s.voucherApplied].total += s.discountAmount || 0;
+                          }
+                          return acc;
+                        }, {} as Record<string, { count: number, total: number }>) || {}).map(([code, data]) => (
+                          <tr key={code} className="border-b border-black/5 text-[12px] font-bold">
+                            <td className="py-6 px-4 font-mono uppercase">{code}</td>
+                            <td className="py-6 px-4 text-center">{data.count} USES</td>
+                            <td className="py-6 px-4 text-right font-mono">₱{data.total.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}

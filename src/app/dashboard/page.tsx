@@ -20,7 +20,8 @@ import {
   PackageSearch,
   ImageIcon,
   TicketPercent,
-  RefreshCw
+  RefreshCw,
+  Coins
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -62,7 +63,8 @@ export default function DashboardPage() {
 
   // Voucher & Discount State
   const [voucherCode, setVoucherCode] = useState('');
-  const [discountAmount, setDiscountAmount] = useState(0);
+  const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [isVoucherApplied, setIsVoucherApplied] = useState(false);
 
   const [showCashDialog, setShowCashDialog] = useState(false);
   const [showRefDialog, setShowRefDialog] = useState(false);
@@ -116,27 +118,18 @@ export default function DashboardPage() {
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   
-  // Calculate discounts based on code
   const applyVoucher = (code: string) => {
-    const cleanCode = code.trim().toUpperCase();
-    if (cleanCode === 'SAVE10') {
-      setDiscountAmount(subtotal * 0.1);
-      toast({ title: "Promotion Applied", description: "10% Loyalty discount deducted." });
-    } else if (cleanCode.startsWith('HADRICO-')) {
-      setDiscountAmount(subtotal * 0.15); // Auto-generated codes get 15%
-      toast({ title: "Boutique Discount", description: "15% Studio Voucher applied." });
-    } else {
-      setDiscountAmount(0);
-      if (cleanCode) toast({ variant: "destructive", title: "Invalid Code", description: "Voucher not recognized in registry." });
-    }
+    if (!code.trim()) return;
+    setIsVoucherApplied(true);
+    toast({ title: "Voucher Identified", description: "Enter manual adjustment amount." });
   };
 
   const generateVoucher = () => {
     const random = Math.random().toString(36).substring(2, 6).toUpperCase();
     const newCode = `HADRICO-${random}`;
     setVoucherCode(newCode);
-    setDiscountAmount(subtotal * 0.15);
-    toast({ title: "Voucher Generated", description: `Active Code: ${newCode}` });
+    setIsVoucherApplied(true);
+    toast({ title: "Voucher Generated", description: `Active Code: ${newCode}. Please enter adjustment amount.` });
   };
 
   const finalTotal = Math.max(0, subtotal - discountAmount);
@@ -211,6 +204,7 @@ export default function DashboardPage() {
     setCart([]);
     setVoucherCode('');
     setDiscountAmount(0);
+    setIsVoucherApplied(false);
     setShowCashDialog(false);
     setShowRefDialog(false);
     setCashTendered('');
@@ -395,6 +389,7 @@ export default function DashboardPage() {
                     <RefreshCw className="size-2.5 mr-1.5" /> Auto-Generate Code
                   </Button>
                 </div>
+                
                 <div className="flex gap-2">
                   <Input 
                     placeholder="ENTER VOUCHER CODE..." 
@@ -406,9 +401,28 @@ export default function DashboardPage() {
                     className="h-10 bg-black text-white text-[9px] font-bold uppercase tracking-widest rounded-lg px-6"
                     onClick={() => applyVoucher(voucherCode)}
                   >
-                    Apply
+                    Identify
                   </Button>
                 </div>
+
+                {isVoucherApplied && (
+                  <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className="space-y-2 p-4 bg-primary/5 border border-primary/20 rounded-xl">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Coins className="size-3 text-primary" />
+                        <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-primary">Adjustment Amount (₱)</span>
+                      </div>
+                      <Input 
+                        type="number"
+                        placeholder="ENTER PHP DISCOUNT..." 
+                        value={discountAmount || ''}
+                        onChange={(e) => setDiscountAmount(Number(e.target.value))}
+                        className="h-12 bg-white border-primary/30 rounded-lg text-lg font-bold font-mono focus-visible:ring-primary/40 text-black text-center"
+                      />
+                      <p className="text-[7px] font-bold uppercase text-muted-foreground/60 text-center tracking-widest">Amount will be deducted from gross settlement</p>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -440,7 +454,7 @@ export default function DashboardPage() {
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-primary">
-                    <span className="flex items-center gap-2"><TicketPercent className="size-3" /> Voucher Applied</span>
+                    <span className="flex items-center gap-2"><TicketPercent className="size-3" /> Manual Adjustment ({voucherCode || 'STUDIO'})</span>
                     <span className="font-mono">-₱{discountAmount.toLocaleString()}</span>
                   </div>
                 )}

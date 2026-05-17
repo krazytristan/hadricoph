@@ -18,7 +18,9 @@ import {
   Loader2,
   PlusCircle,
   PackageSearch,
-  ImageIcon
+  ImageIcon,
+  TicketPercent,
+  RefreshCw
 } from 'lucide-react';
 import { Product, CartItem, ProductCategory, StaffMember } from '../types';
 import { useToast } from '@/hooks/use-toast';
@@ -43,6 +45,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
 const CATEGORIES: ProductCategory[] = ['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'];
 
@@ -56,6 +59,10 @@ export default function DashboardPage() {
   const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
+
+  // Voucher & Discount State
+  const [voucherCode, setVoucherCode] = useState('');
+  const [discountAmount, setDiscountAmount] = useState(0);
 
   const [showCashDialog, setShowCashDialog] = useState(false);
   const [showRefDialog, setShowRefDialog] = useState(false);
@@ -108,7 +115,32 @@ export default function DashboardPage() {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const changeDue = Math.max(0, (Number(cashTendered) || 0) - subtotal);
+  
+  // Calculate discounts based on code
+  const applyVoucher = (code: string) => {
+    const cleanCode = code.trim().toUpperCase();
+    if (cleanCode === 'SAVE10') {
+      setDiscountAmount(subtotal * 0.1);
+      toast({ title: "Promotion Applied", description: "10% Loyalty discount deducted." });
+    } else if (cleanCode.startsWith('HADRICO-')) {
+      setDiscountAmount(subtotal * 0.15); // Auto-generated codes get 15%
+      toast({ title: "Boutique Discount", description: "15% Studio Voucher applied." });
+    } else {
+      setDiscountAmount(0);
+      if (cleanCode) toast({ variant: "destructive", title: "Invalid Code", description: "Voucher not recognized in registry." });
+    }
+  };
+
+  const generateVoucher = () => {
+    const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const newCode = `HADRICO-${random}`;
+    setVoucherCode(newCode);
+    setDiscountAmount(subtotal * 0.15);
+    toast({ title: "Voucher Generated", description: `Active Code: ${newCode}` });
+  };
+
+  const finalTotal = Math.max(0, subtotal - discountAmount);
+  const changeDue = Math.max(0, (Number(cashTendered) || 0) - finalTotal);
 
   useEffect(() => {
     async function fetchAiSuggestions() {
@@ -143,14 +175,15 @@ export default function DashboardPage() {
       transactionDateTime: new Date().toISOString(),
       staffMemberId: user.email || user.uid,
       subtotalAmount: subtotal,
-      discountAmount: 0,
-      totalAmount: subtotal,
+      discountAmount: discountAmount,
+      totalAmount: finalTotal,
       totalQuantity: cart.reduce((acc, item) => acc + item.quantity, 0),
       paymentType: method,
       status: 'Completed',
-      amountTendered: tendered !== undefined ? tendered : subtotal,
+      amountTendered: tendered !== undefined ? tendered : finalTotal,
       changeDue: change !== undefined ? change : 0,
-      referenceNumber: reference || null
+      referenceNumber: reference || null,
+      voucherApplied: voucherCode || null
     }, { merge: true });
 
     cart.forEach(item => {
@@ -176,6 +209,8 @@ export default function DashboardPage() {
 
     toast({ title: "Checkout Success", description: `Transaction ID: ${transactionId}` });
     setCart([]);
+    setVoucherCode('');
+    setDiscountAmount(0);
     setShowCashDialog(false);
     setShowRefDialog(false);
     setCashTendered('');
@@ -187,7 +222,7 @@ export default function DashboardPage() {
     <Shell>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full max-w-full">
         {/* Left: Inventory Section */}
-        <div className="lg:col-span-8 flex flex-col gap-6">
+        <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-6">
           <div className="flex flex-col sm:flex-row gap-6 justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-border">
             <div className="relative w-full sm:w-80">
               <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/50" />
@@ -238,7 +273,7 @@ export default function DashboardPage() {
                 <Table>
                   <TableHeader className="bg-muted/10 border-b">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="px-8 py-5 text-[9px] uppercase font-bold text-muted-foreground tracking-widest min-w-[350px]">Product Identity</TableHead>
+                      <TableHead className="px-8 py-5 text-[9px] uppercase font-bold text-muted-foreground tracking-widest min-w-[300px]">Product Identity</TableHead>
                       <TableHead className="text-right text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Unit Price</TableHead>
                       <TableHead className="text-center text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Available</TableHead>
                       <TableHead className="text-right px-8 text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Action</TableHead>
@@ -298,7 +333,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right: Session Cart Section */}
-        <div className="lg:col-span-4 flex flex-col gap-6">
+        <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-6">
           <Card className="rounded-2xl shadow-2xl flex flex-col h-[calc(100vh-6rem)] bg-white overflow-hidden border border-border">
             {/* Cart Header */}
             <div className="px-8 py-8 bg-black text-white flex items-center justify-between shrink-0">
@@ -310,7 +345,7 @@ export default function DashboardPage() {
             </div>
             
             {/* Scrollable Items */}
-            <ScrollArea className="flex-1 p-8">
+            <ScrollArea className="flex-1 p-6">
               {cart.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-8 py-48 opacity-10">
                   <ShoppingBag className="size-20" />
@@ -319,8 +354,8 @@ export default function DashboardPage() {
               ) : (
                 <div className="space-y-4">
                   {cart.map(item => (
-                    <div key={item.id} className="group p-5 flex gap-5 border border-border rounded-xl bg-white transition-all hover:border-primary/50 hover:shadow-lg">
-                      <div className="size-16 rounded-lg bg-muted/50 overflow-hidden shrink-0 border border-border/30">
+                    <div key={item.id} className="group p-4 flex gap-4 border border-border rounded-xl bg-white transition-all hover:border-primary/50 hover:shadow-lg">
+                      <div className="size-14 rounded-lg bg-muted/50 overflow-hidden shrink-0 border border-border/30">
                         {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="object-cover w-full h-full" /> : <ImageIcon className="size-5 m-auto text-muted-foreground/10" />}
                       </div>
                       <div className="flex-1 flex flex-col justify-between min-w-0">
@@ -328,13 +363,13 @@ export default function DashboardPage() {
                           <h4 className="text-[10px] font-bold uppercase tracking-tight text-black truncate">{item.name}</h4>
                           <button onClick={() => removeFromCart(item.id)} className="text-muted-foreground/30 hover:text-destructive transition-colors"><Trash2 className="size-4" /></button>
                         </div>
-                        <div className="flex items-center justify-between mt-3">
-                          <div className="flex items-center gap-4 bg-muted/30 rounded-full p-1.5 border border-black/5">
-                            <Button variant="ghost" size="icon" className="size-6 rounded-full text-muted-foreground hover:bg-white" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-3" /></Button>
-                            <span className="text-[11px] font-bold w-4 text-center text-black">{item.quantity}</span>
-                            <Button variant="ghost" size="icon" className="size-6 rounded-full text-black hover:bg-white" onClick={() => updateQuantity(item.id, 1)}><Plus className="size-3" /></Button>
+                        <div className="flex items-center justify-between mt-2">
+                          <div className="flex items-center gap-4 bg-muted/30 rounded-full p-1 border border-black/5">
+                            <Button variant="ghost" size="icon" className="size-5 rounded-full text-muted-foreground hover:bg-white" onClick={() => updateQuantity(item.id, -1)}><Minus className="size-2" /></Button>
+                            <span className="text-[10px] font-bold w-4 text-center text-black">{item.quantity}</span>
+                            <Button variant="ghost" size="icon" className="size-5 rounded-full text-black hover:bg-white" onClick={() => updateQuantity(item.id, 1)}><Plus className="size-2" /></Button>
                           </div>
-                          <span className="text-[12px] font-bold text-black font-mono">₱{(item.price * item.quantity).toLocaleString()}</span>
+                          <span className="text-[11px] font-bold text-black font-mono">₱{(item.price * item.quantity).toLocaleString()}</span>
                         </div>
                       </div>
                     </div>
@@ -343,9 +378,43 @@ export default function DashboardPage() {
               )}
             </ScrollArea>
 
-            {/* AI Suggestion Banner */}
+            {/* Voucher & Promotions Section */}
             {cart.length > 0 && (
-              <div className="px-8 py-4 bg-primary/5 border-y border-primary/10 space-y-2 shrink-0">
+              <div className="p-6 bg-muted/5 border-y border-border space-y-4 shrink-0">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <TicketPercent className="size-3.5 text-primary" />
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Promotional Credits</span>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-7 px-3 text-[8px] font-bold uppercase tracking-tighter text-primary hover:bg-primary/10 rounded-full"
+                    onClick={generateVoucher}
+                  >
+                    <RefreshCw className="size-2.5 mr-1.5" /> Auto-Generate Code
+                  </Button>
+                </div>
+                <div className="flex gap-2">
+                  <Input 
+                    placeholder="ENTER VOUCHER CODE..." 
+                    value={voucherCode}
+                    onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                    className="h-10 bg-white border-border rounded-lg text-[9px] font-bold uppercase tracking-widest placeholder:opacity-30 focus-visible:ring-primary/20"
+                  />
+                  <Button 
+                    className="h-10 bg-black text-white text-[9px] font-bold uppercase tracking-widest rounded-lg px-6"
+                    onClick={() => applyVoucher(voucherCode)}
+                  >
+                    Apply
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* AI Suggestion Banner */}
+            {cart.length > 0 && !discountAmount && (
+              <div className="px-8 py-4 bg-primary/5 border-b border-primary/10 space-y-2 shrink-0">
                 <div className="flex items-center gap-3">
                   <Sparkles className="size-3 text-primary" />
                   <p className="text-[8px] font-bold uppercase tracking-[0.5em] text-primary/70">Intelligence Suggestions</p>
@@ -363,36 +432,49 @@ export default function DashboardPage() {
             )}
 
             {/* Cart Footer / Totals */}
-            <div className="bg-black p-10 space-y-10 shrink-0">
-              <div className="flex justify-between items-end">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-white/40">Total Settlement</span>
-                  <div className="text-[8px] font-bold text-primary/60 uppercase tracking-widest">Transaction Verified</div>
+            <div className="bg-black p-8 space-y-6 shrink-0">
+              <div className="space-y-3">
+                <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-white/40">
+                  <span>Gross Subtotal</span>
+                  <span className="font-mono">₱{subtotal.toLocaleString()}</span>
                 </div>
-                <span className="text-5xl font-bold text-primary tracking-tighter">₱{subtotal.toLocaleString()}</span>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-primary">
+                    <span className="flex items-center gap-2"><TicketPercent className="size-3" /> Voucher Applied</span>
+                    <span className="font-mono">-₱{discountAmount.toLocaleString()}</span>
+                  </div>
+                )}
+                <Separator className="bg-white/10" />
+                <div className="flex justify-between items-end pt-2">
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-white/40">Total Settlement</span>
+                    <div className="text-[8px] font-bold text-primary/60 uppercase tracking-widest">Auth Required</div>
+                  </div>
+                  <span className="text-4xl font-bold text-primary tracking-tighter">₱{finalTotal.toLocaleString()}</span>
+                </div>
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <Button 
-                  className="h-16 bg-[#222] text-white font-bold uppercase text-[10px] tracking-[0.3em] hover:bg-[#333] transition-all rounded-xl border border-white/5" 
+                  className="h-14 bg-[#222] text-white font-bold uppercase text-[9px] tracking-[0.2em] hover:bg-[#333] transition-all rounded-xl border border-white/5" 
                   disabled={cart.length === 0} 
                   onClick={() => setShowCashDialog(true)}
                 >
                   Pay Cash
                 </Button>
                 <Button 
-                  className="h-16 bg-[#0051C3] text-white font-bold uppercase text-[10px] tracking-[0.3em] hover:bg-[#0066FF] transition-all rounded-xl border-none shadow-xl shadow-blue-900/20" 
+                  className="h-14 bg-[#0051C3] text-white font-bold uppercase text-[9px] tracking-[0.2em] hover:bg-[#0066FF] transition-all rounded-xl border-none shadow-xl shadow-blue-900/20" 
                   disabled={cart.length === 0} 
                   onClick={() => { setTempPaymentMethod('GCash'); setShowRefDialog(true); }}
                 >
                   GCash
                 </Button>
                 <Button 
-                  className="h-16 col-span-2 bg-emerald-700 text-white font-bold uppercase text-[10px] tracking-[0.3em] hover:bg-emerald-600 transition-all rounded-xl border-none" 
+                  className="h-14 col-span-2 bg-emerald-700 text-white font-bold uppercase text-[9px] tracking-[0.2em] hover:bg-emerald-600 transition-all rounded-xl border-none" 
                   disabled={cart.length === 0} 
                   onClick={() => { setTempPaymentMethod('Maya'); setShowRefDialog(true); }}
                 >
-                  Maya Terminal Terminal
+                  Maya Digital Settlement
                 </Button>
               </div>
             </div>
@@ -407,7 +489,7 @@ export default function DashboardPage() {
           <div className="space-y-10 py-10">
             <div className="flex justify-between items-center pb-8 border-b border-dashed border-black/10">
               <span className="text-[10px] font-bold uppercase tracking-widest opacity-40">Amount Due</span>
-              <span className="text-4xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
+              <span className="text-4xl font-bold text-primary">₱{finalTotal.toLocaleString()}</span>
             </div>
             <div className="space-y-4">
               <Label className="text-[10px] font-bold uppercase tracking-widest opacity-40">Tendered Amount</Label>
@@ -416,17 +498,17 @@ export default function DashboardPage() {
                 placeholder="0.00" 
                 value={cashTendered} 
                 onChange={(e) => setCashTendered(e.target.value)} 
-                className="h-24 text-5xl font-bold border-2 border-black rounded-none focus-visible:ring-primary text-black px-8" 
+                className="h-20 text-4xl font-bold border-2 border-black rounded-none focus-visible:ring-primary text-black px-8" 
                 autoFocus 
               />
             </div>
-            <div className="p-10 bg-muted/20 border border-black/10 flex justify-between items-center">
+            <div className="p-8 bg-muted/20 border border-black/10 flex justify-between items-center">
               <span className="text-[10px] font-bold uppercase tracking-widest opacity-50">Change Due</span>
-              <span className="text-5xl font-bold text-black font-mono">₱{changeDue.toLocaleString()}</span>
+              <span className="text-4xl font-bold text-black font-mono">₱{changeDue.toLocaleString()}</span>
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full h-16 bg-black text-white font-bold uppercase text-[11px] tracking-[0.3em] rounded-none hover:bg-primary hover:text-black transition-all" disabled={!cashTendered || Number(cashTendered) < subtotal} onClick={() => handleCheckout('Cash', Number(cashTendered), changeDue)}>Authorize & Complete Sale</Button>
+            <Button className="w-full h-16 bg-black text-white font-bold uppercase text-[11px] tracking-[0.3em] rounded-none hover:bg-primary hover:text-black transition-all" disabled={!cashTendered || Number(cashTendered) < finalTotal} onClick={() => handleCheckout('Cash', Number(cashTendered), changeDue)}>Authorize & Complete Sale</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -438,7 +520,7 @@ export default function DashboardPage() {
           <div className="space-y-12 py-12">
             <div className="flex justify-between items-center pb-8 border-b border-dashed border-black/10">
               <span className="text-[10px] font-bold uppercase tracking-widest opacity-40">Settlement Amount</span>
-              <span className="text-4xl font-bold text-primary">₱{subtotal.toLocaleString()}</span>
+              <span className="text-4xl font-bold text-primary">₱{finalTotal.toLocaleString()}</span>
             </div>
             <div className="space-y-4">
               <Label className="text-[10px] font-bold uppercase tracking-widest opacity-40">Digital Reference / Trace ID</Label>
@@ -452,7 +534,7 @@ export default function DashboardPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full h-16 bg-black text-white font-bold uppercase text-[11px] tracking-[0.3em] rounded-none hover:bg-primary hover:text-black transition-all" disabled={!refNumber || refNumber.length < 4} onClick={() => tempPaymentMethod && handleCheckout(tempPaymentMethod, subtotal, 0, refNumber)}>Confirm Authorization</Button>
+            <Button className="w-full h-16 bg-black text-white font-bold uppercase text-[11px] tracking-[0.3em] rounded-none hover:bg-primary hover:text-black transition-all" disabled={!refNumber || refNumber.length < 4} onClick={() => tempPaymentMethod && handleCheckout(tempPaymentMethod, finalTotal, 0, refNumber)}>Confirm Authorization</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { 
   Printer, 
   Download, 
@@ -117,8 +116,8 @@ export default function GenerateReportsPage() {
   return (
     <Shell>
       <div className="h-full flex flex-col no-print overflow-hidden">
-        {/* Integrated Control Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8 shrink-0 px-2">
+        {/* Integrated Seamless Control Bar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-12 shrink-0 px-2">
           <div className="space-y-1">
             <h1 className="text-xl font-bold uppercase tracking-tighter flex items-center gap-3 text-black">
               <ShieldCheck className="size-5 text-primary" /> Operational Audit
@@ -126,7 +125,7 @@ export default function GenerateReportsPage() {
             <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-[0.2em] opacity-60">Verified Documentation Template</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-8">
             <div className="flex items-center gap-3">
               <Settings2 className="size-3.5 text-primary/50" />
               <Select value={reportType} onValueChange={(val: ReportType) => setReportType(val)}>
@@ -151,12 +150,12 @@ export default function GenerateReportsPage() {
               <span className="text-[10px] font-bold text-black uppercase tracking-widest">{format(new Date(), 'MMMM yyyy')}</span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button variant="outline" className="rounded-xl h-10 px-6 bg-white border-black/10 hover:bg-muted transition-all" onClick={handleSaveAudit}>
-                <Download className="size-3.5 mr-2.5 text-primary" />
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" className="h-10 px-4 text-muted-foreground hover:text-black transition-all" onClick={handleSaveAudit}>
+                <Download className="size-3.5 mr-2 text-primary" />
                 <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Save Ledger</span>
               </Button>
-              <Button className="rounded-xl h-10 px-8 bg-black text-white hover:bg-primary hover:text-black transition-all shadow-xl" onClick={handlePrint}>
+              <Button className="rounded-full h-10 px-8 bg-black text-white hover:bg-primary hover:text-black transition-all shadow-xl" onClick={handlePrint}>
                 <Printer className="size-3.5 mr-2.5" />
                 <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Physical Copy</span>
               </Button>
@@ -164,10 +163,10 @@ export default function GenerateReportsPage() {
           </div>
         </div>
 
-        {/* Floating Template View */}
-        <div className="flex-1 relative bg-white overflow-hidden rounded-t-[2rem]">
+        {/* Pure Template Canvas - Auto Fit */}
+        <div className="flex-1 relative bg-white overflow-hidden">
           <ScrollArea className="h-full w-full scrollbar-hide">
-            <div className="py-12 px-6 flex justify-center bg-white">
+            <div className="py-4 flex justify-center bg-white">
               <DocumentContent 
                 reportType={reportType} 
                 sales={sales || []} 
@@ -196,7 +195,7 @@ export default function GenerateReportsPage() {
 
 function DocumentContent({ reportType, sales, products, customers, staffProfile }: any) {
   return (
-    <div className="bg-white text-black w-full max-w-4xl mx-auto py-12 px-6 md:px-12 relative overflow-visible print-section print:px-0">
+    <div className="bg-white text-black w-full max-w-5xl mx-auto py-12 px-6 md:px-12 relative overflow-visible print-section print:px-0">
       {/* Document Watermark */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.02] rotate-[-35deg] select-none no-print">
         <h1 className="text-[120px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO STUDIO</h1>

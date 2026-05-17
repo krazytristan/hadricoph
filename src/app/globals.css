@@ -52,14 +52,15 @@
 @layer base {
   * {
     @apply border-border;
+    scrollbar-width: none !important; /* Firefox Hide Scrollbar */
   }
   
   html, body {
     @apply bg-background text-foreground antialiased;
-    scrollbar-width: none !important; /* Hide scrollbars for Firefox */
+    overflow-x: hidden;
   }
 
-  /* Hide scrollbars for Chrome, Safari and Opera */
+  /* Global Scrollbar Suppression for Chrome/Safari/Opera */
   ::-webkit-scrollbar {
     display: none !important;
   }
@@ -85,8 +86,8 @@
   }
 
   /* CRITICAL: Aggressive Print Reset to prevent blank pages and truncated data */
-  /* We target all possible overflow-limiting layers to ensure the document can expand to its full length */
-  html, body, #__next, [data-radix-scroll-area-viewport], main, section, div, [role="main"], [data-sidebar-content], [data-radix-scroll-area-content] {
+  /* We target all possible layout layers to ensure the document can expand to its full length */
+  html, body, #__next, [data-radix-scroll-area-viewport], main, section, div, [role="main"], [data-sidebar-content], [data-radix-scroll-area-content], .shell-container {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
@@ -107,6 +108,7 @@
     display: block !important;
     visibility: visible !important;
     width: 100% !important;
+    max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;

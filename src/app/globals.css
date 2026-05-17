@@ -85,9 +85,9 @@
     display: none !important;
   }
 
-  /* CRITICAL: Aggressive Print Reset to prevent blank pages and truncated data */
-  /* We target all possible layout layers to ensure the document can expand to its full length */
-  html, body, #__next, [data-radix-scroll-area-viewport], main, section, div, [role="main"], [data-sidebar-content], [data-radix-scroll-area-content], .shell-container {
+  /* CRITICAL: Aggressive Print Reset targeting only layout layers */
+  /* This prevents blank pages by allowing the document to grow naturally */
+  html, body, #__next, [data-radix-scroll-area-viewport], main, [role="main"], [data-sidebar-content], [data-radix-scroll-area-content], .shell-container {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
@@ -103,7 +103,7 @@
     border: none !important;
   }
 
-  /* Target the specific printable section specifically */
+  /* Ensure the printable section is visible and properly formatted */
   .print-section {
     display: block !important;
     visibility: visible !important;
@@ -114,12 +114,19 @@
     border: none !important;
     background: white !important;
     overflow: visible !important;
+    position: relative !important;
   }
 
-  /* Prevent page breaks inside audit items or table rows */
-  tr, .audit-item, .card-print, table, .print-break-inside-avoid {
+  /* Prevent page breaks inside logical units, but allow tables to paginate */
+  tr, .audit-item, .card-print, .print-break-inside-avoid {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+  }
+
+  /* Allow tables to break across pages properly */
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
   }
 
   /* High-fidelity color preservation for branding */

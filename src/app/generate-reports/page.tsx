@@ -179,8 +179,8 @@ export default function GenerateReportsPage() {
         </div>
       </div>
 
-      {/* Print Specific Container */}
-      <div className="hidden print:block fixed inset-0 z-[99999] bg-white w-full h-auto overflow-visible">
+      {/* Print Specific Container - Static for better multi-page support */}
+      <div className="hidden print:block bg-white w-full h-auto overflow-visible relative">
         <DocumentContent 
           reportType={reportType} 
           sales={sales || []} 
@@ -237,7 +237,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
         </div>
 
         {/* Dynamic Content */}
-        <div className="space-y-10 min-h-[400px]">
+        <div className="space-y-10">
           {reportType === 'Financial' && (
             <div className="space-y-12">
               <div className="grid grid-cols-3 gap-6">

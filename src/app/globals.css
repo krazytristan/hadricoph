@@ -79,21 +79,22 @@
     size: auto;
   }
 
-  /* Force display: none on everything except the print target */
-  body > *:not(.print-root) {
-    display: none !important;
-  }
-
   .no-print {
     display: none !important;
   }
 
-  /* Reset layout constraints for printing - CRITICAL FOR MULTI-PAGE */
-  html, body, #__next, [data-radix-portal] {
+  /* Reset layout constraints for printing - Ensures content shows and expands */
+  html, body {
     height: auto !important;
-    min-height: 0 !important;
     overflow: visible !important;
     background: white !important;
+  }
+
+  /* Force display on the main content and remove overflow-hidden from parents */
+  div, main, section {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
   }
 
   .print-section {

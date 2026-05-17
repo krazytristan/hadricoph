@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -10,16 +9,8 @@ import {
   Download, 
   Loader2, 
   Calendar, 
-  Info,
-  DollarSign,
-  TrendingUp,
-  ShieldCheck,
-  Users2,
-  Activity,
-  Layers,
-  Building2,
-  Settings2,
-  PieChart
+  ShieldCheck, 
+  Settings2 
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc, limit } from 'firebase/firestore';
@@ -91,24 +82,6 @@ export default function GenerateReportsPage() {
     } else if (reportType === 'Customer') {
       content += `CUSTOMER SOCIETY METRICS:\n`;
       content += `TOTAL REGISTERED MEMBERS: ${customers?.length || 0}\n`;
-      const linkedSales = sales.filter(s => !!s.customerId).length;
-      content += `MEMBER ATTRIBUTED SALES: ${linkedSales} / ${sales.length}\n`;
-    } else if (reportType === 'Marketing') {
-      const totalDiscount = sales.reduce((acc, s) => acc + (s.discountAmount || 0), 0);
-      content += `MARKETING IMPACT AUDIT:\n`;
-      content += `TOTAL DISCOUNTS APPLIED: PHP ${totalDiscount.toLocaleString()}\n`;
-      content += `VOUCHER UTILIZATION COUNT: ${sales.filter(s => !!s.voucherApplied).length}\n`;
-    } else if (reportType === 'Staff') {
-      content += `STAFF PERFORMANCE BREAKDOWN:\n`;
-      const staffMap: Record<string, { revenue: number, count: number }> = {};
-      sales.forEach(s => {
-        if (!staffMap[s.staffMemberId]) staffMap[s.staffMemberId] = { revenue: 0, count: 0 };
-        staffMap[s.staffMemberId].revenue += s.totalAmount;
-        staffMap[s.staffMemberId].count += 1;
-      });
-      Object.entries(staffMap).forEach(([id, data]) => {
-        content += `- ${id}: PHP ${data.revenue.toLocaleString()} (${data.count} Sales)\n`;
-      });
     } else if (reportType === 'Inventory') {
       const totalStockVal = products.reduce((acc, p) => acc + (p.price * p.stock), 0);
       content += `TOTAL UNIQUE SKUS: ${products.length}\n`;
@@ -135,7 +108,7 @@ export default function GenerateReportsPage() {
       <Shell>
         <div className="h-full w-full flex flex-col items-center justify-center gap-4">
           <Loader2 className="size-8 animate-spin text-primary" />
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground animate-pulse">Synchronizing Document Layer...</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Synchronizing Document Layer...</p>
         </div>
       </Shell>
     );
@@ -144,21 +117,20 @@ export default function GenerateReportsPage() {
   return (
     <Shell>
       <div className="h-full flex flex-col no-print overflow-hidden">
-        {/* Seamless Control Area - No Outer Box */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10 shrink-0 px-2">
+        {/* Integrated Control Bar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8 shrink-0 px-2">
           <div className="space-y-1">
             <h1 className="text-xl font-bold uppercase tracking-tighter flex items-center gap-3 text-black">
               <ShieldCheck className="size-5 text-primary" /> Operational Audit
             </h1>
-            <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-[0.2em] opacity-60">Verified Studio Performance Documentation</p>
+            <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-[0.2em] opacity-60">Verified Documentation Template</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            {/* Report Selection Dropdown - Seamless */}
-            <div className="flex items-center gap-3 px-2">
+          <div className="flex flex-wrap items-center gap-6">
+            <div className="flex items-center gap-3">
               <Settings2 className="size-3.5 text-primary/50" />
               <Select value={reportType} onValueChange={(val: ReportType) => setReportType(val)}>
-                <SelectTrigger className="h-8 w-[220px] bg-transparent border-none text-[10px] font-bold uppercase tracking-widest p-0 focus:ring-0 text-black">
+                <SelectTrigger className="h-8 w-[200px] bg-transparent border-none text-[10px] font-bold uppercase tracking-widest p-0 focus:ring-0 text-black">
                   <SelectValue placeholder="Select Narrative" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -174,21 +146,17 @@ export default function GenerateReportsPage() {
               </Select>
             </div>
 
-            {/* Current Period Display - Seamless */}
-            <div className="flex items-center gap-3 px-2 h-12">
+            <div className="flex items-center gap-3 h-8">
               <Calendar className="size-3.5 text-primary/50" />
               <span className="text-[10px] font-bold text-black uppercase tracking-widest">{format(new Date(), 'MMMM yyyy')}</span>
             </div>
 
-            <div className="h-8 w-px bg-black/5 mx-2 hidden lg:block" />
-
-            {/* Export & Print Buttons */}
             <div className="flex items-center gap-2">
-              <Button variant="outline" className="rounded-xl h-12 px-6 bg-white border-black/10 hover:bg-muted transition-all shadow-sm" onClick={handleSaveAudit}>
+              <Button variant="outline" className="rounded-xl h-10 px-6 bg-white border-black/10 hover:bg-muted transition-all" onClick={handleSaveAudit}>
                 <Download className="size-3.5 mr-2.5 text-primary" />
                 <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Save Ledger</span>
               </Button>
-              <Button className="rounded-xl h-12 px-8 bg-black text-white hover:bg-primary hover:text-black transition-all shadow-xl" onClick={handlePrint}>
+              <Button className="rounded-xl h-10 px-8 bg-black text-white hover:bg-primary hover:text-black transition-all shadow-xl" onClick={handlePrint}>
                 <Printer className="size-3.5 mr-2.5" />
                 <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Physical Copy</span>
               </Button>
@@ -196,10 +164,10 @@ export default function GenerateReportsPage() {
           </div>
         </div>
 
-        {/* Scrollable Document Preview Area - No gray background */}
-        <div className="flex-1 relative bg-white overflow-hidden">
+        {/* Floating Template View */}
+        <div className="flex-1 relative bg-white overflow-hidden rounded-t-[2rem]">
           <ScrollArea className="h-full w-full scrollbar-hide">
-            <div className="p-12 md:p-16 flex justify-center">
+            <div className="py-12 px-6 flex justify-center bg-white">
               <DocumentContent 
                 reportType={reportType} 
                 sales={sales || []} 
@@ -212,7 +180,7 @@ export default function GenerateReportsPage() {
         </div>
       </div>
 
-      {/* Global Hidden Print Container (Fires on window.print()) */}
+      {/* Print Specific Container */}
       <div className="hidden print:block fixed inset-0 z-[99999] bg-white w-full h-auto overflow-visible">
         <DocumentContent 
           reportType={reportType} 
@@ -227,20 +195,18 @@ export default function GenerateReportsPage() {
 }
 
 function DocumentContent({ reportType, sales, products, customers, staffProfile }: any) {
-  const criticalStockCount = products?.filter((p: any) => p.stock < 10).length || 0;
-  
   return (
-    <div className="bg-white text-black min-h-[1056px] w-full max-w-[816px] p-16 relative overflow-visible print:p-0 print:shadow-none print:m-0 print-section border border-black/5 shadow-2xl rounded-sm">
+    <div className="bg-white text-black w-full max-w-4xl mx-auto py-12 px-6 md:px-12 relative overflow-visible print-section print:px-0">
       {/* Document Watermark */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.02] rotate-[-35deg] select-none no-print">
         <h1 className="text-[120px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO STUDIO</h1>
       </div>
 
-      <div className="relative z-10 print:static space-y-12">
-        {/* Official Header */}
+      <div className="relative z-10 space-y-12">
+        {/* Header */}
         <div className="flex justify-between items-start border-b-2 border-black pb-8">
           <div className="space-y-4">
-            <div className="w-12 h-12 bg-black text-primary flex items-center justify-center font-bold text-2xl rounded-lg shadow-lg">H</div>
+            <div className="w-12 h-12 bg-black text-primary flex items-center justify-center font-bold text-2xl rounded-lg">H</div>
             <div className="space-y-1">
               <h2 className="text-base font-bold uppercase tracking-tight leading-none text-black">HadriCo Clothing Ph</h2>
               <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-black/50 space-y-1 pt-2">
@@ -250,16 +216,15 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
             </div>
           </div>
           <div className="text-right space-y-3">
-            <Badge variant="outline" className="border-black text-black font-bold uppercase text-[7px] px-4 py-1 rounded-none tracking-[0.2em]">Audit Archive Copy</Badge>
+            <div className="inline-block border border-black text-black font-bold uppercase text-[7px] px-4 py-1 tracking-[0.2em]">Audit Archive Copy</div>
             <div className="text-[7px] font-bold uppercase tracking-[0.3em] space-y-1 opacity-40">
               <p>Reference: {format(new Date(), 'yyyy-MM-dd')}-AD-PH</p>
-              <p>System State: VERIFIED</p>
               <p>Generated: {format(new Date(), 'hh:mm a')}</p>
             </div>
           </div>
         </div>
 
-        {/* Document Title Section */}
+        {/* Title */}
         <div className="text-center space-y-2 py-8 border-y border-black/5">
           <h3 className="text-xl font-bold uppercase tracking-[0.1em] text-black">
             {reportType === 'Transaction' ? 'Operational Master Ledger' : 
@@ -272,8 +237,8 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
           <p className="text-[8px] font-bold uppercase tracking-[0.4em] opacity-40">Documentation Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
         </div>
 
-        {/* Dynamic Report Content - Specialized Logic per Type */}
-        <div className="space-y-10">
+        {/* Dynamic Content */}
+        <div className="space-y-10 min-h-[400px]">
           {reportType === 'Financial' && (
             <div className="space-y-12">
               <div className="grid grid-cols-3 gap-6">
@@ -296,10 +261,10 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
               <div className="space-y-6">
                  <h4 className="text-[9px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Revenue Integrity Breakdown</h4>
                  <div className="grid grid-cols-2 gap-x-12 gap-y-4 text-[9px] font-bold">
-                    <div className="flex justify-between border-b border-black/5 pb-1"><span>Voucher Deductions</span><span>₱{sales?.reduce((acc: any, s: any) => acc + (s.discountAmount || 0), 0).toLocaleString()}</span></div>
                     <div className="flex justify-between border-b border-black/5 pb-1"><span>Vault Liquidity (Cash)</span><span>₱{sales?.filter((s: any) => s.paymentType === 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
                     <div className="flex justify-between border-b border-black/5 pb-1"><span>Digital Channel (G/M)</span><span>₱{sales?.filter((s: any) => s.paymentType !== 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
-                    <div className="flex justify-between border-b border-black/5 pb-1"><span>Net Studio Growth</span><span>+12.5% vs Prev</span></div>
+                    <div className="flex justify-between border-b border-black/5 pb-1"><span>Voucher Deductions</span><span>₱{sales?.reduce((acc: any, s: any) => acc + (s.discountAmount || 0), 0).toLocaleString()}</span></div>
+                    <div className="flex justify-between border-b border-black/5 pb-1"><span>Net Growth Index</span><span>+12.5%</span></div>
                  </div>
               </div>
             </div>
@@ -314,20 +279,18 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
                     <th className="py-4 px-2">Audit Date</th>
                     <th className="py-4 px-2">Trace ID</th>
                     <th className="py-4 px-2 text-center">Items</th>
-                    <th className="py-4 px-2">Channel</th>
                     <th className="py-4 px-2 text-right">Settlement (PHP)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sales?.slice(0, 50).map((s: any) => (
-                    <tr key={s.id} className="border-b border-black/5 text-[8px] font-bold hover:bg-black/[0.01]">
-                      <td className="py-3 px-2">
-                        <div className="uppercase">{format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}</div>
-                        <div className="opacity-30 font-mono text-[7px]">{format(new Date(s.transactionDateTime), 'hh:mm a')}</div>
+                  {sales?.map((s: any) => (
+                    <tr key={s.id} className="border-b border-black/5 text-[8px] font-bold hover:bg-black/[0.01] print-break-inside-avoid">
+                      <td className="py-3 px-2 uppercase">
+                        {format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}
+                        <span className="block opacity-30 text-[7px] font-mono mt-0.5">{format(new Date(s.transactionDateTime), 'hh:mm a')}</span>
                       </td>
-                      <td className="py-3 px-2 font-mono uppercase opacity-60">{s.id}</td>
+                      <td className="py-3 px-2 font-mono opacity-60">{s.id}</td>
                       <td className="py-3 px-2 text-center">{s.totalQuantity || '1'}</td>
-                      <td className="py-3 px-2 uppercase opacity-40">{s.paymentType}</td>
                       <td className="py-3 px-2 text-right font-mono">₱{s.totalAmount.toLocaleString()}</td>
                     </tr>
                   ))}
@@ -351,65 +314,31 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
               <div className="space-y-6">
                 <h4 className="text-[9px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Critical Provision Warnings</h4>
-                {criticalStockCount > 0 ? (
-                  <table className="w-full text-left">
-                    <thead>
-                      <tr className="border-b border-black text-[8px] font-bold uppercase tracking-widest">
-                        <th className="py-3 px-2">Item Label</th>
-                        <th className="py-3 px-2">SKU Reference</th>
-                        <th className="py-3 px-2 text-right">Available Stock</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {products?.filter((p: any) => p.stock < 10).map((p: any) => (
-                        <tr key={p.id} className="border-b border-black/5 text-[9px] font-bold">
-                          <td className="py-3 px-2 uppercase">{p.name}</td>
-                          <td className="py-3 px-2 font-mono opacity-40">{p.sku || 'N/A'}</td>
-                          <td className="py-3 px-2 text-right text-red-600 uppercase">{p.stock} Units Remaining</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className="py-10 border border-dashed border-black/10 text-center rounded-lg bg-black/[0.01]">
-                    <p className="text-[8px] font-bold uppercase tracking-widest opacity-30">Full provision integrity maintained. No critical stock alerts.</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Customer society simple table */}
-          {reportType === 'Customer' && (
-            <div className="space-y-8">
-               <h4 className="text-[9px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Society Membership Registry</h4>
-               <table className="w-full text-left">
+                <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-black text-[8px] font-bold uppercase tracking-widest bg-black/[0.02]">
-                      <th className="py-4 px-2">Member Identity</th>
-                      <th className="py-4 px-2">Certified Since</th>
-                      <th className="py-4 px-2 text-right">Lifetime Contribution</th>
+                    <tr className="border-b border-black text-[8px] font-bold uppercase tracking-widest">
+                      <th className="py-3 px-2">Item Label</th>
+                      <th className="py-3 px-2">SKU Reference</th>
+                      <th className="py-3 px-2 text-right">Available Stock</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {customers?.slice(0, 30).map((c: any) => {
-                      const total = sales?.filter((s: any) => s.customerId === c.email).reduce((acc: any, s: any) => acc + s.totalAmount, 0) || 0;
-                      return (
-                        <tr key={c.id} className="border-b border-black/5 text-[8px] font-bold">
-                          <td className="py-3 px-2 uppercase">{c.firstName} {c.lastName} <br/><span className="text-[6px] opacity-30 font-mono">{c.email}</span></td>
-                          <td className="py-3 px-2 uppercase opacity-40">{format(new Date(c.createdAt), 'MMM dd, yyyy')}</td>
-                          <td className="py-3 px-2 text-right font-mono">₱{total.toLocaleString()}</td>
-                        </tr>
-                      );
-                    })}
+                    {products?.filter((p: any) => p.stock < 10).map((p: any) => (
+                      <tr key={p.id} className="border-b border-black/5 text-[9px] font-bold print-break-inside-avoid">
+                        <td className="py-3 px-2 uppercase">{p.name}</td>
+                        <td className="py-3 px-2 font-mono opacity-40">{p.sku || 'N/A'}</td>
+                        <td className="py-3 px-2 text-right text-red-600 uppercase">{p.stock} Units</td>
+                      </tr>
+                    ))}
                   </tbody>
-               </table>
+                </table>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Document Certification Footer */}
-        <div className="pt-24 space-y-12 print:break-inside-avoid">
+        {/* Certification Footer */}
+        <div className="pt-24 space-y-12 print-break-inside-avoid">
           <div className="grid grid-cols-2 gap-20">
             <div className="space-y-4">
               <div className="border-b border-black w-full" />
@@ -422,7 +351,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
                <div className="px-6 py-3 border-2 border-black text-[7px] font-bold uppercase tracking-[0.4em] text-center leading-relaxed">
                  OFFICIAL AUDIT <br /> CERTIFIED
                </div>
-               <p className="text-[6px] font-bold uppercase tracking-widest opacity-30 text-right leading-loose">
+               <p className="text-[6px] font-bold uppercase tracking-widest opacity-30 text-right">
                  Electronically verified and archived via <br /> HadriCo Studio Operational Portal
                </p>
             </div>

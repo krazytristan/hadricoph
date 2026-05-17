@@ -147,7 +147,7 @@ export default function GenerateReportsPage() {
         {/* Seamless Control Area - No Outer Box */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10 shrink-0 px-2">
           <div className="space-y-1">
-            <h1 className="text-xl font-bold uppercase tracking-tighter flex items-center gap-3">
+            <h1 className="text-xl font-bold uppercase tracking-tighter flex items-center gap-3 text-black">
               <ShieldCheck className="size-5 text-primary" /> Operational Audit
             </h1>
             <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-[0.2em] opacity-60">Verified Studio Performance Documentation</p>
@@ -158,7 +158,7 @@ export default function GenerateReportsPage() {
             <div className="flex items-center gap-3 px-2">
               <Settings2 className="size-3.5 text-primary/50" />
               <Select value={reportType} onValueChange={(val: ReportType) => setReportType(val)}>
-                <SelectTrigger className="h-8 w-[220px] bg-transparent border-none text-[10px] font-bold uppercase tracking-widest p-0 focus:ring-0">
+                <SelectTrigger className="h-8 w-[220px] bg-transparent border-none text-[10px] font-bold uppercase tracking-widest p-0 focus:ring-0 text-black">
                   <SelectValue placeholder="Select Narrative" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -196,8 +196,8 @@ export default function GenerateReportsPage() {
           </div>
         </div>
 
-        {/* Scrollable Document Preview Area */}
-        <div className="flex-1 relative bg-muted/10 rounded-[2rem] overflow-hidden border border-black/[0.03]">
+        {/* Scrollable Document Preview Area - No gray background */}
+        <div className="flex-1 relative bg-white overflow-hidden">
           <ScrollArea className="h-full w-full scrollbar-hide">
             <div className="p-12 md:p-16 flex justify-center">
               <DocumentContent 
@@ -242,7 +242,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
           <div className="space-y-4">
             <div className="w-12 h-12 bg-black text-primary flex items-center justify-center font-bold text-2xl rounded-lg shadow-lg">H</div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold uppercase tracking-tight leading-none">HadriCo Clothing Ph</h2>
+              <h2 className="text-base font-bold uppercase tracking-tight leading-none text-black">HadriCo Clothing Ph</h2>
               <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-black/50 space-y-1 pt-2">
                 <p>61 A. Mabini St. Brgy 5, Lipa City</p>
                 <p>fb/ig: hadrico ph • tiktok: hadricoph</p>
@@ -278,15 +278,15 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
             <div className="space-y-12">
               <div className="grid grid-cols-3 gap-6">
                 <div className="p-6 border border-black/10 text-center bg-black/[0.01]">
-                  <p className="text-[7px] font-bold uppercase tracking-[0.3em] opacity-40 mb-2">Gross Revenue</p>
+                  <p className="text-[7px] font-bold uppercase tracking-widest opacity-40 mb-2">Gross Revenue</p>
                   <p className="text-xl font-bold tracking-tighter">₱{sales?.reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</p>
                 </div>
                 <div className="p-6 border border-black/10 text-center bg-black/[0.01]">
-                  <p className="text-[7px] font-bold uppercase tracking-[0.3em] opacity-40 mb-2">Total Units</p>
+                  <p className="text-[7px] font-bold uppercase tracking-widest opacity-40 mb-2">Total Units</p>
                   <p className="text-xl font-bold tracking-tighter">{sales?.length} TRANSACTIONS</p>
                 </div>
                 <div className="p-6 border border-black/10 text-center bg-black/[0.01]">
-                  <p className="text-[7px] font-bold uppercase tracking-[0.3em] opacity-40 mb-2">Avg Settlement</p>
+                  <p className="text-[7px] font-bold uppercase tracking-widest opacity-40 mb-2">Avg Settlement</p>
                   <p className="text-xl font-bold tracking-tighter">
                      ₱{(sales && sales.length > 0 ? sales.reduce((acc: any, s: any) => acc + s.totalAmount, 0) / sales.length : 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                   </p>
@@ -340,11 +340,11 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
             <div className="space-y-12">
               <div className="grid grid-cols-2 gap-8">
                 <div className="p-8 border border-black/10 text-center bg-black/[0.01]">
-                   <p className="text-[7px] font-bold uppercase tracking-[0.3em] opacity-40 mb-2">Unique Studio SKUs</p>
+                   <p className="text-[7px] font-bold uppercase tracking-widest opacity-40 mb-2">Unique Studio SKUs</p>
                    <p className="text-2xl font-bold tracking-tighter">{products?.length}</p>
                 </div>
                 <div className="p-8 border border-black/10 text-center bg-black/[0.01]">
-                   <p className="text-[7px] font-bold uppercase tracking-[0.3em] opacity-40 mb-2">Global Asset Valuation</p>
+                   <p className="text-[7px] font-bold uppercase tracking-widest opacity-40 mb-2">Global Asset Valuation</p>
                    <p className="text-2xl font-bold tracking-tighter">₱{products?.reduce((acc: any, p: any) => acc + (p.price * p.stock), 0).toLocaleString()}</p>
                 </div>
               </div>
@@ -372,7 +372,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
                   </table>
                 ) : (
                   <div className="py-10 border border-dashed border-black/10 text-center rounded-lg bg-black/[0.01]">
-                    <p className="text-[8px] font-bold uppercase tracking-[0.3em] opacity-30">Full provision integrity maintained. No critical stock alerts.</p>
+                    <p className="text-[8px] font-bold uppercase tracking-widest opacity-30">Full provision integrity maintained. No critical stock alerts.</p>
                   </div>
                 )}
               </div>
@@ -414,7 +414,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
             <div className="space-y-4">
               <div className="border-b border-black w-full" />
               <div className="space-y-1">
-                 <p className="text-[7px] font-bold uppercase tracking-[0.3em] opacity-40">Authorized Studio Signatory</p>
+                 <p className="text-[7px] font-bold uppercase tracking-widest opacity-40">Authorized Studio Signatory</p>
                  <p className="text-sm font-bold tracking-tight text-black">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'Master Administrator'}</p>
               </div>
             </div>
@@ -422,7 +422,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
                <div className="px-6 py-3 border-2 border-black text-[7px] font-bold uppercase tracking-[0.4em] text-center leading-relaxed">
                  OFFICIAL AUDIT <br /> CERTIFIED
                </div>
-               <p className="text-[6px] font-bold uppercase tracking-[0.2em] opacity-30 text-right leading-loose">
+               <p className="text-[6px] font-bold uppercase tracking-widest opacity-30 text-right leading-loose">
                  Electronically verified and archived via <br /> HadriCo Studio Operational Portal
                </p>
             </div>

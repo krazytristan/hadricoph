@@ -29,7 +29,8 @@ import {
   Smartphone,
   FileText,
   ChevronRight,
-  Search
+  Search,
+  FileSpreadsheet
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -101,13 +102,14 @@ export default function HistoryPage() {
     return sales.filter(s => 
       s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.paymentType.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.referenceNumber?.toLowerCase().includes(searchTerm.toLowerCase())
+      s.referenceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      s.status.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [sales, searchTerm]);
 
   const handleFullLedgerExport = () => {
     if (!sales || sales.length === 0) return;
-    const content = sales.map(s => `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | ${s.status} | ₱${s.totalAmount} | ${s.paymentType}`).join('\n');
+    const content = filteredSales.map(s => `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | ${s.status} | ₱${s.totalAmount} | ${s.paymentType}`).join('\n');
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -115,7 +117,39 @@ export default function HistoryPage() {
     link.download = `HadriCo-Ledger-${format(new Date(), 'yyyy-MM-dd')}.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    toast({ title: "Audit Exported", description: "Full digital ledger saved." });
+    toast({ title: "Archive Exported", description: "Text ledger saved." });
+  };
+
+  const handleExportCSV = () => {
+    if (!sales || sales.length === 0) return;
+    
+    const headers = ['Order ID', 'Date', 'Time', 'Payment Channel', 'Status', 'Reference', 'Qty', 'Subtotal', 'Discount', 'Total Settlement'];
+    const rows = filteredSales.map(s => [
+      `"${s.id}"`,
+      format(new Date(s.transactionDateTime), 'yyyy-MM-dd'),
+      format(new Date(s.transactionDateTime), 'hh:mm a'),
+      s.paymentType,
+      s.status,
+      `"${s.referenceNumber || 'N/A'}"`,
+      s.totalQuantity || 0,
+      s.subtotalAmount,
+      s.discountAmount,
+      s.totalAmount
+    ]);
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `HadriCo-Sales-Export-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "CSV Exported", description: "Operational spreadsheet saved." });
   };
 
   const handleDeleteTransaction = (id: string) => {
@@ -140,7 +174,10 @@ export default function HistoryPage() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="rounded-xl h-10 px-6 uppercase text-[9px] font-bold tracking-widest bg-white" onClick={handleFullLedgerExport}>
-              <Download className="size-3.5 mr-2" /> Export Archive
+              <Download className="size-3.5 mr-2" /> Export TXT
+            </Button>
+            <Button variant="outline" className="rounded-xl h-10 px-6 uppercase text-[9px] font-bold tracking-widest bg-white border-primary/20 text-primary hover:bg-primary/5" onClick={handleExportCSV}>
+              <FileSpreadsheet className="size-3.5 mr-2" /> Export CSV
             </Button>
           </div>
         </div>
@@ -150,7 +187,7 @@ export default function HistoryPage() {
             <div className="relative w-full sm:w-96">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/40" />
               <Input 
-                placeholder="SEARCH BY ORDER ID, METHOD, OR REFERENCE..." 
+                placeholder="SEARCH BY ORDER ID, METHOD, STATUS, OR REFERENCE..." 
                 className="pl-10 h-10 bg-muted/20 border-none rounded-lg text-[9px] font-bold uppercase tracking-widest placeholder:text-muted-foreground/30 focus-visible:ring-primary/20"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -158,7 +195,7 @@ export default function HistoryPage() {
             </div>
             <div className="flex items-center gap-4">
               <Badge variant="outline" className="rounded-full px-4 h-7 text-[8px] font-bold uppercase tracking-widest border-primary/20 bg-primary/5 text-primary">
-                {filteredSales.length} Transactions
+                {filteredSales.length} Transactions Found
               </Badge>
             </div>
           </div>
@@ -181,8 +218,9 @@ export default function HistoryPage() {
                     <TableHead className="px-8 py-5 text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Order Identity</TableHead>
                     <TableHead className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Timestamp</TableHead>
                     <TableHead className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Payment Channel</TableHead>
+                    <TableHead className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Qty</TableHead>
                     <TableHead className="text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Status</TableHead>
-                    <TableHead className="text-right text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Total Amount</TableHead>
+                    <TableHead className="text-right text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Amount</TableHead>
                     <TableHead className="text-right px-8 text-[9px] uppercase font-bold text-muted-foreground tracking-widest">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -217,6 +255,9 @@ export default function HistoryPage() {
                               <span className="text-[8px] font-bold text-muted-foreground/50 font-mono">REF: {sale.referenceNumber}</span>
                             )}
                           </div>
+                        </TableCell>
+                        <TableCell>
+                           <span className="text-[10px] font-bold text-black">{sale.totalQuantity || '—'}</span>
                         </TableCell>
                         <TableCell>
                           <DropdownMenu>

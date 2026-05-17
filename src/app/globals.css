@@ -23,7 +23,7 @@
     --border: 0 0% 90%;
     --input: 0 0% 90%;
     --ring: 45 60% 45%;
-    --radius: 0.5rem;
+    --radius: 2rem; /* Updated to 2 as requested */
   }
 
   .dark {
@@ -83,14 +83,14 @@
     display: none !important;
   }
 
-  /* CRITICAL: Force containers to expand for print */
+  /* CRITICAL: Force containers to expand for print to prevent blank pages */
   html, body {
     height: auto !important;
     overflow: visible !important;
     background: white !important;
   }
 
-  div, main, section, [data-radix-scroll-area-viewport] {
+  div, main, section, [data-radix-scroll-area-viewport], .Shell_main_container {
     overflow: visible !important;
     height: auto !important;
     min-height: 0 !important;
@@ -109,7 +109,7 @@
   }
 
   /* Ensure tables and items don't break mid-row */
-  tr, .audit-item {
+  tr, .audit-item, .card-print {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }

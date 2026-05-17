@@ -228,7 +228,6 @@ export default function GenerateReportsPage() {
                <p className="text-[8px] font-bold uppercase tracking-[0.4em] text-primary">Operational Context</p>
                <div className="space-y-2">
                   <p className="text-[9px] font-bold uppercase tracking-widest opacity-40">System State</p>
-                  {/* Fixed hydration error: changed wrapping p to div */}
                   <div className="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
                     <div className="size-2 rounded-full bg-emerald-500 animate-pulse" /> Live Provision Link
                   </div>

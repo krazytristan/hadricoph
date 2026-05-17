@@ -101,8 +101,9 @@ export default function IntelligencePage() {
 
     return days.map(day => {
       const daySales = sales.filter(s => isSameDay(new Date(s.transactionDateTime), day));
+      // Include the date in the label (e.g., "MON 24")
       return { 
-        day: format(day, 'EEE').toUpperCase(), 
+        day: format(day, 'EEE dd').toUpperCase(), 
         revenue: daySales.reduce((acc, s) => acc + s.totalAmount, 0), 
         volume: daySales.length 
       };

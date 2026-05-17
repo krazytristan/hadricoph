@@ -12,7 +12,7 @@ import {
   TableHead, 
   TableHeader, 
   TableRow 
-} from '@/table';
+} from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   Dialog, 

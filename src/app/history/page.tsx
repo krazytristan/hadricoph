@@ -10,7 +10,7 @@ import {
   TableHead, 
   TableHeader, 
   TableRow 
-} from '@/table';
+} from '@/components/ui/table';
 import { 
   Eye, 
   Calendar, 

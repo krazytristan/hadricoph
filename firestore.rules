@@ -40,13 +40,20 @@ service cloud.firestore {
       allow write: if isAdmin() || (isSignedIn() && getEmail() == emailId.lower());
     }
 
+    match /customers/{emailId} {
+      allow read: if isStaff() || (isSignedIn() && getEmail() == emailId.lower());
+      allow write: if isStaff() || (isSignedIn() && getEmail() == emailId.lower());
+    }
+
     match /salesTransactions/{txId} {
-      allow read: if isStaff();
+      // Staff can read everything; Customers can only read their own transactions
+      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == getEmail());
       allow create: if isStaff();
       allow update, delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        allow read: if isStaff();
+        // Nested items follow parent transaction visibility
+        allow read: if isStaff() || (isSignedIn() && get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail());
         allow create: if isStaff();
         allow update, delete: if isAdmin();
       }

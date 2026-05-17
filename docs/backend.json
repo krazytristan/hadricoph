@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Product": {
@@ -93,6 +94,35 @@
       },
       "required": ["id", "firstName", "lastName", "email", "role", "status"]
     },
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
+      "type": "object",
+      "description": "A registered boutique member and shopper.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "firstName", "lastName", "email", "createdAt"]
+    },
     "SalesTransaction": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "SalesTransaction",
@@ -108,6 +138,10 @@
         },
         "staffMemberId": {
           "type": "string"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Optional linked customer email ID."
         },
         "subtotalAmount": {
           "type": "number"
@@ -136,6 +170,9 @@
           "type": "number"
         },
         "referenceNumber": {
+          "type": "string"
+        },
+        "voucherApplied": {
           "type": "string"
         }
       },
@@ -181,6 +218,10 @@
     "/staffMembers/{emailId}": {
       "schema": "StaffMember",
       "description": "Authorized personnel registry."
+    },
+    "/customers/{emailId}": {
+      "schema": "Customer",
+      "description": "Shopper registry."
     },
     "/salesTransactions/{transactionId}": {
       "schema": "SalesTransaction",

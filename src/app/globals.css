@@ -75,7 +75,7 @@
 
 @media print {
   @page {
-    margin: 1.5cm;
+    margin: 1cm;
     size: auto;
   }
 

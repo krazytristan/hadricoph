@@ -2,17 +2,15 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Shell } from '@/components/layout/Shell';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
-  FileText, 
   Printer, 
   Download, 
   Loader2, 
   Calendar, 
   Info,
-  Package,
   DollarSign,
   TrendingUp,
   History,
@@ -41,7 +39,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -157,10 +154,10 @@ export default function GenerateReportsPage() {
         {/* Fixed Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 shrink-0">
           <div className="space-y-1">
-            <h1 className="text-3xl font-bold uppercase tracking-tighter flex items-center gap-4">
-              <ShieldCheck className="size-8 text-primary" /> Operational Audit
+            <h1 className="text-2xl font-bold uppercase tracking-tighter flex items-center gap-4">
+              <ShieldCheck className="size-6 text-primary" /> Operational Audit
             </h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em] opacity-60">Studio Registry & Performance Documentation</p>
+            <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.3em] opacity-60">Studio Registry & Performance Documentation</p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="rounded-xl h-12 px-8 uppercase text-[9px] font-bold tracking-[0.2em] bg-white shadow-sm border-border hover:bg-muted" onClick={handlePrint}>
@@ -224,7 +221,7 @@ export default function GenerateReportsPage() {
               </CardContent>
             </Card>
 
-            <Card className="bg-black text-white p-8 rounded-2xl shadow-xl space-y-6">
+            <div className="bg-black text-white p-8 rounded-[2rem] shadow-xl space-y-6">
                <p className="text-[8px] font-bold uppercase tracking-[0.4em] text-primary">Operational Context</p>
                <div className="space-y-2">
                   <p className="text-[9px] font-bold uppercase tracking-widest opacity-40">System State</p>
@@ -233,13 +230,13 @@ export default function GenerateReportsPage() {
                   </div>
                </div>
                <p className="text-[8px] italic opacity-30 leading-loose">Audit records are automatically synchronized with the global studio ledger and verified upon generation.</p>
-            </Card>
+            </div>
           </div>
 
           {/* Right Panel: Document Scroller */}
           <div className="lg:col-span-9 relative flex flex-col">
-            <div className="absolute inset-0 bg-muted/20 rounded-3xl -z-10" />
-            <ScrollArea className="h-full rounded-3xl">
+            <div className="absolute inset-0 bg-muted/20 rounded-[2rem] -z-10" />
+            <ScrollArea className="h-full rounded-[2rem]">
               <div className="p-12 flex justify-center">
                 <DocumentContent 
                   reportType={reportType} 
@@ -272,82 +269,73 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
   const criticalStockCount = products?.filter((p: any) => p.stock < 10).length || 0;
   
   return (
-    <div className="bg-white text-black min-h-[1100px] h-full w-full max-w-5xl shadow-2xl rounded-sm p-20 relative overflow-visible print:p-0 print:shadow-none print:m-0 print-section border border-black/5 print:border-none">
+    <div className="bg-white text-black min-h-[1056px] w-full max-w-[816px] shadow-2xl p-16 relative overflow-visible print:p-0 print:shadow-none print:m-0 print-section border border-black/5 print:border-none rounded-sm">
       {/* Document Watermark */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] rotate-[-35deg] select-none no-print">
-        <h1 className="text-[180px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO STUDIO</h1>
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.02] rotate-[-35deg] select-none no-print">
+        <h1 className="text-[120px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO STUDIO</h1>
       </div>
 
       <div className="relative z-10 print:static">
         {/* Official Header */}
-        <div className="flex justify-between items-start border-b-2 border-black pb-12 mb-16">
-          <div className="space-y-6">
-            <div className="w-24 h-24 bg-black text-primary flex items-center justify-center font-bold text-6xl rounded-2xl shadow-xl shadow-black/10">H</div>
+        <div className="flex justify-between items-start border-b-2 border-black pb-10 mb-12">
+          <div className="space-y-4">
+            <div className="w-16 h-16 bg-black text-primary flex items-center justify-center font-bold text-4xl rounded-xl shadow-lg">H</div>
             <div className="space-y-1">
-              <h2 className="text-3xl font-bold uppercase tracking-tighter leading-none">HadriCo Clothing Ph</h2>
-              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/50 space-y-1 pt-2">
+              <h2 className="text-xl font-bold uppercase tracking-tight leading-none">HadriCo Clothing Ph</h2>
+              <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-black/50 space-y-1 pt-2">
                 <p>61 A. Mabini St. Brgy 5, Lipa City</p>
                 <p>fb/ig: hadrico ph • tiktok: hadricoph</p>
-                <p>Contact: Lipa Sanctuary Operations</p>
               </div>
             </div>
           </div>
-          <div className="text-right space-y-6">
-            <Badge variant="outline" className="border-black text-black font-bold uppercase text-[10px] px-8 py-2 rounded-none tracking-[0.3em] shadow-sm">Audit Record Copy</Badge>
-            <div className="text-[10px] font-bold uppercase tracking-[0.4em] space-y-2 opacity-40">
-              <p>Ref ID: {format(new Date(), 'yyyy-MM-dd')}-AD-PH</p>
-              <p>Status: VERIFIED ARCHIVE</p>
-              <p>Timestamp: {format(new Date(), 'hh:mm a')}</p>
+          <div className="text-right space-y-4">
+            <Badge variant="outline" className="border-black text-black font-bold uppercase text-[9px] px-6 py-1 rounded-none tracking-[0.2em]">Audit Copy</Badge>
+            <div className="text-[9px] font-bold uppercase tracking-[0.3em] space-y-1 opacity-40">
+              <p>Ref: {format(new Date(), 'yyyy-MM-dd')}-AD-PH</p>
+              <p>State: VERIFIED</p>
+              <p>Time: {format(new Date(), 'hh:mm a')}</p>
             </div>
           </div>
         </div>
 
         {/* Document Title */}
-        <div className="text-center space-y-6 mb-20">
-          <h3 className="text-5xl md:text-6xl font-bold uppercase tracking-tighter border-y-2 border-black/10 py-10">
+        <div className="text-center space-y-4 mb-16">
+          <h3 className="text-3xl font-bold uppercase tracking-tighter border-y border-black/10 py-8">
             {reportType === 'Transaction' ? 'Operational Ledger' : 
              reportType === 'Customer' ? 'Customer Society Audit' :
              reportType === 'Marketing' ? 'Promotional Performance' :
-             reportType === 'Category' ? 'Category Performance Analysis' :
+             reportType === 'Category' ? 'Category Analysis' :
              reportType === 'Closure' ? 'Monthly Closure Summary' :
              `${reportType} Studio Audit`}
           </h3>
-          <div className="flex items-center justify-center gap-8">
-            <div className="h-px w-20 bg-black/10" />
-            <p className="text-[11px] font-bold uppercase tracking-[0.5em] opacity-40">Documentation Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
-            <div className="h-px w-20 bg-black/10" />
-          </div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.4em] opacity-40">Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
         </div>
 
         {/* Financial Report Details */}
         {reportType === 'Financial' && (
-          <div className="space-y-16 animate-in fade-in duration-700">
-            <div className="grid grid-cols-2 gap-12">
-              <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl group">
-                <DollarSign className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Gross Settled Revenue</p>
-                <p className="text-5xl font-bold tracking-tighter font-mono">₱{sales?.reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</p>
+          <div className="space-y-12 animate-in fade-in duration-500">
+            <div className="grid grid-cols-2 gap-8">
+              <div className="p-8 border border-black/10 space-y-2 text-center bg-black/[0.02]">
+                <DollarSign className="size-6 mx-auto mb-2 text-primary" />
+                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Gross Revenue</p>
+                <p className="text-3xl font-bold tracking-tighter font-mono">₱{sales?.reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</p>
               </div>
-              <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
-                <TrendingUp className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Average Settlement</p>
-                <p className="text-5xl font-bold tracking-tighter font-mono">
+              <div className="p-8 border border-black/10 space-y-2 text-center">
+                <TrendingUp className="size-6 mx-auto mb-2 text-primary" />
+                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Avg Settlement</p>
+                <p className="text-3xl font-bold tracking-tighter font-mono">
                    ₱{(sales && sales.length > 0 ? sales.reduce((acc: any, s: any) => acc + s.totalAmount, 0) / sales.length : 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </p>
               </div>
             </div>
             
-            <div className="space-y-8">
-               <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px flex-1 bg-black/10" />
-                  <h4 className="text-[12px] font-bold uppercase tracking-[0.5em]">Revenue Source Integrity</h4>
-                  <div className="h-px flex-1 bg-black/10" />
-               </div>
-               <div className="grid grid-cols-2 gap-x-24 gap-y-8 text-[12px] font-bold">
-                  <div className="flex justify-between border-b border-black/5 pb-4"><span>Total Unit Transactions</span><span>{sales?.length} UNIT(S)</span></div>
-                  <div className="flex justify-between border-b border-black/5 pb-4"><span>Marketing Deductions</span><span>₱{sales?.reduce((acc: any, s: any) => acc + (s.discountAmount || 0), 0).toLocaleString()}</span></div>
-                  <div className="flex justify-between border-b border-black/5 pb-4"><span>Digital Channel (GCash/Maya)</span><span>₱{sales?.filter((s: any) => s.paymentType !== 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
-                  <div className="flex justify-between border-b border-black/5 pb-4"><span>Vault Liquidity (Cash)</span><span>₱{sales?.filter((s: any) => s.paymentType === 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
+            <div className="space-y-6">
+               <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Revenue Integrity</h4>
+               <div className="grid grid-cols-2 gap-x-12 gap-y-6 text-[11px] font-bold">
+                  <div className="flex justify-between border-b border-black/5 pb-2"><span>Transactions</span><span>{sales?.length} UNIT(S)</span></div>
+                  <div className="flex justify-between border-b border-black/5 pb-2"><span>Deductions</span><span>₱{sales?.reduce((acc: any, s: any) => acc + (s.discountAmount || 0), 0).toLocaleString()}</span></div>
+                  <div className="flex justify-between border-b border-black/5 pb-2"><span>Digital Channel</span><span>₱{sales?.filter((s: any) => s.paymentType !== 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
+                  <div className="flex justify-between border-b border-black/5 pb-2"><span>Vault Liquidity</span><span>₱{sales?.filter((s: any) => s.paymentType === 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
                </div>
             </div>
           </div>
@@ -355,133 +343,40 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
         {/* Customer Society Report */}
         {reportType === 'Customer' && (
-          <div className="space-y-16 animate-in fade-in duration-700">
-            <div className="grid grid-cols-2 gap-12">
-              <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl">
-                <Users2 className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Registered Society Members</p>
-                <p className="text-5xl font-bold tracking-tighter font-mono">{customers?.length || 0}</p>
+          <div className="space-y-12 animate-in fade-in duration-500">
+            <div className="grid grid-cols-2 gap-8">
+              <div className="p-8 border border-black/10 text-center bg-black/[0.02]">
+                <Users2 className="size-6 mx-auto mb-2 text-primary" />
+                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Registered Members</p>
+                <p className="text-3xl font-bold tracking-tighter font-mono">{customers?.length || 0}</p>
               </div>
-              <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
-                <Activity className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Member Sales Attribution</p>
-                <p className="text-5xl font-bold tracking-tighter font-mono">
+              <div className="p-8 border border-black/10 text-center">
+                <Activity className="size-6 mx-auto mb-2 text-primary" />
+                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Sales Attribution</p>
+                <p className="text-3xl font-bold tracking-tighter font-mono">
                    {Math.round(((sales?.filter((s: any) => !!s.customerId).length || 0) / (sales?.length || 1)) * 100)}%
                 </p>
               </div>
             </div>
 
-            <div className="space-y-10">
-              <h4 className="text-[12px] font-bold uppercase tracking-[0.5em] border-b-2 border-black pb-4">Premium Membership Registry</h4>
+            <div className="space-y-6">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Membership Registry</h4>
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest bg-black/5">
-                    <th className="py-6 px-4">Member Identity</th>
-                    <th className="py-6 px-4">Registry Date</th>
-                    <th className="py-6 px-4 text-right">Lifetime Contribution</th>
+                  <tr className="border-b border-black text-[10px] font-bold uppercase tracking-widest bg-black/[0.02]">
+                    <th className="py-4 px-3">Identity</th>
+                    <th className="py-4 px-3">Date</th>
+                    <th className="py-4 px-3 text-right">Contribution</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {customers?.slice(0, 10).map((c: any) => {
+                  {customers?.slice(0, 15).map((c: any) => {
                     const lifetime = sales?.filter((s: any) => s.customerId === c.email).reduce((acc: any, s: any) => acc + s.totalAmount, 0) || 0;
                     return (
-                      <tr key={c.id} className="border-b border-black/5 text-[12px] font-bold">
-                        <td className="py-6 px-4 uppercase tracking-widest">{c.firstName} {c.lastName}</td>
-                        <td className="py-6 px-4 opacity-40">{format(new Date(c.createdAt), 'MMM dd, yyyy')}</td>
-                        <td className="py-6 px-4 text-right font-mono">₱{lifetime.toLocaleString()}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Marketing Report */}
-        {reportType === 'Marketing' && (
-          <div className="space-y-16 animate-in fade-in duration-700">
-            <div className="grid grid-cols-2 gap-12">
-              <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl">
-                <TicketPercent className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Total Promotional Deduction</p>
-                <p className="text-5xl font-bold tracking-tighter font-mono">₱{sales?.reduce((acc: any, s: any) => acc + (s.discountAmount || 0), 0).toLocaleString()}</p>
-              </div>
-              <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
-                <Briefcase className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Voucher Redemptions</p>
-                <p className="text-5xl font-bold tracking-tighter font-mono">
-                   {sales?.filter((s: any) => !!s.voucherApplied).length || 0}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-10">
-              <h4 className="text-[12px] font-bold uppercase tracking-[0.5em] border-b-2 border-black pb-4">Promotional Code Ledger</h4>
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest bg-black/5">
-                    <th className="py-6 px-4">Voucher Identifier</th>
-                    <th className="py-6 px-4 text-center">Frequency</th>
-                    <th className="py-6 px-4 text-right">Adjustment Yield</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Object.entries(sales?.reduce((acc: any, s: any) => {
-                    if (s.voucherApplied) {
-                      if (!acc[s.voucherApplied]) acc[s.voucherApplied] = { count: 0, total: 0 };
-                      acc[s.voucherApplied].count += 1;
-                      acc[s.voucherApplied].total += s.discountAmount || 0;
-                    }
-                    return acc;
-                  }, {} as Record<string, { count: number, total: number }>) || {}).map(([code, data]: any) => (
-                    <tr key={code} className="border-b border-black/5 text-[12px] font-bold">
-                      <td className="py-6 px-4 font-mono uppercase">{code}</td>
-                      <td className="py-6 px-4 text-center">{data.count} USES</td>
-                      <td className="py-6 px-4 text-right font-mono">₱{data.total.toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Category Analysis Report */}
-        {reportType === 'Category' && (
-          <div className="space-y-16 animate-in fade-in duration-700">
-            <div className="grid grid-cols-2 gap-12">
-              <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl">
-                <PieChart className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Primary Revenue Category</p>
-                <p className="text-5xl font-bold tracking-tighter uppercase">Tops</p>
-              </div>
-              <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
-                <Layers className="size-10 mx-auto mb-4 text-primary" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Stock Distribution Index</p>
-                <p className="text-5xl font-bold tracking-tighter font-mono">0.82</p>
-              </div>
-            </div>
-
-            <div className="space-y-10">
-              <h4 className="text-[12px] font-bold uppercase tracking-[0.5em] border-b-2 border-black pb-4">Category Stock & Movement Ledger</h4>
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest bg-black/5">
-                    <th className="py-6 px-4">Artisanal Category</th>
-                    <th className="py-6 px-4 text-center">Unit Count</th>
-                    <th className="py-6 px-4 text-right">Asset Valuation</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'].map((cat) => {
-                    const catProds = products?.filter((p: any) => p.category === cat) || [];
-                    const val = catProds.reduce((acc: any, p: any) => acc + (p.price * p.stock), 0);
-                    return (
-                      <tr key={cat} className="border-b border-black/5 text-[12px] font-bold">
-                        <td className="py-6 px-4 uppercase tracking-widest">{cat}</td>
-                        <td className="py-6 px-4 text-center">{catProds.reduce((acc: any, p: any) => acc + p.stock, 0)} UNITS</td>
-                        <td className="py-6 px-4 text-right font-mono">₱{val.toLocaleString()}</td>
+                      <tr key={c.id} className="border-b border-black/5 text-[11px] font-bold">
+                        <td className="py-4 px-3 uppercase">{c.firstName} {c.lastName}</td>
+                        <td className="py-4 px-3 opacity-40">{format(new Date(c.createdAt), 'MMM dd, yyyy')}</td>
+                        <td className="py-4 px-3 text-right font-mono">₱{lifetime.toLocaleString()}</td>
                       </tr>
                     );
                   })}
@@ -493,72 +388,29 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
         {/* Transaction Report Details */}
         {reportType === 'Transaction' && (
-          <div className="space-y-10 animate-in fade-in duration-700">
-            <div className="flex items-center justify-between border-b-2 border-black pb-4">
-              <h4 className="text-[12px] font-bold uppercase tracking-[0.5em]">Master Transaction Log</h4>
-              <History className="size-5 opacity-30" />
-            </div>
+          <div className="space-y-8 animate-in fade-in duration-500">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Master Ledger</h4>
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest bg-black/5">
-                  <th className="py-6 px-4">Audit Timestamp</th>
-                  <th className="py-6 px-4">Registry ID / Trace</th>
-                  <th className="py-6 px-4 text-center">Volume</th>
-                  <th className="py-6 px-4">Channel</th>
-                  <th className="py-6 px-4 text-right">Net (PHP)</th>
+                <tr className="border-b border-black text-[10px] font-bold uppercase tracking-widest bg-black/[0.02]">
+                  <th className="py-4 px-3">Audit Timestamp</th>
+                  <th className="py-4 px-3">Trace ID</th>
+                  <th className="py-4 px-3 text-center">Qty</th>
+                  <th className="py-4 px-3">Channel</th>
+                  <th className="py-4 px-3 text-right">Net PHP</th>
                 </tr>
               </thead>
               <tbody>
                 {sales?.map((s: any) => (
-                  <tr key={s.id} className="border-b border-black/5 text-[12px] font-bold audit-item hover:bg-black/[0.01] transition-colors">
-                    <td className="py-6 px-4">
+                  <tr key={s.id} className="border-b border-black/5 text-[10px] font-bold hover:bg-black/[0.01]">
+                    <td className="py-4 px-3">
                       <div>{format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}</div>
-                      <div className="text-[10px] opacity-40 font-mono mt-1 uppercase">{format(new Date(s.transactionDateTime), 'hh:mm a')}</div>
+                      <div className="opacity-40 font-mono uppercase">{format(new Date(s.transactionDateTime), 'hh:mm a')}</div>
                     </td>
-                    <td className="py-6 px-4">
-                      <div className="font-mono text-black">{s.id}</div>
-                      {s.referenceNumber && <div className="text-[9px] text-primary mt-1 font-bold uppercase tracking-widest">Trace: {s.referenceNumber}</div>}
-                    </td>
-                    <td className="py-6 px-4 text-center">{s.totalQuantity || '---'}</td>
-                    <td className="py-6 px-4 uppercase text-[11px] tracking-tighter opacity-60">{s.paymentType}</td>
-                    <td className="py-6 px-4 text-right font-mono text-lg">₱{s.totalAmount.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="text-[10px] italic opacity-30 text-center pt-12">* This ledger represents a complete chronological record of all boutique settlements.</p>
-          </div>
-        )}
-
-        {/* Staff Report Details */}
-        {reportType === 'Staff' && (
-          <div className="space-y-12 animate-in fade-in duration-700">
-            <div className="flex items-center justify-between border-b-2 border-black pb-4">
-              <h4 className="text-[12px] font-bold uppercase tracking-[0.5em]">Personnel Sales Contributions</h4>
-              <UserCheck className="size-5 opacity-30" />
-            </div>
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest">
-                  <th className="py-6">Authorized Personnel</th>
-                  <th className="py-6 text-center">Closure Volume</th>
-                  <th className="py-6 text-right">Revenue Contribution</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(sales?.reduce((acc: any, s: any) => {
-                  if (!acc[s.staffMemberId]) acc[s.staffMemberId] = { rev: 0, count: 0 };
-                  acc[s.staffMemberId].rev += s.totalAmount;
-                  acc[s.staffMemberId].count += 1;
-                  return acc;
-                }, {} as Record<string, { rev: number, count: number }>) || {}).sort((a: any, b: any) => b[1].rev - a[1].rev).map(([id, data]: any) => (
-                  <tr key={id} className="border-b border-black/5 text-[14px] font-bold audit-item">
-                    <td className="py-8">
-                      <div className="uppercase tracking-[0.2em]">{id.split('@')[0]}</div>
-                      <div className="text-[10px] opacity-30 lowercase mt-1 font-medium">{id}</div>
-                    </td>
-                    <td className="py-8 text-center text-primary">{data.count} Settlements</td>
-                    <td className="py-8 text-right font-mono text-2xl">₱{data.rev.toLocaleString()}</td>
+                    <td className="py-4 px-3 font-mono">{s.id}</td>
+                    <td className="py-4 px-3 text-center">{s.totalQuantity || '---'}</td>
+                    <td className="py-4 px-3 uppercase opacity-60">{s.paymentType}</td>
+                    <td className="py-4 px-3 text-right font-mono">₱{s.totalAmount.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -568,50 +420,46 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
         {/* Inventory Report Details */}
         {reportType === 'Inventory' && (
-          <div className="space-y-16 animate-in fade-in duration-700">
-            <div className="grid grid-cols-2 gap-12">
-              <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl">
-                 <Layers className="size-10 mx-auto mb-4 text-primary" />
-                 <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Unique Studio SKUs</p>
-                 <p className="text-5xl font-bold tracking-tighter font-mono">{products?.length}</p>
+          <div className="space-y-12 animate-in fade-in duration-500">
+            <div className="grid grid-cols-2 gap-8">
+              <div className="p-8 border border-black/10 text-center bg-black/[0.02]">
+                 <Layers className="size-6 mx-auto mb-2 text-primary" />
+                 <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Unique SKUs</p>
+                 <p className="text-3xl font-bold tracking-tighter font-mono">{products?.length}</p>
               </div>
-              <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
-                 <Building2 className="size-10 mx-auto mb-4 text-primary" />
-                 <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Global Studio Asset Value</p>
-                 <p className="text-5xl font-bold tracking-tighter font-mono">
+              <div className="p-8 border border-black/10 text-center">
+                 <Building2 className="size-6 mx-auto mb-2 text-primary" />
+                 <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Global Asset Value</p>
+                 <p className="text-3xl font-bold tracking-tighter font-mono">
                    ₱{products?.reduce((acc: any, p: any) => acc + (p.price * p.stock), 0).toLocaleString()}
                  </p>
               </div>
             </div>
 
-            <div className="space-y-10">
-              <div className="flex items-center justify-between border-b-2 border-black pb-4">
-                <h4 className="text-[12px] font-bold uppercase tracking-[0.5em]">Critical Provisions (Low Stock)</h4>
-                <AlertTriangle className="size-5 text-primary animate-pulse" />
-              </div>
+            <div className="space-y-6">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Critical Provisions</h4>
               {criticalStockCount > 0 ? (
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest">
-                      <th className="py-6">Artisanal Piece Label</th>
-                      <th className="py-6">Reference SKU</th>
-                      <th className="py-6 text-right">Depletion State</th>
+                    <tr className="border-b border-black text-[10px] font-bold uppercase tracking-widest bg-black/[0.02]">
+                      <th className="py-4 px-3">Item Label</th>
+                      <th className="py-4 px-3">SKU</th>
+                      <th className="py-4 px-3 text-right">Stock</th>
                     </tr>
                   </thead>
                   <tbody>
                     {products?.filter((p: any) => p.stock < 10).map((p: any) => (
-                      <tr key={p.id} className="border-b border-black/5 text-[13px] font-bold audit-item">
-                        <td className="py-8 uppercase tracking-widest">{p.name}</td>
-                        <td className="py-8 font-mono text-[11px] text-black/50">{p.sku || 'N/A'}</td>
-                        <td className="py-8 text-right text-red-600 font-bold uppercase tracking-tighter">{p.stock} UNITS REMAINING</td>
+                      <tr key={p.id} className="border-b border-black/5 text-[11px] font-bold">
+                        <td className="py-4 px-3 uppercase">{p.name}</td>
+                        <td className="py-4 px-3 font-mono opacity-40">{p.sku || 'N/A'}</td>
+                        <td className="py-4 px-3 text-right text-red-600">{p.stock} UNITS</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
-                <div className="py-24 border border-dashed border-black/10 text-center rounded-3xl bg-black/[0.01] space-y-6">
-                  <CheckCircle className="size-12 mx-auto text-primary/30" />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.5em] opacity-30">Full provision integrity maintained. No reorders required.</p>
+                <div className="py-12 border border-dashed border-black/10 text-center rounded-xl bg-black/[0.01]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-30">Full provision integrity maintained.</p>
                 </div>
               )}
             </div>
@@ -619,20 +467,20 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
         )}
 
         {/* Signature Footer */}
-        <div className="pt-48 grid grid-cols-2 gap-24 print:break-inside-avoid">
-          <div className="space-y-12">
-            <div className="border-b-2 border-black w-full" />
-            <div className="text-[11px] font-bold uppercase tracking-[0.4em] space-y-2">
-              <p className="opacity-40">Authorized Studio Signatory</p>
-              <p className="text-xl tracking-tighter text-black">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System Administrator'}</p>
+        <div className="pt-32 grid grid-cols-2 gap-16 print:break-inside-avoid">
+          <div className="space-y-8">
+            <div className="border-b border-black w-full" />
+            <div className="text-[10px] font-bold uppercase tracking-[0.3em] space-y-1">
+              <p className="opacity-40">Authorized Signatory</p>
+              <p className="text-lg tracking-tighter text-black">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System Administrator'}</p>
             </div>
           </div>
-          <div className="flex flex-col items-end justify-end space-y-6">
-             <div className="p-6 border-2 border-black text-[10px] font-bold uppercase tracking-[0.6em] text-center leading-relaxed">
-               CERTIFIED <br /> OPERATIONAL <br /> AUDIT
+          <div className="flex flex-col items-end justify-end space-y-4">
+             <div className="p-4 border border-black text-[9px] font-bold uppercase tracking-[0.4em] text-center leading-relaxed">
+               CERTIFIED <br /> AUDIT
              </div>
-             <p className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-30 text-right leading-loose">
-               Electronically verified via <br /> HadriCo Studio Portal <br /> Philippines
+             <p className="text-[9px] font-bold uppercase tracking-[0.2em] opacity-30 text-right leading-loose">
+               Electronically verified via <br /> HadriCo Studio Portal
              </p>
           </div>
         </div>

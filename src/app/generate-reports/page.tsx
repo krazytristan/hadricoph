@@ -144,8 +144,8 @@ export default function GenerateReportsPage() {
   return (
     <Shell>
       <div className="h-full flex flex-col no-print overflow-hidden">
-        {/* Horizontal Integrated Header Area - Transparent Parameters */}
-        <div className="bg-white border p-6 rounded-[2rem] shadow-sm mb-8 shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        {/* Seamless Control Area - No Outer Box */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10 shrink-0 px-2">
           <div className="space-y-1">
             <h1 className="text-xl font-bold uppercase tracking-tighter flex items-center gap-3">
               <ShieldCheck className="size-5 text-primary" /> Operational Audit
@@ -154,8 +154,8 @@ export default function GenerateReportsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            {/* Report Selection Dropdown - No Individual Box */}
-            <div className="flex items-center gap-3 px-4 py-2">
+            {/* Report Selection Dropdown - Seamless */}
+            <div className="flex items-center gap-3 px-2">
               <Settings2 className="size-3.5 text-primary/50" />
               <Select value={reportType} onValueChange={(val: ReportType) => setReportType(val)}>
                 <SelectTrigger className="h-8 w-[220px] bg-transparent border-none text-[10px] font-bold uppercase tracking-widest p-0 focus:ring-0">
@@ -174,8 +174,8 @@ export default function GenerateReportsPage() {
               </Select>
             </div>
 
-            {/* Current Period Display - No Individual Box */}
-            <div className="flex items-center gap-3 px-5 py-2.5 h-12">
+            {/* Current Period Display - Seamless */}
+            <div className="flex items-center gap-3 px-2 h-12">
               <Calendar className="size-3.5 text-primary/50" />
               <span className="text-[10px] font-bold text-black uppercase tracking-widest">{format(new Date(), 'MMMM yyyy')}</span>
             </div>

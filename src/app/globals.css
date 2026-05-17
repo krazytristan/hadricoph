@@ -85,7 +85,8 @@
   }
 
   /* CRITICAL: Aggressive Print Reset to prevent blank pages and truncated data */
-  html, body, #__next, [data-radix-scroll-area-viewport], main, section, div {
+  /* We target all possible overflow-limiting layers to ensure the document can expand to its full length */
+  html, body, #__next, [data-radix-scroll-area-viewport], main, section, div, [role="main"] {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;

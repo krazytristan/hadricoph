@@ -101,9 +101,9 @@ export default function IntelligencePage() {
 
     return days.map(day => {
       const daySales = sales.filter(s => isSameDay(new Date(s.transactionDateTime), day));
-      // Include the date in the label (e.g., "MON 24")
       return { 
-        day: format(day, 'EEE dd').toUpperCase(), 
+        day: format(day, 'MMM dd').toUpperCase(), 
+        fullDate: format(day, 'MMMM dd, yyyy'),
         revenue: daySales.reduce((acc, s) => acc + s.totalAmount, 0), 
         volume: daySales.length 
       };
@@ -158,7 +158,9 @@ export default function IntelligencePage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-1">
             <h1 className="text-3xl font-bold uppercase tracking-tighter">Business Intelligence</h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em] opacity-60">Real-time Performance Metrics & Studio Insights</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em] opacity-60">
+              Real-time Performance Metrics • {format(new Date(), 'MMMM yyyy').toUpperCase()}
+            </p>
           </div>
           <Button asChild className="bg-black text-white hover:bg-primary hover:text-black rounded-xl px-10 h-12 font-bold uppercase text-[10px] tracking-[0.2em] shadow-2xl transition-all duration-500">
             <Link href="/generate-reports">
@@ -168,7 +170,7 @@ export default function IntelligencePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <StatItem title="Monthly Liquidity" value={`₱${stats.monthlyRevenue.toLocaleString()}`} icon={CalendarDays} subtitle="Current Billing Period" trend="+12.5%" />
+          <StatItem title="Monthly Liquidity" value={`₱${stats.monthlyRevenue.toLocaleString()}`} icon={CalendarDays} subtitle={format(new Date(), 'MMMM yyyy').toUpperCase()} trend="+12.5%" />
           <StatItem title="Gross Revenue" value={`₱${stats.totalRevenue.toLocaleString()}`} icon={DollarSign} subtitle="Historical Cumulative" />
           <StatItem title="Transaction Volume" value={stats.totalSales.toString()} icon={ShoppingCart} subtitle="Total Completed Sales" />
           <StatItem title="Inventory Value" value={`₱${products?.reduce((acc, p) => acc + (p.price * p.stock), 0).toLocaleString()}`} icon={Package} subtitle="Current Asset Value" />
@@ -179,7 +181,9 @@ export default function IntelligencePage() {
             <CardHeader className="px-8 py-8 border-b bg-muted/5 flex flex-row items-center justify-between">
               <div className="space-y-1">
                 <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em]">Weekly Revenue Stream</CardTitle>
-                <CardDescription className="text-[9px] uppercase tracking-widest text-muted-foreground">Daily settlement breakdown (PHP)</CardDescription>
+                <CardDescription className="text-[9px] uppercase tracking-widest text-muted-foreground">
+                  Performance for {format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'MMM dd')} - {format(endOfWeek(new Date(), { weekStartsOn: 1 }), 'MMM dd, yyyy')}
+                </CardDescription>
               </div>
               <Badge variant="outline" className="rounded-none px-4 h-7 border-primary/20 bg-primary/5 text-primary text-[8px] font-bold uppercase tracking-[0.3em]">Live Sync</Badge>
             </CardHeader>
@@ -203,6 +207,7 @@ export default function IntelligencePage() {
                   <Tooltip 
                     cursor={{ fill: 'rgba(179, 139, 29, 0.03)' }} 
                     contentStyle={{ borderRadius: '0', border: '1px solid #000', fontSize: '10px', fontWeight: 'bold', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', textTransform: 'uppercase' }} 
+                    labelFormatter={(value, payload) => payload[0]?.payload?.fullDate || value}
                   />
                   <Bar dataKey="revenue" fill="#B38B1D" radius={[2, 2, 0, 0]} barSize={45} />
                 </BarChart>
@@ -272,6 +277,7 @@ export default function IntelligencePage() {
                   />
                   <Tooltip 
                     contentStyle={{ borderRadius: '0', border: '1px solid #000', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }} 
+                    labelFormatter={(value, payload) => payload[0]?.payload?.fullDate || value}
                   />
                   <Area type="monotone" dataKey="volume" stroke="#B38B1D" fillOpacity={1} fill="url(#colorVolume)" strokeWidth={3} />
                 </AreaChart>

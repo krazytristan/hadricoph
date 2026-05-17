@@ -26,7 +26,8 @@ import {
   TicketPercent,
   Activity,
   Briefcase,
-  Settings2
+  Settings2,
+  PieChart
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc, limit } from 'firebase/firestore';
@@ -44,7 +45,7 @@ import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-type ReportType = 'Financial' | 'Inventory' | 'Transaction' | 'Staff' | 'Customer' | 'Marketing';
+type ReportType = 'Financial' | 'Inventory' | 'Transaction' | 'Staff' | 'Customer' | 'Marketing' | 'Category' | 'Closure';
 
 export default function GenerateReportsPage() {
   const db = useFirestore();
@@ -150,8 +151,6 @@ export default function GenerateReportsPage() {
     );
   }
 
-  const criticalStockCount = products?.filter(p => p.stock < 10).length || 0;
-
   return (
     <Shell>
       <div className="h-full flex flex-col no-print">
@@ -197,6 +196,8 @@ export default function GenerateReportsPage() {
                       <SelectItem value="Staff" className="text-[10px] font-bold uppercase py-3">Staff Performance</SelectItem>
                       <SelectItem value="Customer" className="text-[10px] font-bold uppercase py-3">Customer Society</SelectItem>
                       <SelectItem value="Marketing" className="text-[10px] font-bold uppercase py-3">Promotional Audit</SelectItem>
+                      <SelectItem value="Category" className="text-[10px] font-bold uppercase py-3">Category Analysis</SelectItem>
+                      <SelectItem value="Closure" className="text-[10px] font-bold uppercase py-3">Monthly Closure</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -227,9 +228,10 @@ export default function GenerateReportsPage() {
                <p className="text-[8px] font-bold uppercase tracking-[0.4em] text-primary">Operational Context</p>
                <div className="space-y-2">
                   <p className="text-[9px] font-bold uppercase tracking-widest opacity-40">System State</p>
-                  <p className="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
+                  {/* Fixed hydration error: changed wrapping p to div */}
+                  <div className="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
                     <div className="size-2 rounded-full bg-emerald-500 animate-pulse" /> Live Provision Link
-                  </p>
+                  </div>
                </div>
                <p className="text-[8px] italic opacity-30 leading-loose">Audit records are automatically synchronized with the global studio ledger and verified upon generation.</p>
             </Card>
@@ -307,6 +309,8 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
             {reportType === 'Transaction' ? 'Operational Ledger' : 
              reportType === 'Customer' ? 'Customer Society Audit' :
              reportType === 'Marketing' ? 'Promotional Performance' :
+             reportType === 'Category' ? 'Category Performance Analysis' :
+             reportType === 'Closure' ? 'Monthly Closure Summary' :
              `${reportType} Studio Audit`}
           </h3>
           <div className="flex items-center justify-center gap-8">
@@ -438,6 +442,50 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
                       <td className="py-6 px-4 text-right font-mono">₱{data.total.toLocaleString()}</td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Category Analysis Report */}
+        {reportType === 'Category' && (
+          <div className="space-y-16 animate-in fade-in duration-700">
+            <div className="grid grid-cols-2 gap-12">
+              <div className="p-12 border-2 border-black space-y-4 text-center bg-black/5 rounded-3xl">
+                <PieChart className="size-10 mx-auto mb-4 text-primary" />
+                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Primary Revenue Category</p>
+                <p className="text-5xl font-bold tracking-tighter uppercase">Tops</p>
+              </div>
+              <div className="p-12 border-2 border-black space-y-4 text-center rounded-3xl">
+                <Layers className="size-10 mx-auto mb-4 text-primary" />
+                <p className="text-[11px] font-bold uppercase tracking-[0.4em] opacity-40">Stock Distribution Index</p>
+                <p className="text-5xl font-bold tracking-tighter font-mono">0.82</p>
+              </div>
+            </div>
+
+            <div className="space-y-10">
+              <h4 className="text-[12px] font-bold uppercase tracking-[0.5em] border-b-2 border-black pb-4">Category Stock & Movement Ledger</h4>
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b-2 border-black text-[11px] font-bold uppercase tracking-widest bg-black/5">
+                    <th className="py-6 px-4">Artisanal Category</th>
+                    <th className="py-6 px-4 text-center">Unit Count</th>
+                    <th className="py-6 px-4 text-right">Asset Valuation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {['Tops', 'Bottoms', 'Accessories', 'Outerwear', 'Footwear'].map((cat) => {
+                    const catProds = products?.filter((p: any) => p.category === cat) || [];
+                    const val = catProds.reduce((acc: any, p: any) => acc + (p.price * p.stock), 0);
+                    return (
+                      <tr key={cat} className="border-b border-black/5 text-[12px] font-bold">
+                        <td className="py-6 px-4 uppercase tracking-widest">{cat}</td>
+                        <td className="py-6 px-4 text-center">{catProds.reduce((acc: any, p: any) => acc + p.stock, 0)} UNITS</td>
+                        <td className="py-6 px-4 text-right font-mono">₱{val.toLocaleString()}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

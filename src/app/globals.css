@@ -23,7 +23,7 @@
     --border: 0 0% 90%;
     --input: 0 0% 90%;
     --ring: 45 60% 45%;
-    --radius: 2rem; /* Updated to 2 as requested */
+    --radius: 2rem; /* Boutique Premium Radius */
   }
 
   .dark {
@@ -56,9 +56,10 @@
   
   html, body {
     @apply bg-background text-foreground antialiased;
-    scrollbar-width: none !important;
+    scrollbar-width: none !important; /* Hide scrollbars for Firefox */
   }
 
+  /* Hide scrollbars for Chrome, Safari and Opera */
   ::-webkit-scrollbar {
     display: none !important;
   }
@@ -75,7 +76,7 @@
 
 @media print {
   @page {
-    margin: 1cm;
+    margin: 1.5cm;
     size: auto;
   }
 
@@ -83,46 +84,56 @@
     display: none !important;
   }
 
-  /* CRITICAL: Force containers to expand for print to prevent blank pages */
+  /* CRITICAL: Force containers to expand for print to prevent blank pages or data loss */
   html, body {
     height: auto !important;
     overflow: visible !important;
     background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
-  div, main, section, [data-radix-scroll-area-viewport], .Shell_main_container {
+  /* Target all possible wrapper divs that might have height/overflow constraints */
+  div, main, section, [data-radix-scroll-area-viewport], .Shell_main_container, aside {
     overflow: visible !important;
     height: auto !important;
     min-height: 0 !important;
     display: block !important;
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
   }
 
+  /* The actual report content container */
   .print-section {
     display: block !important;
+    visibility: visible !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
     overflow: visible !important;
-    position: static !important;
+    background: white !important;
   }
 
   /* Ensure tables and items don't break mid-row */
-  tr, .audit-item, .card-print {
+  tr, .audit-item, .card-print, table {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
+  /* Preserve colors and brand identity in print */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color: black !important;
     box-shadow: none !important;
+    text-shadow: none !important;
   }
 
   .text-primary {
-    color: #b38b1d !important; /* Fixed gold for print */
+    color: #b38b1d !important;
   }
 
   .bg-black {

@@ -173,7 +173,7 @@ export default function GenerateReportsPage() {
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 overflow-hidden">
           {/* Left Panel: Audit Parameters */}
           <div className="lg:col-span-3 space-y-6 overflow-y-auto pr-2 scrollbar-hide">
-            <Card className="bg-white border shadow-sm rounded-2xl overflow-hidden">
+            <Card className="bg-white border shadow-sm rounded-[2rem] overflow-hidden">
               <CardHeader className="bg-muted/5 border-b px-6 py-4">
                 <CardTitle className="text-[9px] font-bold uppercase tracking-[0.3em] flex items-center gap-2">
                   <Settings2 className="size-3 text-primary" /> Audit Controls
@@ -236,7 +236,7 @@ export default function GenerateReportsPage() {
           {/* Right Panel: Document Scroller */}
           <div className="lg:col-span-9 relative flex flex-col">
             <div className="absolute inset-0 bg-muted/20 rounded-[2rem] -z-10" />
-            <ScrollArea className="h-full rounded-[2rem]">
+            <ScrollArea className="h-full rounded-[2rem] scrollbar-hide">
               <div className="p-12 flex justify-center">
                 <DocumentContent 
                   reportType={reportType} 
@@ -251,8 +251,8 @@ export default function GenerateReportsPage() {
         </div>
       </div>
 
-      {/* Actual Printable Content (Hidden in UI, visible in Print) */}
-      <div className="hidden print:block">
+      {/* Actual Printable Content (Isolated from scrollers to prevent blank page) */}
+      <div className="hidden print:block fixed inset-0 z-[9999] bg-white">
         <DocumentContent 
           reportType={reportType} 
           sales={sales || []} 
@@ -277,20 +277,20 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
       <div className="relative z-10 print:static">
         {/* Official Header */}
-        <div className="flex justify-between items-start border-b-2 border-black pb-10 mb-12">
+        <div className="flex justify-between items-start border-b-2 border-black pb-8 mb-10">
           <div className="space-y-4">
-            <div className="w-16 h-16 bg-black text-primary flex items-center justify-center font-bold text-4xl rounded-xl shadow-lg">H</div>
+            <div className="w-14 h-14 bg-black text-primary flex items-center justify-center font-bold text-3xl rounded-xl shadow-lg">H</div>
             <div className="space-y-1">
-              <h2 className="text-xl font-bold uppercase tracking-tight leading-none">HadriCo Clothing Ph</h2>
-              <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-black/50 space-y-1 pt-2">
+              <h2 className="text-lg font-bold uppercase tracking-tight leading-none">HadriCo Clothing Ph</h2>
+              <div className="text-[8px] font-bold uppercase tracking-[0.2em] text-black/50 space-y-1 pt-2">
                 <p>61 A. Mabini St. Brgy 5, Lipa City</p>
                 <p>fb/ig: hadrico ph • tiktok: hadricoph</p>
               </div>
             </div>
           </div>
           <div className="text-right space-y-4">
-            <Badge variant="outline" className="border-black text-black font-bold uppercase text-[9px] px-6 py-1 rounded-none tracking-[0.2em]">Audit Copy</Badge>
-            <div className="text-[9px] font-bold uppercase tracking-[0.3em] space-y-1 opacity-40">
+            <Badge variant="outline" className="border-black text-black font-bold uppercase text-[8px] px-5 py-1 rounded-none tracking-[0.2em]">Audit Copy</Badge>
+            <div className="text-[8px] font-bold uppercase tracking-[0.3em] space-y-1 opacity-40">
               <p>Ref: {format(new Date(), 'yyyy-MM-dd')}-AD-PH</p>
               <p>State: VERIFIED</p>
               <p>Time: {format(new Date(), 'hh:mm a')}</p>
@@ -299,8 +299,8 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
         </div>
 
         {/* Document Title */}
-        <div className="text-center space-y-4 mb-16">
-          <h3 className="text-3xl font-bold uppercase tracking-tighter border-y border-black/10 py-8">
+        <div className="text-center space-y-3 mb-12">
+          <h3 className="text-2xl font-bold uppercase tracking-tighter border-y border-black/10 py-6">
             {reportType === 'Transaction' ? 'Operational Ledger' : 
              reportType === 'Customer' ? 'Customer Society Audit' :
              reportType === 'Marketing' ? 'Promotional Performance' :
@@ -308,30 +308,30 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
              reportType === 'Closure' ? 'Monthly Closure Summary' :
              `${reportType} Studio Audit`}
           </h3>
-          <p className="text-[10px] font-bold uppercase tracking-[0.4em] opacity-40">Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.4em] opacity-40">Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
         </div>
 
         {/* Financial Report Details */}
         {reportType === 'Financial' && (
-          <div className="space-y-12 animate-in fade-in duration-500">
+          <div className="space-y-10 animate-in fade-in duration-500">
             <div className="grid grid-cols-2 gap-8">
               <div className="p-8 border border-black/10 space-y-2 text-center bg-black/[0.02]">
-                <DollarSign className="size-6 mx-auto mb-2 text-primary" />
-                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Gross Revenue</p>
-                <p className="text-3xl font-bold tracking-tighter font-mono">₱{sales?.reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</p>
+                <DollarSign className="size-5 mx-auto mb-2 text-primary" />
+                <p className="text-[8px] font-bold uppercase tracking-[0.3em] opacity-40">Gross Revenue</p>
+                <p className="text-2xl font-bold tracking-tighter font-mono">₱{sales?.reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</p>
               </div>
               <div className="p-8 border border-black/10 space-y-2 text-center">
-                <TrendingUp className="size-6 mx-auto mb-2 text-primary" />
-                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Avg Settlement</p>
-                <p className="text-3xl font-bold tracking-tighter font-mono">
+                <TrendingUp className="size-5 mx-auto mb-2 text-primary" />
+                <p className="text-[8px] font-bold uppercase tracking-[0.3em] opacity-40">Avg Settlement</p>
+                <p className="text-2xl font-bold tracking-tighter font-mono">
                    ₱{(sales && sales.length > 0 ? sales.reduce((acc: any, s: any) => acc + s.totalAmount, 0) / sales.length : 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </p>
               </div>
             </div>
             
             <div className="space-y-6">
-               <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Revenue Integrity</h4>
-               <div className="grid grid-cols-2 gap-x-12 gap-y-6 text-[11px] font-bold">
+               <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Revenue Integrity</h4>
+               <div className="grid grid-cols-2 gap-x-12 gap-y-6 text-[10px] font-bold">
                   <div className="flex justify-between border-b border-black/5 pb-2"><span>Transactions</span><span>{sales?.length} UNIT(S)</span></div>
                   <div className="flex justify-between border-b border-black/5 pb-2"><span>Deductions</span><span>₱{sales?.reduce((acc: any, s: any) => acc + (s.discountAmount || 0), 0).toLocaleString()}</span></div>
                   <div className="flex justify-between border-b border-black/5 pb-2"><span>Digital Channel</span><span>₱{sales?.filter((s: any) => s.paymentType !== 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
@@ -343,40 +343,40 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
         {/* Customer Society Report */}
         {reportType === 'Customer' && (
-          <div className="space-y-12 animate-in fade-in duration-500">
+          <div className="space-y-10 animate-in fade-in duration-500">
             <div className="grid grid-cols-2 gap-8">
               <div className="p-8 border border-black/10 text-center bg-black/[0.02]">
-                <Users2 className="size-6 mx-auto mb-2 text-primary" />
-                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Registered Members</p>
-                <p className="text-3xl font-bold tracking-tighter font-mono">{customers?.length || 0}</p>
+                <Users2 className="size-5 mx-auto mb-2 text-primary" />
+                <p className="text-[8px] font-bold uppercase tracking-[0.3em] opacity-40">Registered Members</p>
+                <p className="text-2xl font-bold tracking-tighter font-mono">{customers?.length || 0}</p>
               </div>
               <div className="p-8 border border-black/10 text-center">
-                <Activity className="size-6 mx-auto mb-2 text-primary" />
-                <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Sales Attribution</p>
-                <p className="text-3xl font-bold tracking-tighter font-mono">
+                <Activity className="size-5 mx-auto mb-2 text-primary" />
+                <p className="text-[8px] font-bold uppercase tracking-[0.3em] opacity-40">Sales Attribution</p>
+                <p className="text-2xl font-bold tracking-tighter font-mono">
                    {Math.round(((sales?.filter((s: any) => !!s.customerId).length || 0) / (sales?.length || 1)) * 100)}%
                 </p>
               </div>
             </div>
 
             <div className="space-y-6">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Membership Registry</h4>
+              <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Membership Registry</h4>
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-black text-[10px] font-bold uppercase tracking-widest bg-black/[0.02]">
-                    <th className="py-4 px-3">Identity</th>
-                    <th className="py-4 px-3">Date</th>
-                    <th className="py-4 px-3 text-right">Contribution</th>
+                  <tr className="border-b border-black text-[9px] font-bold uppercase tracking-widest bg-black/[0.02]">
+                    <th className="py-3 px-3">Identity</th>
+                    <th className="py-3 px-3">Date</th>
+                    <th className="py-3 px-3 text-right">Contribution</th>
                   </tr>
                 </thead>
                 <tbody>
                   {customers?.slice(0, 15).map((c: any) => {
                     const lifetime = sales?.filter((s: any) => s.customerId === c.email).reduce((acc: any, s: any) => acc + s.totalAmount, 0) || 0;
                     return (
-                      <tr key={c.id} className="border-b border-black/5 text-[11px] font-bold">
-                        <td className="py-4 px-3 uppercase">{c.firstName} {c.lastName}</td>
-                        <td className="py-4 px-3 opacity-40">{format(new Date(c.createdAt), 'MMM dd, yyyy')}</td>
-                        <td className="py-4 px-3 text-right font-mono">₱{lifetime.toLocaleString()}</td>
+                      <tr key={c.id} className="border-b border-black/5 text-[10px] font-bold">
+                        <td className="py-3 px-3 uppercase">{c.firstName} {c.lastName}</td>
+                        <td className="py-3 px-3 opacity-40">{format(new Date(c.createdAt), 'MMM dd, yyyy')}</td>
+                        <td className="py-3 px-3 text-right font-mono">₱{lifetime.toLocaleString()}</td>
                       </tr>
                     );
                   })}
@@ -388,29 +388,29 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
         {/* Transaction Report Details */}
         {reportType === 'Transaction' && (
-          <div className="space-y-8 animate-in fade-in duration-500">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Master Ledger</h4>
+          <div className="space-y-6 animate-in fade-in duration-500">
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Master Ledger</h4>
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-black text-[10px] font-bold uppercase tracking-widest bg-black/[0.02]">
-                  <th className="py-4 px-3">Audit Timestamp</th>
-                  <th className="py-4 px-3">Trace ID</th>
-                  <th className="py-4 px-3 text-center">Qty</th>
-                  <th className="py-4 px-3">Channel</th>
-                  <th className="py-4 px-3 text-right">Net PHP</th>
+                <tr className="border-b border-black text-[9px] font-bold uppercase tracking-widest bg-black/[0.02]">
+                  <th className="py-3 px-3">Audit Timestamp</th>
+                  <th className="py-3 px-3">Trace ID</th>
+                  <th className="py-3 px-3 text-center">Qty</th>
+                  <th className="py-3 px-3">Channel</th>
+                  <th className="py-3 px-3 text-right">Net PHP</th>
                 </tr>
               </thead>
               <tbody>
                 {sales?.map((s: any) => (
-                  <tr key={s.id} className="border-b border-black/5 text-[10px] font-bold hover:bg-black/[0.01]">
-                    <td className="py-4 px-3">
+                  <tr key={s.id} className="border-b border-black/5 text-[9px] font-bold hover:bg-black/[0.01]">
+                    <td className="py-3 px-3">
                       <div>{format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}</div>
                       <div className="opacity-40 font-mono uppercase">{format(new Date(s.transactionDateTime), 'hh:mm a')}</div>
                     </td>
-                    <td className="py-4 px-3 font-mono">{s.id}</td>
-                    <td className="py-4 px-3 text-center">{s.totalQuantity || '---'}</td>
-                    <td className="py-4 px-3 uppercase opacity-60">{s.paymentType}</td>
-                    <td className="py-4 px-3 text-right font-mono">₱{s.totalAmount.toLocaleString()}</td>
+                    <td className="py-3 px-3 font-mono">{s.id}</td>
+                    <td className="py-3 px-3 text-center">{s.totalQuantity || '---'}</td>
+                    <td className="py-3 px-3 uppercase opacity-60">{s.paymentType}</td>
+                    <td className="py-3 px-3 text-right font-mono">₱{s.totalAmount.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -420,46 +420,46 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
 
         {/* Inventory Report Details */}
         {reportType === 'Inventory' && (
-          <div className="space-y-12 animate-in fade-in duration-500">
+          <div className="space-y-10 animate-in fade-in duration-500">
             <div className="grid grid-cols-2 gap-8">
               <div className="p-8 border border-black/10 text-center bg-black/[0.02]">
-                 <Layers className="size-6 mx-auto mb-2 text-primary" />
-                 <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Unique SKUs</p>
-                 <p className="text-3xl font-bold tracking-tighter font-mono">{products?.length}</p>
+                 <Layers className="size-5 mx-auto mb-2 text-primary" />
+                 <p className="text-[8px] font-bold uppercase tracking-[0.3em] opacity-40">Unique SKUs</p>
+                 <p className="text-2xl font-bold tracking-tighter font-mono">{products?.length}</p>
               </div>
               <div className="p-8 border border-black/10 text-center">
-                 <Building2 className="size-6 mx-auto mb-2 text-primary" />
-                 <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">Global Asset Value</p>
-                 <p className="text-3xl font-bold tracking-tighter font-mono">
+                 <Building2 className="size-5 mx-auto mb-2 text-primary" />
+                 <p className="text-[8px] font-bold uppercase tracking-[0.3em] opacity-40">Global Asset Value</p>
+                 <p className="text-2xl font-bold tracking-tighter font-mono">
                    ₱{products?.reduce((acc: any, p: any) => acc + (p.price * p.stock), 0).toLocaleString()}
                  </p>
               </div>
             </div>
 
             <div className="space-y-6">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Critical Provisions</h4>
+              <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] border-b border-black/10 pb-2">Critical Provisions</h4>
               {criticalStockCount > 0 ? (
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-black text-[10px] font-bold uppercase tracking-widest bg-black/[0.02]">
-                      <th className="py-4 px-3">Item Label</th>
-                      <th className="py-4 px-3">SKU</th>
-                      <th className="py-4 px-3 text-right">Stock</th>
+                    <tr className="border-b border-black text-[9px] font-bold uppercase tracking-widest bg-black/[0.02]">
+                      <th className="py-3 px-3">Item Label</th>
+                      <th className="py-3 px-3">SKU</th>
+                      <th className="py-3 px-3 text-right">Stock</th>
                     </tr>
                   </thead>
                   <tbody>
                     {products?.filter((p: any) => p.stock < 10).map((p: any) => (
-                      <tr key={p.id} className="border-b border-black/5 text-[11px] font-bold">
-                        <td className="py-4 px-3 uppercase">{p.name}</td>
-                        <td className="py-4 px-3 font-mono opacity-40">{p.sku || 'N/A'}</td>
-                        <td className="py-4 px-3 text-right text-red-600">{p.stock} UNITS</td>
+                      <tr key={p.id} className="border-b border-black/5 text-[10px] font-bold">
+                        <td className="py-3 px-3 uppercase">{p.name}</td>
+                        <td className="py-3 px-3 font-mono opacity-40">{p.sku || 'N/A'}</td>
+                        <td className="py-3 px-3 text-right text-red-600">{p.stock} UNITS</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
                 <div className="py-12 border border-dashed border-black/10 text-center rounded-xl bg-black/[0.01]">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-30">Full provision integrity maintained.</p>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.3em] opacity-30">Full provision integrity maintained.</p>
                 </div>
               )}
             </div>
@@ -467,19 +467,19 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
         )}
 
         {/* Signature Footer */}
-        <div className="pt-32 grid grid-cols-2 gap-16 print:break-inside-avoid">
-          <div className="space-y-8">
+        <div className="pt-24 grid grid-cols-2 gap-16 print:break-inside-avoid">
+          <div className="space-y-6">
             <div className="border-b border-black w-full" />
-            <div className="text-[10px] font-bold uppercase tracking-[0.3em] space-y-1">
+            <div className="text-[9px] font-bold uppercase tracking-[0.3em] space-y-1">
               <p className="opacity-40">Authorized Signatory</p>
-              <p className="text-lg tracking-tighter text-black">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System Administrator'}</p>
+              <p className="text-base tracking-tighter text-black">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'System Administrator'}</p>
             </div>
           </div>
           <div className="flex flex-col items-end justify-end space-y-4">
-             <div className="p-4 border border-black text-[9px] font-bold uppercase tracking-[0.4em] text-center leading-relaxed">
+             <div className="p-4 border border-black text-[8px] font-bold uppercase tracking-[0.4em] text-center leading-relaxed">
                CERTIFIED <br /> AUDIT
              </div>
-             <p className="text-[9px] font-bold uppercase tracking-[0.2em] opacity-30 text-right leading-loose">
+             <p className="text-[8px] font-bold uppercase tracking-[0.2em] opacity-30 text-right leading-loose">
                Electronically verified via <br /> HadriCo Studio Portal
              </p>
           </div>

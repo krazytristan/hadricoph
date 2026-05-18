@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -13,10 +14,9 @@ import {
 } from '@/components/ui/table';
 import { 
   Eye, 
-  Calendar, 
+  Calendar as CalendarIcon, 
   Printer, 
   Loader2, 
-  ShoppingBag, 
   ReceiptText, 
   Download, 
   Trash2, 
@@ -31,7 +31,8 @@ import {
   FileSpreadsheet,
   TrendingUp,
   UserCircle2,
-  Layers
+  Layers,
+  FilterX
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -39,7 +40,7 @@ import { Input } from '@/components/ui/input';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
 import { SalesTransaction, StaffMember, OrderStatus, SalesItem } from '../types';
-import { format } from 'date-fns';
+import { format, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -57,6 +58,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from '@/components/ui/separator';
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const STATUS_CONFIG: Record<OrderStatus, { label: string, color: string, icon: any }> = {
   Pending: { label: 'Pending', color: 'bg-amber-500/10 text-amber-600', icon: Clock },
@@ -69,6 +76,7 @@ const STATUS_CONFIG: Record<OrderStatus, { label: string, color: string, icon: a
 export default function HistoryPage() {
   const [mounted, setMounted] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [dateFilter, setDateFilter] = useState<Date | undefined>(undefined);
   const db = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
@@ -100,18 +108,24 @@ export default function HistoryPage() {
 
   const filteredSales = useMemo(() => {
     if (!sales) return [];
-    return sales.filter(s => 
-      s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.paymentType.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.customerId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.referenceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.status.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [sales, searchTerm]);
+    return sales.filter(s => {
+      const matchesSearch = s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.paymentType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.customerId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.referenceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.status.toLowerCase().includes(searchTerm.toLowerCase());
 
-  // Performance Summary Calculations
+      const txDate = new Date(s.transactionDateTime);
+      const matchesDate = !dateFilter || isWithinInterval(txDate, {
+        start: startOfDay(dateFilter),
+        end: endOfDay(dateFilter)
+      });
+
+      return matchesSearch && matchesDate;
+    });
+  }, [sales, searchTerm, dateFilter]);
+
   const stats = useMemo(() => {
-    if (!filteredSales) return { revenue: 0, count: 0, avg: 0 };
     const rev = filteredSales.reduce((acc, s) => acc + s.totalAmount, 0);
     return {
       revenue: rev,
@@ -120,65 +134,43 @@ export default function HistoryPage() {
     };
   }, [filteredSales]);
 
-  const handleFullLedgerExport = () => {
-    if (!sales || sales.length === 0) return;
-    const content = filteredSales.map(s => `[${format(new Date(s.transactionDateTime), 'yyyy-MM-dd HH:mm')}] ID: ${s.id} | ${s.status} | ₱${s.totalAmount} | ${s.paymentType}`).join('\n');
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `HadriCo-Ledger-${format(new Date(), 'yyyy-MM-dd')}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Archive Exported", description: "Text ledger saved." });
-  };
-
   const handleExportCSV = () => {
-    if (!sales || sales.length === 0) return;
-    
-    const headers = ['Order ID', 'Date', 'Time', 'Customer', 'Payment Channel', 'Status', 'Reference', 'Qty', 'Total Settlement'];
+    if (filteredSales.length === 0) return;
+    const headers = ['Order ID', 'Date', 'Time', 'Customer', 'Payment', 'Status', 'Total'];
     const rows = filteredSales.map(s => [
-      `"${s.id}"`,
+      s.id,
       format(new Date(s.transactionDateTime), 'yyyy-MM-dd'),
-      format(new Date(s.transactionDateTime), 'hh:mm a'),
-      `"${s.customerId || 'Guest'}"`,
+      format(new Date(s.transactionDateTime), 'HH:mm'),
+      s.customerId || 'Guest',
       s.paymentType,
       s.status,
-      `"${s.referenceNumber || 'N/A'}"`,
-      s.totalQuantity || 0,
       s.totalAmount
     ]);
-
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `HadriCo-Sales-Export-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    link.download = `HadriCo-Export-${format(new Date(), 'yyyyMMdd')}.csv`;
     link.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "CSV Exported", description: "Operational spreadsheet saved." });
-  };
-
-  const handleDeleteTransaction = (id: string) => {
-    if (!isAdmin) return;
-    if (!confirm(`Permanently remove transaction ${id} from archival records?`)) return;
-    deleteDocumentNonBlocking(doc(db, 'salesTransactions', id));
-    toast({ title: "Record Deleted", description: `Transaction ${id} purged.` });
+    toast({ title: "CSV Dispatched", description: "Audit data saved to device." });
   };
 
   const handleUpdateStatus = (id: string, newStatus: OrderStatus) => {
     updateDocumentNonBlocking(doc(db, 'salesTransactions', id), { status: newStatus });
-    toast({ title: "Status Updated", description: `Order ${id} is now ${newStatus}.` });
+    toast({ title: "Status Updated", description: `Order ${id} synchronization complete.` });
+  };
+
+  const handleDelete = (id: string) => {
+    if (!isAdmin) return;
+    if (!confirm('Permanently remove this archival record?')) return;
+    deleteDocumentNonBlocking(doc(db, 'salesTransactions', id));
+    toast({ title: "Record Purged", description: "Audit entry removed from ledger." });
   };
 
   return (
     <Shell>
-      <div className="space-y-8 h-full flex flex-col">
+      <div className="space-y-10 h-full flex flex-col">
         {/* Header & Export Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 no-print">
           <div className="space-y-1">
@@ -186,36 +178,54 @@ export default function HistoryPage() {
             <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">Complete Transaction Registry & Archival Ledger</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="rounded-xl h-11 px-8 uppercase text-[10px] font-bold tracking-widest bg-white border-border" onClick={handleFullLedgerExport}>
-              <Download className="size-3.5 mr-2.5" /> TXT Archive
-            </Button>
+             <Button variant="outline" onClick={() => setDateFilter(undefined)} className={cn("rounded-xl h-11 px-6 uppercase text-[10px] font-bold tracking-widest bg-white border-border", !dateFilter && "hidden")}>
+                <FilterX className="size-3.5 mr-2" /> Clear Dates
+             </Button>
             <Button variant="outline" className="rounded-xl h-11 px-8 uppercase text-[10px] font-bold tracking-widest bg-white border-primary/20 text-primary hover:bg-primary/5" onClick={handleExportCSV}>
-              <FileSpreadsheet className="size-3.5 mr-2.5" /> CSV Spreadsheet
+              <FileSpreadsheet className="size-3.5 mr-2.5" /> CSV Archive
             </Button>
           </div>
         </div>
 
         {/* Performance Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 no-print">
-          <HistoryStat label="Archived Revenue" value={`₱${stats.revenue.toLocaleString()}`} icon={TrendingUp} subtitle="Total Gross Settlement" />
-          <HistoryStat label="Audit Volume" value={stats.count.toString()} icon={Layers} subtitle="Total Transactions Processed" />
-          <HistoryStat label="Avg Settlement" value={`₱${Math.round(stats.avg).toLocaleString()}`} icon={ReceiptText} subtitle="Mean Value per Sale" />
+          <HistoryStat label="Filtered Revenue" value={`₱${stats.revenue.toLocaleString()}`} icon={TrendingUp} subtitle="Gross Settlement in View" />
+          <HistoryStat label="Audit Volume" value={stats.count.toString()} icon={Layers} subtitle="Transactions Processed" />
+          <HistoryStat label="Avg Settlement" value={`₱${Math.round(stats.avg).toLocaleString()}`} icon={ReceiptText} subtitle="Mean Value per Selection" />
         </div>
 
         {/* Ledger Control & Table */}
-        <Card className="rounded-2xl border shadow-xl overflow-hidden bg-white flex-1 flex flex-col no-print">
-          <div className="p-8 border-b bg-muted/5 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="relative w-full sm:w-96">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/30" />
-              <Input 
-                placeholder="SEARCH BY ORDER ID, CUSTOMER, OR REFERENCE..." 
-                className="pl-12 h-12 bg-muted/20 border-none rounded-xl text-[11px] font-bold uppercase tracking-widest focus-visible:ring-primary/20"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+        <Card className="rounded-[2rem] border shadow-xl overflow-hidden bg-white flex-1 flex flex-col no-print">
+          <div className="p-8 border-b bg-muted/5 flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
+              <div className="relative w-full sm:w-80">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/30" />
+                <Input 
+                  placeholder="SEARCH BY ID, CUSTOMER..." 
+                  className="pl-12 h-12 bg-muted/20 border-none rounded-xl text-[11px] font-bold uppercase tracking-widest focus-visible:ring-primary/20"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full sm:w-64 h-12 rounded-xl bg-muted/20 border-none text-[11px] font-bold uppercase tracking-widest justify-start px-5 gap-3">
+                    <CalendarIcon className="size-4 text-primary" />
+                    {dateFilter ? format(dateFilter, 'PPP') : "Filter by Date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0 rounded-2xl border-none shadow-3xl" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={dateFilter}
+                    onSelect={setDateFilter}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
             <Badge variant="outline" className="rounded-full px-6 h-8 text-[10px] font-bold uppercase tracking-widest border-primary/20 bg-primary/5 text-primary">
-              {filteredSales.length} Records Verified
+              {filteredSales.length} Verified Records
             </Badge>
           </div>
 
@@ -286,11 +296,11 @@ export default function HistoryPage() {
                                 {status.label}
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent className="bg-white border rounded-xl shadow-2xl p-2 min-w-[160px]">
+                            <DropdownMenuContent className="bg-white border-none rounded-2xl shadow-3xl p-2 min-w-[160px]">
                               {Object.entries(STATUS_CONFIG).map(([key, config]) => (
                                 <DropdownMenuItem 
                                   key={key} 
-                                  className="text-[10px] font-bold uppercase tracking-widest py-3 cursor-pointer rounded-lg px-4 hover:bg-muted"
+                                  className="text-[10px] font-bold uppercase tracking-widest py-3 cursor-pointer rounded-xl px-4 hover:bg-muted"
                                   onClick={() => handleUpdateStatus(sale.id, key as OrderStatus)}
                                 >
                                   {config.label}
@@ -308,7 +318,7 @@ export default function HistoryPage() {
                               <Eye className="size-4.5" />
                             </Button>
                             {isAdmin && (
-                              <Button variant="ghost" size="icon" className="size-10 rounded-full text-destructive hover:bg-destructive/10" onClick={() => handleDeleteTransaction(sale.id)}>
+                              <Button variant="ghost" size="icon" className="size-10 rounded-full text-destructive hover:bg-destructive/10" onClick={() => handleDelete(sale.id)}>
                                 <Trash2 className="size-4.5" />
                               </Button>
                             )}
@@ -325,7 +335,7 @@ export default function HistoryPage() {
       </div>
 
       <Dialog open={!!viewingSale} onOpenChange={(open) => !open && setViewingSale(null)}>
-        <DialogContent className="sm:max-w-xl bg-white p-0 border-none rounded-none shadow-3xl overflow-hidden print:shadow-none">
+        <DialogContent className="sm:max-w-xl bg-white p-0 border-none rounded-[2rem] shadow-3xl overflow-hidden print:shadow-none">
           <DialogHeader className="sr-only">
              <DialogTitle>Sales Audit Record</DialogTitle>
              <DialogDescription>Detailed breakdown of transaction {viewingSale?.id}</DialogDescription>
@@ -338,7 +348,7 @@ export default function HistoryPage() {
 
   function HistoryStat({ label, value, icon: Icon, subtitle }: any) {
     return (
-      <Card className="rounded-2xl border border-black/5 shadow-lg bg-white p-8 space-y-6 group hover:border-primary/30 transition-all duration-500">
+      <Card className="rounded-[2rem] border border-black/5 shadow-lg bg-white p-8 space-y-6 group hover:border-primary/30 transition-all duration-500">
         <div className="size-14 rounded-2xl bg-muted/50 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner border border-black/5">
           <Icon className="size-7" />
         </div>
@@ -367,54 +377,54 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
   if (!sale) return null;
 
   return (
-    <div className="flex flex-col bg-white print-section">
-      <div className="p-12 space-y-12">
+    <div className="flex flex-col bg-white print-section max-h-[90vh] overflow-y-auto scrollbar-hide">
+      <div className="p-12 space-y-12 text-[11px]">
         <div className="text-center space-y-4">
           <div className="w-20 h-20 bg-black text-primary flex items-center justify-center font-bold text-4xl mx-auto rounded-2xl">H</div>
-          <h2 className="text-2xl font-bold uppercase tracking-tight text-black">HadriCo Clothing Ph</h2>
-          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Electronic Sales Invoice Audit</p>
+          <h2 className="text-xl font-bold uppercase tracking-tight text-black">HadriCo Clothing Ph</h2>
+          <p className="uppercase tracking-[0.3em] text-muted-foreground font-bold">Electronic Sales Invoice Audit</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-10 text-[11px] font-bold uppercase tracking-widest border-y border-muted py-10">
+        <div className="grid grid-cols-2 gap-10 font-bold uppercase tracking-widest border-y border-muted py-10">
           <div className="space-y-4">
             <div className="space-y-1"><p className="opacity-30">Audit Reference</p><p className="font-mono text-black">{sale.id}</p></div>
             <div className="space-y-1"><p className="opacity-30">Settlement Channel</p><p className="text-black">{sale.paymentType}</p></div>
           </div>
           <div className="space-y-4 text-right">
-            <div className="space-y-1"><p className="opacity-30">Verification Timestamp</p><p className="text-black">{format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}</p></div>
-            <div className="space-y-1"><p className="opacity-30">Authorized Identity</p><p className="text-black">{sale.staffMemberId.split('@')[0]}</p></div>
+            <div className="space-y-1"><p className="opacity-30">Verification Time</p><p className="text-black">{format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}</p></div>
+            <div className="space-y-1"><p className="opacity-30">Authorized Auth</p><p className="text-black">{sale.staffMemberId.split('@')[0]}</p></div>
           </div>
         </div>
 
         <div className="space-y-8">
-          <h4 className="text-[11px] font-bold uppercase tracking-[0.4em] text-primary border-b border-black/10 pb-2">Line Item Registry</h4>
+          <h4 className="font-bold uppercase tracking-[0.4em] text-primary border-b border-black/10 pb-2">Line Item Registry</h4>
           {isLoading ? (
             <div className="flex justify-center py-10 opacity-20"><Loader2 className="size-8 animate-spin" /></div>
           ) : (
             <div className="space-y-6">
               {items?.map((item) => (
-                <div key={item.id} className="flex justify-between items-start">
+                <div key={item.id} className="flex justify-between items-start font-bold">
                   <div className="space-y-1">
-                    <p className="text-[11px] font-bold text-black uppercase">{item.productName}</p>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-50">{item.variantDetails} • QUANTITY: {item.quantity}</p>
+                    <p className="text-black uppercase">{item.productName}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase opacity-50">{item.variantDetails} • QUANTITY: {item.quantity}</p>
                   </div>
-                  <p className="text-[11px] font-bold text-black font-mono">₱{(item.unitPrice * item.quantity).toLocaleString()}</p>
+                  <p className="text-black font-mono">₱{(item.unitPrice * item.quantity).toLocaleString()}</p>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="space-y-4 bg-muted/20 p-10 rounded-2xl border border-black/5">
-          <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest opacity-40"><span>Subtotal Gross</span><span>₱{sale.subtotalAmount.toLocaleString()}</span></div>
-          <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary"><span>Voucher Adjustment</span><span>-₱{(sale.discountAmount || 0).toLocaleString()}</span></div>
+        <div className="space-y-4 bg-muted/20 p-10 rounded-[1.5rem] border border-black/5 font-bold">
+          <div className="flex justify-between uppercase tracking-widest opacity-40"><span>Subtotal Gross</span><span>₱{sale.subtotalAmount.toLocaleString()}</span></div>
+          <div className="flex justify-between uppercase tracking-widest text-primary"><span>Voucher Adjustment</span><span>-₱{(sale.discountAmount || 0).toLocaleString()}</span></div>
           <Separator className="my-4 bg-black/5" />
-          <div className="flex justify-between text-3xl font-bold text-black pt-4">
+          <div className="flex justify-between text-2xl font-bold text-black pt-4">
             <span className="uppercase tracking-tighter">Net Settlement</span>
             <span className="text-primary font-mono">₱{sale.totalAmount.toLocaleString()}</span>
           </div>
           {sale.paymentType === 'Cash' && (
-            <div className="pt-6 grid grid-cols-2 gap-6 text-[10px] font-bold uppercase tracking-widest">
+            <div className="pt-6 grid grid-cols-2 gap-6 text-[10px] uppercase tracking-widest">
                <div className="p-4 bg-white border border-black/5 rounded-xl shadow-sm"><span>Amount Tendered:</span> <span className="text-black ml-1">₱{sale.amountTendered?.toLocaleString()}</span></div>
                <div className="p-4 bg-white border border-black/5 rounded-xl shadow-sm text-emerald-600"><span>Audit Change:</span> <span className="ml-1">₱{sale.changeDue?.toLocaleString()}</span></div>
             </div>
@@ -422,12 +432,8 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
         </div>
 
         <div className="pt-12 text-center border-t border-dashed border-black/10 space-y-8">
-          <div className="flex items-center justify-center gap-4">
-             <div className="h-px w-16 bg-muted-foreground/20" />
-             <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-muted-foreground/40 italic">Verified Operational Proof</p>
-             <div className="h-px w-16 bg-muted-foreground/20" />
-          </div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground/30 leading-loose">
+          <p className="uppercase tracking-[0.4em] text-muted-foreground/40 italic font-bold">Verified Operational Proof</p>
+          <p className="uppercase tracking-[0.3em] text-muted-foreground/30 leading-loose font-bold">
             OFFICIAL DIGITAL RECORD • HADRICO PH STUDIO <br />
             LIPA CITY, BATANGAS • PHILIPPINES
           </p>
@@ -435,11 +441,11 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
       </div>
 
       <div className="p-6 bg-muted/30 border-t border-black/10 flex gap-4 no-print">
-        <Button variant="outline" className="flex-1 rounded-none h-16 uppercase text-[11px] font-bold tracking-widest bg-white border-black" onClick={handlePrint}>
-          <Printer className="size-5 mr-3" /> Export Archive PDF
+        <Button variant="outline" className="flex-1 rounded-xl h-14 uppercase text-[10px] font-bold tracking-widest bg-white border-black" onClick={handlePrint}>
+          <Printer className="size-4 mr-3" /> Export Audit PDF
         </Button>
-        <Button className="flex-1 rounded-none h-16 bg-black text-white hover:bg-primary hover:text-black uppercase text-[11px] font-bold tracking-widest shadow-2xl transition-all">
-          <Download className="size-5 mr-3" /> Store Document
+        <Button className="flex-1 rounded-xl h-14 bg-black text-white hover:bg-primary hover:text-black uppercase text-[10px] font-bold tracking-widest shadow-2xl transition-all">
+          <Download className="size-4 mr-3" /> Archive Record
         </Button>
       </div>
     </div>

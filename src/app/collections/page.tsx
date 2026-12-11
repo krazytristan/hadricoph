@@ -9,25 +9,14 @@ import {
   SearchIcon,
   Loader2,
   ImageIcon,
-  ArrowLeft,
-  Menu,
-  Filter,
   ArrowUpDown,
-  Sparkles,
   Plus
 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, where } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { Product, ProductCategory } from '../types';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { Navbar } from '@/components/layout/Navbar';
 import {
   DropdownMenu,

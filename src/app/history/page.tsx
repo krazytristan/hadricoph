@@ -70,6 +70,12 @@ const STATUS_CONFIG: Record<OrderStatus, { label: string, color: string, icon: a
   Completed: { label: 'Completed', color: 'bg-emerald-500/10 text-emerald-600', icon: CheckCircle2 },
   Refunded: { label: 'Refunded', color: 'bg-purple-500/10 text-purple-600', icon: RefreshCw },
   Cancelled: { label: 'Cancelled', color: 'bg-destructive/10 text-destructive', icon: XCircle },
+  'Awaiting Payment': { label: 'Wait Pay', color: 'bg-amber-500/10 text-amber-600', icon: Clock },
+  'Payment Verification': { label: 'Verifying', color: 'bg-blue-500/10 text-blue-600', icon: RefreshCw },
+  Confirmed: { label: 'Confirmed', color: 'bg-emerald-500/10 text-emerald-600', icon: CheckCircle2 },
+  'Ready to Ship': { label: 'Ready', color: 'bg-indigo-500/10 text-indigo-600', icon: Layers },
+  Shipped: { label: 'Shipped', color: 'bg-indigo-600/10 text-indigo-700', icon: Layers },
+  Delivered: { label: 'Delivered', color: 'bg-emerald-600/10 text-emerald-700', icon: CheckCircle2 },
 };
 
 export default function HistoryPage() {
@@ -376,33 +382,33 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
   if (!sale) return null;
 
   return (
-    <div className="flex flex-col bg-white print-section max-h-[90vh] overflow-y-auto scrollbar-hide">
-      <div className="p-12 space-y-12 text-[11px]">
+    <div className="flex flex-col bg-white print-section max-h-[90vh] overflow-y-auto scrollbar-hide text-[11px] font-body">
+      <div className="p-12 space-y-12">
         <div className="text-center space-y-4">
           <div className="w-20 h-20 bg-black text-primary flex items-center justify-center font-bold text-4xl mx-auto rounded-2xl">H</div>
           <h2 className="text-xl font-bold uppercase tracking-tight text-black">HadriCo Clothing Ph</h2>
-          <p className="uppercase tracking-[0.3em] text-muted-foreground font-bold">Electronic Sales Invoice Audit</p>
+          <p className="uppercase tracking-[0.3em] text-muted-foreground font-bold text-[10px]">Electronic Sales Invoice Audit</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-10 font-bold uppercase tracking-widest border-y border-muted py-10">
+        <div className="grid grid-cols-2 gap-10 font-bold uppercase tracking-widest border-y border-muted py-10 text-[11px]">
           <div className="space-y-4">
             <div className="space-y-1"><p className="opacity-30">Audit Reference</p><p className="font-mono text-black">{sale.id}</p></div>
             <div className="space-y-1"><p className="opacity-30">Settlement Channel</p><p className="text-black">{sale.paymentType}</p></div>
           </div>
           <div className="space-y-4 text-right">
             <div className="space-y-1"><p className="opacity-30">Verification Time</p><p className="text-black">{format(new Date(sale.transactionDateTime), 'MMM dd, yyyy • HH:mm')}</p></div>
-            <div className="space-y-1"><p className="opacity-30">Authorized Auth</p><p className="text-black">{sale.staffMemberId.split('@')[0]}</p></div>
+            <div className="space-y-1"><p className="opacity-30">Authorized Auth</p><p className="text-black">{sale.staffMemberId?.split('@')[0] || 'ADMIN'}</p></div>
           </div>
         </div>
 
         <div className="space-y-8">
-          <h4 className="font-bold uppercase tracking-[0.4em] text-primary border-b border-black/10 pb-2">Line Item Registry</h4>
+          <h4 className="font-bold uppercase tracking-[0.4em] text-primary border-b border-black/10 pb-2 text-[10px]">Line Item Registry</h4>
           {isLoading ? (
             <div className="flex justify-center py-10 opacity-20"><Loader2 className="size-8 animate-spin" /></div>
           ) : (
             <div className="space-y-6">
               {items?.map((item) => (
-                <div key={item.id} className="flex justify-between items-start font-bold">
+                <div key={item.id} className="flex justify-between items-start font-bold text-[11px]">
                   <div className="space-y-1">
                     <p className="text-black uppercase">{item.productName}</p>
                     <p className="text-[10px] text-muted-foreground uppercase opacity-50">{item.variantDetails} • QUANTITY: {item.quantity}</p>
@@ -414,7 +420,7 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
           )}
         </div>
 
-        <div className="space-y-4 bg-muted/20 p-10 rounded-[1.5rem] border border-black/5 font-bold">
+        <div className="space-y-4 bg-muted/20 p-10 rounded-[1.5rem] border border-black/5 font-bold text-[11px]">
           <div className="flex justify-between uppercase tracking-widest opacity-40"><span>Subtotal Gross</span><span>₱{sale.subtotalAmount.toLocaleString()}</span></div>
           <div className="flex justify-between uppercase tracking-widest text-primary"><span>Voucher Adjustment</span><span>-₱{(sale.discountAmount || 0).toLocaleString()}</span></div>
           <Separator className="my-4 bg-black/5" />
@@ -431,8 +437,8 @@ function ReceiptModal({ sale }: { sale: SalesTransaction | null }) {
         </div>
 
         <div className="pt-12 text-center border-t border-dashed border-black/10 space-y-8">
-          <p className="uppercase tracking-[0.4em] text-muted-foreground/40 italic font-bold">Verified Operational Proof</p>
-          <p className="uppercase tracking-[0.3em] text-muted-foreground/30 leading-loose font-bold">
+          <p className="uppercase tracking-[0.4em] text-muted-foreground/40 italic font-bold text-[10px]">Verified Operational Proof</p>
+          <p className="uppercase tracking-[0.3em] text-muted-foreground/30 leading-loose font-bold text-[9px]">
             OFFICIAL DIGITAL RECORD • HADRICO PH STUDIO <br />
             LIPA CITY, BATANGAS • PHILIPPINES
           </p>

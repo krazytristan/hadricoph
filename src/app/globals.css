@@ -60,6 +60,7 @@
     overflow-x: hidden;
   }
 
+  /* Global Scrollbar Suppression */
   ::-webkit-scrollbar {
     display: none !important;
   }
@@ -84,12 +85,12 @@
     display: none !important;
   }
 
-  html, body, #__next, [data-radix-scroll-area-viewport], main, [role="main"], [data-sidebar-content], [data-radix-scroll-area-content], .shell-container {
+  /* Surgical Print Reset for Multi-page support */
+  html, body, main, [role="main"], .shell-container, [data-radix-scroll-area-viewport] {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
-    display: block !important;
-    position: static !important;
+    position: relative !important;
     background: white !important;
     color: black !important;
     width: 100% !important;
@@ -110,17 +111,23 @@
     border: none !important;
     background: white !important;
     overflow: visible !important;
-    position: relative !important;
   }
 
-  tr, .audit-item, .card-print, .print-break-inside-avoid {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-
+  /* Allow tables to break across pages naturally */
   table {
     border-collapse: collapse !important;
     width: 100% !important;
+    page-break-inside: auto !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+
+  .print-break-inside-avoid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   * {

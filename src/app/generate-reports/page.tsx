@@ -23,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 type ReportType = 'Financial' | 'Inventory' | 'Transaction' | 'Staff' | 'Customer' | 'Marketing' | 'Category' | 'Closure';
 
@@ -117,7 +116,7 @@ export default function GenerateReportsPage() {
 
   return (
     <Shell>
-      <div className="h-full flex flex-col no-print overflow-hidden">
+      <div className="h-full flex flex-col no-print">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-12 shrink-0 px-2">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold uppercase tracking-tighter flex items-center gap-4 text-black">
@@ -126,14 +125,14 @@ export default function GenerateReportsPage() {
             <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-[0.2em] opacity-60">Verified Studio Documentation Template</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-10">
+          <div className="flex flex-wrap items-center gap-8 lg:gap-12">
             <div className="flex items-center gap-3">
               <Settings2 className="size-4 text-primary/50" />
               <Select value={reportType} onValueChange={(val: ReportType) => setReportType(val)}>
-                <SelectTrigger className="h-10 w-[220px] bg-transparent border-none text-[11px] font-bold uppercase tracking-widest p-0 focus:ring-0 text-black">
+                <SelectTrigger className="h-10 w-[200px] bg-transparent border-none text-[11px] font-bold uppercase tracking-widest p-0 focus:ring-0 text-black shadow-none">
                   <SelectValue placeholder="Select Narrative" />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl border-none shadow-2xl">
+                <SelectContent className="rounded-xl border-none shadow-3xl">
                   <SelectItem value="Transaction" className="text-[11px] font-bold uppercase py-3">Transaction Registry</SelectItem>
                   <SelectItem value="Financial" className="text-[11px] font-bold uppercase py-3">Financial Performance</SelectItem>
                   <SelectItem value="Inventory" className="text-[11px] font-bold uppercase py-3">Inventory Valuation</SelectItem>
@@ -164,23 +163,20 @@ export default function GenerateReportsPage() {
           </div>
         </div>
 
-        <div className="flex-1 relative bg-white overflow-hidden">
-          <ScrollArea className="h-full w-full scrollbar-hide">
-            <div className="py-8 flex justify-center bg-white">
-              <DocumentContent 
-                reportType={reportType} 
-                sales={sales || []} 
-                products={products || []} 
-                customers={customers || []} 
-                staffProfile={staffProfile} 
-                currentTime={currentTime}
-              />
-            </div>
-          </ScrollArea>
+        {/* Paper-Only Auto-fit Preview */}
+        <div className="flex-1 bg-white overflow-visible">
+           <DocumentContent 
+             reportType={reportType} 
+             sales={sales || []} 
+             products={products || []} 
+             customers={customers || []} 
+             staffProfile={staffProfile} 
+             currentTime={currentTime}
+           />
         </div>
       </div>
 
-      <div className="hidden print:block bg-white w-full h-auto overflow-visible relative">
+      <div className="hidden print:block">
         <DocumentContent 
           reportType={reportType} 
           sales={sales || []} 
@@ -198,13 +194,14 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile,
   const [docHash, setDocHash] = React.useState('');
 
   useEffect(() => {
+    // Generate stable hash on client mount to avoid hydration mismatch
     setDocHash(Math.random().toString(36).substring(2, 15).toUpperCase());
   }, []);
 
   if (!currentTime) return null;
 
   return (
-    <div className="bg-white text-black w-full max-w-5xl mx-auto py-16 px-10 md:px-20 relative overflow-visible print-section print:px-0">
+    <div className="bg-white text-black w-full max-w-5xl mx-auto py-16 px-10 md:px-20 relative overflow-visible print-section print:px-0 font-body text-[11px]">
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] rotate-[-35deg] select-none no-print">
         <h1 className="text-[150px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO STUDIO</h1>
       </div>
@@ -242,7 +239,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile,
           <p className="text-[11px] font-bold uppercase tracking-[0.5em] opacity-40">Documentation Period: {format(currentTime, 'MMMM dd, yyyy')}</p>
         </div>
 
-        <div className="space-y-12 text-[11px]">
+        <div className="space-y-12">
           {reportType === 'Financial' && (
             <div className="space-y-16">
               <div className="grid grid-cols-3 gap-8">
@@ -264,7 +261,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile,
 
               <div className="space-y-8">
                  <h4 className="font-bold uppercase tracking-[0.5em] border-b border-black/10 pb-3 text-primary">Revenue Integrity Breakdown</h4>
-                 <div className="grid grid-cols-2 gap-x-16 gap-y-6 font-bold">
+                 <div className="grid grid-cols-2 gap-x-16 gap-y-6 font-bold text-[11px]">
                     <div className="flex justify-between border-b border-black/5 pb-2"><span>Vault Liquidity (Cash)</span><span>₱{sales?.filter((s: any) => s.paymentType === 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
                     <div className="flex justify-between border-b border-black/5 pb-2"><span>Digital Channel (G/M)</span><span>₱{sales?.filter((s: any) => s.paymentType !== 'Cash').reduce((acc: any, s: any) => acc + s.totalAmount, 0).toLocaleString()}</span></div>
                     <div className="flex justify-between border-b border-black/5 pb-2"><span>Voucher Deductions</span><span>₱{sales?.reduce((acc: any, s: any) => acc + (s.discountAmount || 0), 0).toLocaleString()}</span></div>
@@ -277,7 +274,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile,
           {reportType === 'Transaction' && (
             <div className="space-y-8">
               <h4 className="font-bold uppercase tracking-[0.5em] border-b border-black/10 pb-3 text-primary">Master Chronological Ledger</h4>
-              <table className="w-full text-left">
+              <table className="w-full text-left text-[11px]">
                 <thead>
                   <tr className="border-b-2 border-black font-bold uppercase tracking-widest bg-black/[0.02]">
                     <th className="py-5 px-3">Audit Date</th>
@@ -291,10 +288,10 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile,
                     <tr key={s.id} className="border-b border-black/5 font-bold hover:bg-black/[0.01]">
                       <td className="py-4 px-3 uppercase">
                         {format(new Date(s.transactionDateTime), 'MMM dd, yyyy')}
-                        <span className="block opacity-30 font-mono mt-1">{format(new Date(s.transactionDateTime), 'hh:mm a')}</span>
+                        <span className="block opacity-30 font-mono mt-1 text-[10px]">{format(new Date(s.transactionDateTime), 'hh:mm a')}</span>
                       </td>
                       <td className="py-4 px-3 font-mono opacity-60">{s.id}</td>
-                      <td className="py-4 px-3 truncate max-w-[120px]">{s.customerId || 'Guest'}</td>
+                      <td className="py-4 px-3 truncate max-w-[150px]">{s.customerId || 'Guest'}</td>
                       <td className="py-4 px-3 text-right font-mono">₱{s.totalAmount.toLocaleString()}</td>
                     </tr>
                   ))}
@@ -318,7 +315,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile,
 
               <div className="space-y-8">
                 <h4 className="font-bold uppercase tracking-[0.5em] border-b border-black/10 pb-3 text-primary">Critical Provision Warnings</h4>
-                <table className="w-full text-left">
+                <table className="w-full text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-black font-bold uppercase tracking-widest">
                       <th className="py-4 px-3">Item Label</th>
@@ -341,26 +338,26 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile,
           )}
         </div>
 
-        <div className="pt-32 space-y-16 print-break-inside-avoid text-[11px]">
+        <div className="pt-32 space-y-16 print-break-inside-avoid">
           <div className="grid grid-cols-2 gap-24">
             <div className="space-y-6">
               <div className="border-b border-black w-full" />
               <div className="space-y-1">
-                 <p className="font-bold uppercase tracking-widest opacity-40">Authorized Studio Signatory</p>
+                 <p className="font-bold uppercase tracking-widest opacity-40 text-[10px]">Authorized Studio Signatory</p>
                  <p className="text-sm font-bold tracking-tight text-black">{staffProfile ? `${staffProfile.firstName} ${staffProfile.lastName}` : 'Master Administrator'}</p>
               </div>
             </div>
             <div className="flex flex-col items-end justify-center space-y-6">
-               <div className="px-10 py-5 border-2 border-black font-bold uppercase tracking-[0.5em] text-center leading-relaxed">
+               <div className="px-10 py-5 border-2 border-black font-bold uppercase tracking-[0.5em] text-center leading-relaxed text-[11px]">
                  OFFICIAL AUDIT <br /> CERTIFIED
                </div>
-               <p className="font-bold uppercase tracking-widest opacity-30 text-right">
+               <p className="font-bold uppercase tracking-widest opacity-30 text-right text-[10px]">
                  Electronically verified and archived via <br /> HadriCo Studio Operational Portal
                </p>
             </div>
           </div>
           
-          <div className="pt-10 flex items-center justify-between border-t border-black/5 text-black/20 font-bold uppercase tracking-[0.4em]">
+          <div className="pt-10 flex items-center justify-between border-t border-black/5 text-black/20 font-bold uppercase tracking-[0.4em] text-[9px]">
              <span>Document Hash: {docHash}</span>
              <span>© 2024 HADRICO PH</span>
           </div>

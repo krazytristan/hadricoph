@@ -52,7 +52,6 @@ export default function CollectionsPage() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [mounted, setMounted] = useState(false);
-  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -78,7 +77,6 @@ export default function CollectionsPage() {
       return matchesSearch && matchesCategory;
     });
 
-    // Sorting
     if (sort === 'price-low') result.sort((a, b) => a.price - b.price);
     if (sort === 'price-high') result.sort((a, b) => b.price - a.price);
     if (sort === 'popular') result.sort((a, b) => (b.bestSeller ? 1 : 0) - (a.bestSeller ? 1 : 0));
@@ -98,7 +96,6 @@ export default function CollectionsPage() {
       <Navbar />
 
       <main className="flex-1 pt-24 pb-24">
-        {/* Header Branding */}
         <section className="bg-black py-20 mb-12">
           <div className="container px-6 mx-auto text-center space-y-6">
             <Badge variant="outline" className="border-primary/30 text-primary uppercase text-[8px] tracking-[0.6em] px-6 py-1 rounded-none">The Permanent Collection</Badge>
@@ -108,7 +105,6 @@ export default function CollectionsPage() {
         </section>
 
         <section className="container px-6 mx-auto space-y-12">
-          {/* Controls Bar */}
           <div className="flex flex-col lg:flex-row items-center justify-between gap-8 border-b pb-8">
              <div className="flex items-center gap-8 w-full lg:w-auto overflow-x-auto scrollbar-hide pb-4 lg:pb-0">
                 <button 
@@ -172,15 +168,20 @@ export default function CollectionsPage() {
                {filteredProducts.map((product) => {
                  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
                  return (
-                   <Link key={product.id} href={`/collections`} className="group flex flex-col gap-6">
-                      <div className="relative aspect-[3/4] bg-muted overflow-hidden border border-black/5 shadow-2xl shadow-black/[0.02]">
-                         <img 
-                           src={product.imageUrl} 
-                           alt={product.name} 
-                           className="object-cover w-full h-full transition-transform duration-1000 group-hover:scale-110" 
-                         />
+                   <Link key={product.id} href={`/products/${product.id}`} className="group flex flex-col gap-6">
+                      <div className="relative aspect-[3/4] bg-muted overflow-hidden border border-black/5 shadow-2xl shadow-black/[0.02] rounded-[2rem]">
+                         {product.imageUrl ? (
+                           <img 
+                             src={product.imageUrl} 
+                             alt={product.name} 
+                             className="object-cover w-full h-full transition-transform duration-1000 group-hover:scale-110" 
+                           />
+                         ) : (
+                           <div className="w-full h-full flex items-center justify-center">
+                             <ImageIcon className="size-10 text-muted-foreground/20" />
+                           </div>
+                         )}
                          
-                         {/* Badges */}
                          <div className="absolute top-4 left-4 flex flex-col gap-2">
                             {product.newArrival && <Badge className="bg-primary text-white text-[7px] uppercase tracking-widest rounded-none border-none shadow-xl px-3 py-1">New Drop</Badge>}
                             {product.bestSeller && <Badge className="bg-black text-white text-[7px] uppercase tracking-widest rounded-none border-none shadow-xl px-3 py-1">Best Seller</Badge>}
@@ -226,7 +227,6 @@ export default function CollectionsPage() {
         </section>
       </main>
 
-      {/* Modern High-Fashion Footer */}
       <footer className="py-32 bg-black text-white border-t border-white/5">
         <div className="container px-6 mx-auto text-center space-y-12">
           <div className="flex items-center justify-center gap-4 mb-12">

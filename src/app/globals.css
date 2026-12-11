@@ -5,14 +5,14 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 0 0% 7%; /* Charcoal #111111 approx */
+    --foreground: 0 0% 7%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 7%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 7%;
-    --primary: 45 60% 45%; /* Professional Gold #b38b1d */
+    --primary: 45 60% 45%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 96%; /* Warm Gray #F5F5F3 */
+    --secondary: 0 0% 96%;
     --secondary-foreground: 0 0% 7%;
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 45%;
@@ -23,7 +23,7 @@
     --border: 0 0% 92%;
     --input: 0 0% 92%;
     --ring: 45 60% 45%;
-    --radius: 2rem; /* Boutique Premium Radius */
+    --radius: 2rem;
   }
 
   .dark {
@@ -52,7 +52,7 @@
 @layer base {
   * {
     @apply border-border;
-    scrollbar-width: none !important; /* Global Hide Scrollbar */
+    scrollbar-width: none !important;
   }
   
   html, body {
@@ -60,7 +60,6 @@
     overflow-x: hidden;
   }
 
-  /* Global Scrollbar Suppression for Webkit */
   ::-webkit-scrollbar {
     display: none !important;
   }
@@ -85,7 +84,6 @@
     display: none !important;
   }
 
-  /* CRITICAL: Aggressive Print Reset targeting only layout layers */
   html, body, #__next, [data-radix-scroll-area-viewport], main, [role="main"], [data-sidebar-content], [data-radix-scroll-area-content], .shell-container {
     height: auto !important;
     min-height: 0 !important;

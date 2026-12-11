@@ -33,9 +33,11 @@ export default function GenerateReportsPage() {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [reportType, setReportType] = useState<ReportType>('Transaction');
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
   useEffect(() => {
     setMounted(true);
+    setCurrentTime(new Date());
   }, []);
 
   const staffDocRef = useMemoFirebase(() => {
@@ -67,11 +69,11 @@ export default function GenerateReportsPage() {
   };
 
   const handleSaveAudit = () => {
-    if (!sales || !products || !mounted) return;
+    if (!sales || !products || !mounted || !currentTime) return;
     
-    const now = format(new Date(), 'yyyy-MM-dd-HHmm');
+    const nowStr = format(currentTime, 'yyyy-MM-dd-HHmm');
     let content = `HADRICO CLOTHING PH - ${reportType.toUpperCase()} AUDIT\n`;
-    content += `Generated: ${format(new Date(), 'PPP p')}\n`;
+    content += `Generated: ${format(currentTime, 'PPP p')}\n`;
     content += `--------------------------------------------------\n\n`;
 
     if (reportType === 'Financial') {
@@ -96,13 +98,13 @@ export default function GenerateReportsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `HadriCo-${reportType}-${now}.txt`;
+    link.download = `HadriCo-${reportType}-${nowStr}.txt`;
     link.click();
     URL.revokeObjectURL(url);
     toast({ title: "Audit Saved", description: "Full digital ledger downloaded." });
   };
 
-  if (!mounted || isSalesLoading || isProductsLoading || isCustomersLoading) {
+  if (!mounted || isSalesLoading || isProductsLoading || isCustomersLoading || !currentTime) {
     return (
       <Shell>
         <div className="h-full w-full flex flex-col items-center justify-center gap-4 py-48">
@@ -116,7 +118,6 @@ export default function GenerateReportsPage() {
   return (
     <Shell>
       <div className="h-full flex flex-col no-print overflow-hidden">
-        {/* Integrated Seamless Control Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-12 shrink-0 px-2">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold uppercase tracking-tighter flex items-center gap-4 text-black">
@@ -147,7 +148,7 @@ export default function GenerateReportsPage() {
 
             <div className="flex items-center gap-4 h-10">
               <Calendar className="size-4 text-primary/50" />
-              <span className="text-[11px] font-bold text-black uppercase tracking-widest">{format(new Date(), 'MMMM yyyy')}</span>
+              <span className="text-[11px] font-bold text-black uppercase tracking-widest">{format(currentTime, 'MMMM yyyy')}</span>
             </div>
 
             <div className="flex items-center gap-4">
@@ -163,7 +164,6 @@ export default function GenerateReportsPage() {
           </div>
         </div>
 
-        {/* Pure Template Canvas - Auto Fit */}
         <div className="flex-1 relative bg-white overflow-hidden">
           <ScrollArea className="h-full w-full scrollbar-hide">
             <div className="py-8 flex justify-center bg-white">
@@ -173,13 +173,13 @@ export default function GenerateReportsPage() {
                 products={products || []} 
                 customers={customers || []} 
                 staffProfile={staffProfile} 
+                currentTime={currentTime}
               />
             </div>
           </ScrollArea>
         </div>
       </div>
 
-      {/* Print Specific Container - Static for multi-page */}
       <div className="hidden print:block bg-white w-full h-auto overflow-visible relative">
         <DocumentContent 
           reportType={reportType} 
@@ -187,22 +187,29 @@ export default function GenerateReportsPage() {
           products={products || []} 
           customers={customers || []} 
           staffProfile={staffProfile} 
+          currentTime={currentTime}
         />
       </div>
     </Shell>
   );
 }
 
-function DocumentContent({ reportType, sales, products, customers, staffProfile }: any) {
+function DocumentContent({ reportType, sales, products, customers, staffProfile, currentTime }: any) {
+  const [docHash, setDocHash] = React.useState('');
+
+  useEffect(() => {
+    setDocHash(Math.random().toString(36).substring(2, 15).toUpperCase());
+  }, []);
+
+  if (!currentTime) return null;
+
   return (
     <div className="bg-white text-black w-full max-w-5xl mx-auto py-16 px-10 md:px-20 relative overflow-visible print-section print:px-0">
-      {/* Document Watermark */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] rotate-[-35deg] select-none no-print">
         <h1 className="text-[150px] font-black tracking-[0.2em] whitespace-nowrap text-black">HADRICO STUDIO</h1>
       </div>
 
       <div className="relative z-10 space-y-16">
-        {/* Header */}
         <div className="flex justify-between items-start border-b-2 border-black pb-10">
           <div className="space-y-6">
             <div className="w-16 h-16 bg-black text-primary flex items-center justify-center font-bold text-3xl rounded-xl">H</div>
@@ -217,13 +224,12 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
           <div className="text-right space-y-4">
             <div className="inline-block border-2 border-black text-black font-bold uppercase text-[11px] px-6 py-2 tracking-[0.3em]">Audit Archive Copy</div>
             <div className="text-[11px] font-bold uppercase tracking-[0.3em] space-y-1 opacity-40">
-              <p>Reference: {format(new Date(), 'yyyy-MM-dd')}-AD-PH</p>
-              <p>Generated: {format(new Date(), 'hh:mm a')}</p>
+              <p>Reference: {format(currentTime, 'yyyy-MM-dd')}-AD-PH</p>
+              <p>Generated: {format(currentTime, 'hh:mm a')}</p>
             </div>
           </div>
         </div>
 
-        {/* Title */}
         <div className="text-center space-y-3 py-10 border-y border-black/5">
           <h3 className="text-2xl font-bold uppercase tracking-[0.2em] text-black">
             {reportType === 'Transaction' ? 'Operational Master Ledger' : 
@@ -233,10 +239,9 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
              reportType === 'Closure' ? 'Monthly Operational Closure' :
              `${reportType} Studio Operational Audit`}
           </h3>
-          <p className="text-[11px] font-bold uppercase tracking-[0.5em] opacity-40">Documentation Period: {format(new Date(), 'MMMM dd, yyyy')}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.5em] opacity-40">Documentation Period: {format(currentTime, 'MMMM dd, yyyy')}</p>
         </div>
 
-        {/* Dynamic Content - Standardized to 11px */}
         <div className="space-y-12 text-[11px]">
           {reportType === 'Financial' && (
             <div className="space-y-16">
@@ -336,7 +341,6 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
           )}
         </div>
 
-        {/* Certification Footer */}
         <div className="pt-32 space-y-16 print-break-inside-avoid text-[11px]">
           <div className="grid grid-cols-2 gap-24">
             <div className="space-y-6">
@@ -357,7 +361,7 @@ function DocumentContent({ reportType, sales, products, customers, staffProfile 
           </div>
           
           <div className="pt-10 flex items-center justify-between border-t border-black/5 text-black/20 font-bold uppercase tracking-[0.4em]">
-             <span>Document Hash: {Math.random().toString(36).substring(2, 15).toUpperCase()}</span>
+             <span>Document Hash: {docHash}</span>
              <span>© 2024 HADRICO PH</span>
           </div>
         </div>

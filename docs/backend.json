@@ -1,96 +1,62 @@
-
 {
   "entities": {
     "Product": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Product",
       "type": "object",
-      "description": "Represents an artisanal clothing item in the boutique inventory.",
+      "description": "Represents an artisanal clothing item with variant support.",
       "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "sku": {
-          "type": "string"
-        },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
         "category": {
           "type": "string",
           "enum": ["Tops", "Bottoms", "Accessories", "Outerwear", "Footwear"]
         },
-        "price": {
-          "type": "number",
-          "description": "The actual selling price."
-        },
-        "compareAtPrice": {
-          "type": "number",
-          "description": "The original price, used to show discounts."
-        },
-        "stock": {
-          "type": "number"
-        },
-        "size": {
-          "type": "string"
-        },
-        "color": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "imageUrl": {
-          "type": "string"
-        },
-        "featured": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
+        "stock": { "type": "number", "description": "Total available units." },
+        "size": { "type": "string" },
+        "color": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "featured": { "type": "boolean" },
+        "newArrival": { "type": "boolean" },
+        "bestSeller": { "type": "boolean" },
+        "trending": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "name", "category", "price", "stock", "size", "imageUrl"]
+      "required": ["id", "name", "category", "price", "stock", "imageUrl"]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "A unified commerce transaction record (Online or POS).",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["Online", "POS"] },
+        "transactionDateTime": { "type": "string", "format": "date-time" },
+        "customerId": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string" },
+        "paymentType": { "type": "string" },
+        "shippingInfo": { "type": "object" }
+      },
+      "required": ["id", "type", "transactionDateTime", "totalAmount", "status"]
     },
     "StaffMember": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StaffMember",
       "type": "object",
-      "description": "Authorized personnel with portal access.",
       "properties": {
-        "id": {
-          "type": "string"
-        },
-        "firstName": {
-          "type": "string"
-        },
-        "lastName": {
-          "type": "string"
-        },
-        "email": {
-          "type": "string",
-          "format": "email"
-        },
-        "role": {
-          "type": "string",
-          "enum": ["Admin", "Manager", "Sales Associate"]
-        },
-        "status": {
-          "type": "string",
-          "enum": ["Active", "Inactive"]
-        },
-        "requiresPasswordReset": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Sales Associate", "Inventory Staff"] },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] }
       },
       "required": ["id", "firstName", "lastName", "email", "role", "status"]
     },
@@ -98,111 +64,24 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Customer",
       "type": "object",
-      "description": "A registered boutique member and shopper.",
       "properties": {
-        "id": {
-          "type": "string"
-        },
-        "firstName": {
-          "type": "string"
-        },
-        "lastName": {
-          "type": "string"
-        },
-        "email": {
-          "type": "string",
-          "format": "email"
-        },
-        "phoneNumber": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "firstName", "lastName", "email", "createdAt"]
-    },
-    "SalesTransaction": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SalesTransaction",
-      "type": "object",
-      "description": "A recorded boutique sale including financial handling details.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "transactionDateTime": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "staffMemberId": {
-          "type": "string"
-        },
-        "customerId": {
-          "type": "string",
-          "description": "Optional linked customer email ID."
-        },
-        "subtotalAmount": {
-          "type": "number"
-        },
-        "discountAmount": {
-          "type": "number"
-        },
-        "totalAmount": {
-          "type": "number"
-        },
-        "totalQuantity": {
-          "type": "number",
-          "description": "Total number of items in the transaction."
-        },
-        "paymentType": {
-          "type": "string",
-          "enum": ["Cash", "Card", "GCash", "Maya"]
-        },
-        "status": {
-          "type": "string"
-        },
-        "amountTendered": {
-          "type": "number"
-        },
-        "changeDue": {
-          "type": "number"
-        },
-        "referenceNumber": {
-          "type": "string"
-        },
-        "voucherApplied": {
-          "type": "string"
-        }
-      },
-      "required": ["id", "transactionDateTime", "staffMemberId", "totalAmount", "paymentType", "status"]
+      "required": ["id", "firstName", "lastName", "email"]
     },
     "Testimonial": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Testimonial",
       "type": "object",
-      "description": "Client feedback and reflection narrative.",
       "properties": {
-        "id": {
-          "type": "string"
-        },
-        "author": {
-          "type": "string"
-        },
-        "location": {
-          "type": "string"
-        },
-        "quote": {
-          "type": "string"
-        },
-        "role": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "author": { "type": "string" },
+        "quote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "author", "quote", "createdAt"]
     }
@@ -213,23 +92,23 @@
   "firestore": {
     "/products/{productId}": {
       "schema": "Product",
-      "description": "Studio inventory items."
+      "description": "Unified inventory storage."
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Cross-channel transaction ledger."
     },
     "/staffMembers/{emailId}": {
       "schema": "StaffMember",
-      "description": "Authorized personnel registry."
+      "description": "Operational authority registry."
     },
     "/customers/{emailId}": {
       "schema": "Customer",
-      "description": "Shopper registry."
-    },
-    "/salesTransactions/{transactionId}": {
-      "schema": "SalesTransaction",
-      "description": "Boutique sales records."
+      "description": "Shopper society database."
     },
     "/testimonials/{testimonialId}": {
       "schema": "Testimonial",
-      "description": "Public client reflections."
+      "description": "Verified client reflections."
     }
   }
 }

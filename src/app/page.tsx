@@ -88,7 +88,7 @@ export default function LandingPage() {
               src="https://picsum.photos/seed/hadr-hero-clothing/1920/1080"
               data-ai-hint="fashion model"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/30 to-transparent" />
           </div>
 
           <div className="container px-6 relative z-10 mx-auto text-center space-y-12">
@@ -126,19 +126,19 @@ export default function LandingPage() {
               <div className="space-y-12">
                  <div className="space-y-6">
                     <p className="text-primary font-bold text-[10px] uppercase tracking-[0.6em]">01 / PHILOSOPHY</p>
-                    <h2 className="text-5xl md:text-7xl font-bold uppercase tracking-tighter leading-none text-black">The Art of <br />Quiet Luxury</h2>
+                    <h2 className="text-5xl md:text-7xl font-bold uppercase tracking-tighter leading-none text-[#111111]">The Art of <br />Quiet Luxury</h2>
                  </div>
-                 <p className="text-black/60 text-xl font-medium leading-relaxed italic border-l-2 border-primary pl-10 py-2 max-w-lg">
+                 <p className="text-[#111111]/60 text-xl font-medium leading-relaxed italic border-l-2 border-primary pl-10 py-2 max-w-lg">
                    "We believe that true style isn't about being noticed, but about being remembered. Every fragment in our studio is a testament to this belief."
                  </p>
-                 <div className="space-y-8 text-black/40 text-xs font-bold uppercase tracking-[0.3em] leading-loose max-w-md">
+                 <div className="space-y-8 text-[#111111]/40 text-xs font-bold uppercase tracking-[0.3em] leading-loose max-w-md">
                     <p>Rooted in Lipa City, HadriCo Ph bridges the gap between high-street global fashion and local artisanal dedication.</p>
-                    <Link href="/collections" className="group flex items-center gap-4 text-black hover:text-primary transition-all">
+                    <Link href="/collections" className="group flex items-center gap-4 text-[#111111] hover:text-primary transition-all">
                        Explore Our Origins <ChevronRight className="size-4 group-hover:translate-x-2 transition-transform" />
                     </Link>
                  </div>
               </div>
-              <div className="relative aspect-[4/5] bg-muted overflow-hidden shadow-2xl">
+              <div className="relative aspect-[4/5] bg-muted overflow-hidden shadow-2xl rounded-[2rem]">
                  <img src="https://picsum.photos/seed/hadr-studio-edit/1200/1600" className="object-cover w-full h-full grayscale hover:grayscale-0 transition-all duration-[2000ms]" data-ai-hint="boutique detail" />
                  <div className="absolute inset-0 border-[30px] border-white/5 pointer-events-none" />
               </div>
@@ -155,7 +155,7 @@ export default function LandingPage() {
               ].map((c, i) => (
                 <Link key={i} href={`/collections?category=${c.cat}`} className="group relative aspect-[3/4] overflow-hidden border-r border-white/5 last:border-none">
                    <img src={`https://picsum.photos/seed/hadr-${c.img}/800/1200`} className="object-cover w-full h-full transition-transform duration-1000 group-hover:scale-110 opacity-70" alt={c.title} />
-                   <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all" />
+                   <div className="absolute inset-0 bg-[#111111]/40 group-hover:bg-[#111111]/20 transition-all" />
                    <div className="absolute bottom-16 left-12 text-white space-y-4">
                       <p className="text-[9px] font-bold uppercase tracking-[0.4em] text-primary">Explore Series</p>
                       <h3 className="text-4xl font-bold uppercase tracking-tight">{c.title}</h3>
@@ -167,14 +167,14 @@ export default function LandingPage() {
         </section>
 
         {/* Featured Fragment Grid */}
-        <section className="py-32 bg-[#F9F9F9]">
+        <section className="py-32 bg-[#F5F5F3]">
            <div className="container px-6 mx-auto">
               <div className="flex flex-col md:flex-row items-end justify-between mb-24 gap-8">
                  <div className="space-y-6">
                     <p className="text-primary font-bold text-[10px] uppercase tracking-[0.6em]">02 / THE ARCHIVE</p>
-                    <h2 className="text-5xl md:text-7xl font-bold text-black uppercase tracking-tighter leading-none">Curated <br />Highlights</h2>
+                    <h2 className="text-5xl md:text-7xl font-bold text-[#111111] uppercase tracking-tighter leading-none">Curated <br />Highlights</h2>
                  </div>
-                 <Link href="/collections" className="group text-black font-bold text-[10px] uppercase tracking-widest hover:text-primary transition-colors flex items-center gap-3 border-b-2 border-black/5 pb-2">
+                 <Link href="/collections" className="group text-[#111111] font-bold text-[10px] uppercase tracking-widest hover:text-primary transition-colors flex items-center gap-3 border-b-2 border-black/5 pb-2">
                     View Full Catalog <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
                  </Link>
               </div>
@@ -185,17 +185,17 @@ export default function LandingPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                    {featuredProducts?.map((p) => (
                       <Link key={p.id} href={`/collections`} className="group flex flex-col gap-6">
-                         <div className="relative aspect-[3/4] bg-muted overflow-hidden border border-black/5 shadow-xl shadow-black/[0.02]">
+                         <div className="relative aspect-[3/4] bg-muted overflow-hidden border border-black/5 shadow-xl shadow-black/[0.02] rounded-[2rem]">
                             <img src={p.imageUrl} alt={p.name} className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-105" />
                             <div className="absolute top-4 left-4 flex flex-col gap-2">
-                               <Badge className="bg-black text-white text-[8px] uppercase tracking-widest rounded-none border-none shadow-xl px-4 py-1.5">{p.category}</Badge>
+                               <Badge className="bg-[#111111] text-white text-[8px] uppercase tracking-widest rounded-none border-none shadow-xl px-4 py-1.5">{p.category}</Badge>
                                {p.newArrival && <Badge className="bg-primary text-white text-[8px] uppercase tracking-widest rounded-none border-none shadow-xl px-4 py-1.5">New Drop</Badge>}
                             </div>
                             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-[2px]" />
                          </div>
                          <div className="space-y-2 px-1">
-                            <h4 className="text-[11px] font-bold uppercase tracking-widest text-black truncate">{p.name}</h4>
-                            <p className="text-lg font-bold tracking-tighter text-black">₱{p.price.toLocaleString()}</p>
+                            <h4 className="text-[11px] font-bold uppercase tracking-widest text-[#111111] truncate">{p.name}</h4>
+                            <p className="text-lg font-bold tracking-tighter text-[#111111]">₱{p.price.toLocaleString()}</p>
                          </div>
                       </Link>
                    ))}
@@ -208,17 +208,17 @@ export default function LandingPage() {
         <section className="py-32 bg-white">
            <div className="container px-6 mx-auto text-center max-w-5xl">
               <Sparkles className="size-10 mx-auto text-primary mb-12 opacity-50" />
-              <h2 className="text-3xl md:text-4xl font-bold uppercase tracking-[0.3em] text-black mb-24">Voices of the Society</h2>
+              <h2 className="text-3xl md:text-4xl font-bold uppercase tracking-[0.3em] text-[#111111] mb-24">Voices of the Society</h2>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
                  {testimonials?.map((t) => (
                     <div key={t.id} className="text-left space-y-8 group">
                        <Quote className="size-10 text-primary/10 group-hover:text-primary/30 transition-colors" />
-                       <p className="text-sm md:text-base font-medium text-black/70 leading-relaxed italic">"{t.quote}"</p>
+                       <p className="text-sm md:text-base font-medium text-[#111111]/70 leading-relaxed italic">"{t.quote}"</p>
                        <div className="pt-8 border-t border-black/5 flex items-center gap-4">
-                          <div className="size-10 rounded-full bg-black text-primary flex items-center justify-center font-bold text-xs uppercase">{t.author[0]}</div>
+                          <div className="size-10 rounded-full bg-[#111111] text-primary flex items-center justify-center font-bold text-xs uppercase">{t.author[0]}</div>
                           <div>
-                             <p className="text-[10px] font-bold uppercase tracking-widest text-black">{t.author}</p>
+                             <p className="text-[10px] font-bold uppercase tracking-widest text-[#111111]">{t.author}</p>
                              <p className="text-[8px] text-muted-foreground uppercase font-bold tracking-widest">{t.location}</p>
                           </div>
                        </div>
@@ -234,7 +234,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-24 items-start mb-32">
             <div className="space-y-10 col-span-1 md:col-span-2">
               <Link className="flex items-center gap-4" href="/">
-                <div className="w-14 h-14 rounded bg-primary flex items-center justify-center text-black font-bold text-2xl shadow-2xl shadow-primary/20">H</div>
+                <div className="w-14 h-14 rounded bg-primary flex items-center justify-center text-[#111111] font-bold text-2xl shadow-2xl shadow-primary/20">H</div>
                 <div className="flex flex-col">
                   <span className="font-bold text-2xl tracking-tighter uppercase">HadriCo Ph</span>
                   <span className="text-[10px] text-primary uppercase tracking-[0.5em] font-bold">Premium Fragments</span>

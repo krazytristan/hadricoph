@@ -40,7 +40,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-const COLORS = ['#B38B1D', '#000000', '#3F3F46', '#71717A', '#A1A1AA'];
+const COLORS = ['#B38B1D', '#111111', '#3F3F46', '#71717A', '#A1A1AA'];
 
 export default function IntelligencePage() {
   const db = useFirestore();
@@ -132,8 +132,8 @@ export default function IntelligencePage() {
         <div className="h-full flex flex-col items-center justify-center gap-6 text-center py-48">
           <Lock className="size-12 text-muted-foreground opacity-20" />
           <div className="space-y-1">
-            <h1 className="text-xl font-bold uppercase tracking-tight">Restricted Access</h1>
-            <p className="text-xs text-muted-foreground max-sm uppercase tracking-widest font-bold opacity-60">Management permissions required to view business analytics.</p>
+            <h1 className="text-xl font-bold uppercase tracking-tight text-black">Restricted Access</h1>
+            <p className="text-[10px] text-muted-foreground max-sm uppercase tracking-widest font-bold opacity-60">Management permissions required to view business analytics.</p>
           </div>
           <Button asChild variant="outline" className="rounded-full uppercase text-[10px] font-bold tracking-widest h-11 px-8"><Link href="/dashboard">Back to Terminal</Link></Button>
         </div>
@@ -157,7 +157,7 @@ export default function IntelligencePage() {
       <div className="space-y-10 h-full flex flex-col pb-20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-1">
-            <h1 className="text-3xl font-bold uppercase tracking-tighter">Business Intelligence</h1>
+            <h1 className="text-3xl font-bold uppercase tracking-tighter text-black">Business Intelligence</h1>
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em] opacity-60">
               Real-time Performance Metrics • {format(new Date(), 'MMMM yyyy').toUpperCase()}
             </p>
@@ -177,10 +177,10 @@ export default function IntelligencePage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <Card className="lg:col-span-8 rounded-2xl shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
+          <Card className="lg:col-span-8 rounded-[2rem] shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
             <CardHeader className="px-8 py-8 border-b bg-muted/5 flex flex-row items-center justify-between">
               <div className="space-y-1">
-                <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em]">Weekly Revenue Stream</CardTitle>
+                <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em] text-black">Weekly Revenue Stream</CardTitle>
                 <CardDescription className="text-[9px] uppercase tracking-widest text-muted-foreground">
                   Performance for {format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'MMM dd')} - {format(endOfWeek(new Date(), { weekStartsOn: 1 }), 'MMM dd, yyyy')}
                 </CardDescription>
@@ -215,9 +215,9 @@ export default function IntelligencePage() {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-4 rounded-2xl shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
+          <Card className="lg:col-span-4 rounded-[2rem] shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
             <CardHeader className="px-8 py-8 border-b bg-muted/5">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em]">Payment Channel Mix</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em] text-black">Payment Channel Mix</CardTitle>
               <CardDescription className="text-[9px] uppercase tracking-widest text-muted-foreground">Revenue distribution by method</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 p-8 flex flex-col items-center justify-center">
@@ -249,9 +249,9 @@ export default function IntelligencePage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 flex-1">
-          <Card className="lg:col-span-6 rounded-2xl shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
+          <Card className="lg:col-span-6 rounded-[2rem] shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
             <CardHeader className="px-8 py-8 border-b bg-muted/5">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em]">Sales Volume Trend</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em] text-black">Sales Volume Trend</CardTitle>
               <CardDescription className="text-[9px] uppercase tracking-widest text-muted-foreground">Historical transaction density</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 p-8">
@@ -285,9 +285,9 @@ export default function IntelligencePage() {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-6 rounded-2xl shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
+          <Card className="lg:col-span-6 rounded-[2rem] shadow-xl shadow-black/5 border border-black/5 bg-white flex flex-col">
             <CardHeader className="px-8 py-8 border-b bg-muted/5">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em]">Inventory Category Distribution</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.4em] text-black">Inventory Category Distribution</CardTitle>
               <CardDescription className="text-[9px] uppercase tracking-widest text-muted-foreground">Stock units per boutique category</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 p-8">
@@ -307,7 +307,7 @@ export default function IntelligencePage() {
                     cursor={{ fill: 'transparent' }}
                     contentStyle={{ borderRadius: '0', border: '1px solid #000', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }} 
                   />
-                  <Bar dataKey="count" fill="#000" radius={[0, 2, 2, 0]} barSize={25} />
+                  <Bar dataKey="count" fill="#111111" radius={[0, 2, 2, 0]} barSize={25} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -326,7 +326,7 @@ export default function IntelligencePage() {
 
   function StatItem({ title, value, icon: Icon, subtitle, trend }: any) {
     return (
-      <Card className="rounded-2xl border border-black/5 shadow-xl shadow-black/[0.02] bg-white overflow-hidden group hover:border-primary/30 transition-all duration-500">
+      <Card className="rounded-[2rem] border border-black/5 shadow-xl shadow-black/[0.02] bg-white overflow-hidden group hover:border-primary/30 transition-all duration-500">
         <CardContent className="p-8 space-y-6">
           <div className="flex justify-between items-start">
             <div className="size-14 rounded-2xl bg-muted/50 flex items-center justify-center text-primary border border-black/5 group-hover:bg-primary group-hover:text-white transition-all duration-500">

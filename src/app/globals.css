@@ -5,37 +5,37 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 0 0% 4%;
-    --card: 0 0% 98%;
-    --card-foreground: 0 0% 4%;
+    --foreground: 0 0% 7%; /* Charcoal #111111 approx */
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 7%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 4%;
-    --primary: 45 60% 45%; /* Professional Gold */
+    --popover-foreground: 0 0% 7%;
+    --primary: 45 60% 45%; /* Professional Gold #b38b1d */
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 95%;
-    --secondary-foreground: 0 0% 4%;
-    --muted: 0 0% 92%;
-    --muted-foreground: 0 0% 40%;
+    --secondary: 0 0% 96%; /* Warm Gray #F5F5F3 */
+    --secondary-foreground: 0 0% 7%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
     --accent: 45 60% 45%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
+    --border: 0 0% 92%;
+    --input: 0 0% 92%;
     --ring: 45 60% 45%;
     --radius: 2rem; /* Boutique Premium Radius */
   }
 
   .dark {
-    --background: 0 0% 4%;
+    --background: 0 0% 7%;
     --foreground: 0 0% 98%;
-    --card: 0 0% 7%;
+    --card: 0 0% 10%;
     --card-foreground: 0 0% 98%;
-    --popover: 0 0% 7%;
+    --popover: 0 0% 10%;
     --popover-foreground: 0 0% 98%;
     --primary: 45 60% 45%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 12%;
+    --secondary: 0 0% 15%;
     --secondary-foreground: 45 60% 45%;
     --muted: 0 0% 15%;
     --muted-foreground: 0 0% 65%;
@@ -52,7 +52,7 @@
 @layer base {
   * {
     @apply border-border;
-    scrollbar-width: none !important; /* Firefox Hide Scrollbar */
+    scrollbar-width: none !important; /* Global Hide Scrollbar */
   }
   
   html, body {
@@ -60,7 +60,7 @@
     overflow-x: hidden;
   }
 
-  /* Global Scrollbar Suppression for Chrome/Safari/Opera */
+  /* Global Scrollbar Suppression for Webkit */
   ::-webkit-scrollbar {
     display: none !important;
   }
@@ -86,7 +86,6 @@
   }
 
   /* CRITICAL: Aggressive Print Reset targeting only layout layers */
-  /* This prevents blank pages by allowing the document to grow naturally */
   html, body, #__next, [data-radix-scroll-area-viewport], main, [role="main"], [data-sidebar-content], [data-radix-scroll-area-content], .shell-container {
     height: auto !important;
     min-height: 0 !important;
@@ -103,7 +102,6 @@
     border: none !important;
   }
 
-  /* Ensure the printable section is visible and properly formatted */
   .print-section {
     display: block !important;
     visibility: visible !important;
@@ -117,33 +115,18 @@
     position: relative !important;
   }
 
-  /* Prevent page breaks inside logical units, but allow tables to paginate */
   tr, .audit-item, .card-print, .print-break-inside-avoid {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  /* Allow tables to break across pages properly */
   table {
     border-collapse: collapse !important;
     width: 100% !important;
   }
 
-  /* High-fidelity color preservation for branding */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-  }
-
-  .text-primary {
-    color: #b38b1d !important;
-  }
-
-  .bg-black {
-    background-color: black !important;
-  }
-
-  .bg-primary {
-    background-color: #b38b1d !important;
   }
 }

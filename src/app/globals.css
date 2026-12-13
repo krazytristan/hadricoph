@@ -10,59 +10,95 @@
     --card-foreground: 0 0% 7%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 7%;
-    --primary: 45 60% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 96%;
+    --primary: 35 28% 66%;
+    --primary-foreground: 0 0% 7%;
+    --secondary: 60 11% 96%;
     --secondary-foreground: 0 0% 7%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 45 60% 45%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
+    --muted: 60 11% 96%;
+    --muted-foreground: 0 0% 42%;
+    --accent: 35 28% 66%;
+    --accent-foreground: 0 0% 7%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 92%;
-    --input: 0 0% 92%;
-    --ring: 45 60% 45%;
-    --radius: 2rem;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 0 0% 16%;
+    --radius: 0.75rem;
+    --sand: 35 28% 66%;
+    --warm-gray: 60 11% 96%;
+    --charcoal: 0 0% 16%;
+    --obsidian: 0 0% 7%;
   }
 
   .dark {
     --background: 0 0% 7%;
     --foreground: 0 0% 98%;
-    --card: 0 0% 10%;
+    --card: 0 0% 12%;
     --card-foreground: 0 0% 98%;
-    --popover: 0 0% 10%;
+    --popover: 0 0% 12%;
     --popover-foreground: 0 0% 98%;
-    --primary: 45 60% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 45 60% 45%;
-    --muted: 0 0% 15%;
+    --primary: 35 28% 66%;
+    --primary-foreground: 0 0% 7%;
+    --secondary: 0 0% 16%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 16%;
     --muted-foreground: 0 0% 65%;
-    --accent: 45 60% 45%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
+    --accent: 35 28% 66%;
+    --accent-foreground: 0 0% 7%;
+    --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 15%;
-    --input: 0 0% 15%;
-    --ring: 45 60% 45%;
+    --border: 0 0% 20%;
+    --input: 0 0% 20%;
+    --ring: 35 28% 66%;
   }
 }
 
 @layer base {
   * {
     @apply border-border;
-    scrollbar-width: none !important;
   }
-  
-  html, body {
-    @apply bg-background text-foreground antialiased;
+
+  html,
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-[#C6B293]/30 selection:text-[#111111];
     overflow-x: hidden;
   }
 
-  /* Global Scrollbar Suppression */
+  /* Auto-hide scrollbars cleanly across storefront & admin while preserving zero-shift sizing */
   ::-webkit-scrollbar {
-    display: none !important;
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 9999px;
+    transition: background-color 220ms ease;
+  }
+
+  html.is-scrolling ::-webkit-scrollbar-thumb {
+    background-color: rgba(120, 113, 108, 0.45);
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active,
+  html.is-scrolling ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(120, 113, 108, 0.72);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+
+    html.is-scrolling * {
+      scrollbar-color: rgba(120, 113, 108, 0.45) transparent;
+    }
   }
 }
 
@@ -73,11 +109,129 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none !important;
   }
+
+  @keyframes hadricoPageEnter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-page-enter {
+    animation: hadricoPageEnter 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes hadricoRevealUp {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-editorial-reveal {
+    animation: hadricoRevealUp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes hadricoHotspotPulse {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    70%,
+    100% {
+      transform: scale(2.15);
+      opacity: 0;
+    }
+  }
+
+  .animate-hotspot-pulse {
+    animation: hadricoHotspotPulse 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes hadricoScrollLine {
+    0% {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    40% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+  }
+
+  .animate-scroll-line {
+    animation: hadricoScrollLine 2.1s ease-in-out infinite;
+  }
+
+  @keyframes hadricoKenBurnsModel {
+    0% {
+      transform: scale(1.02) translate3d(-1.2%, 0.6%, 0);
+    }
+    50% {
+      transform: scale(1.075) translate3d(0.8%, -0.5%, 0);
+    }
+    100% {
+      transform: scale(1.11) translate3d(1.6%, 0.4%, 0);
+    }
+  }
+
+  @keyframes hadricoKenBurnsDetail {
+    0% {
+      transform: scale(1.04) translate3d(1.4%, -0.8%, 0);
+    }
+    50% {
+      transform: scale(1.095) translate3d(-0.6%, 0.7%, 0);
+    }
+    100% {
+      transform: scale(1.135) translate3d(-1.5%, -0.4%, 0);
+    }
+  }
+
+  .animate-ken-burns-model {
+    animation: hadricoKenBurnsModel 11s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .animate-ken-burns-detail {
+    animation: hadricoKenBurnsDetail 8.8s ease-in-out infinite alternate;
+    animation-delay: -2.2s;
+    will-change: transform;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-editorial-reveal,
+  .animate-hotspot-pulse,
+  .animate-scroll-line,
+  .animate-ken-burns-model,
+  .animate-ken-burns-detail {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {
   @page {
-    margin: 1.5cm;
+    margin: 1.2cm;
     size: auto;
   }
 
@@ -85,8 +239,12 @@
     display: none !important;
   }
 
-  /* Surgical Print Reset for Multi-page support */
-  html, body, main, [role="main"], .shell-container, [data-radix-scroll-area-viewport] {
+  html,
+  body,
+  main,
+  [role='main'],
+  .shell-container,
+  [data-radix-scroll-area-viewport] {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
@@ -113,7 +271,6 @@
     overflow: visible !important;
   }
 
-  /* Allow tables to break across pages naturally */
   table {
     border-collapse: collapse !important;
     width: 100% !important;

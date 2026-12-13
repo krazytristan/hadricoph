@@ -1,16 +1,14 @@
-import type {NextConfig} from 'next';
+import path from 'path';
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  // Optimize for production build
   reactStrictMode: true,
+  outputFileTracingRoot: path.join(__dirname),
+  turbopack: {
+    root: path.join(__dirname),
+  },
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',

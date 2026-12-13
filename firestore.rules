@@ -355,7 +355,7 @@ service cloud.firestore {
             && (isOwnerEmail(resource.data.customerEmail)
                 || resource.data.customerUid == request.auth.uid));
       allow create, update: if isManagerOrAdmin();
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     match /paymentProofs/{proofId} {

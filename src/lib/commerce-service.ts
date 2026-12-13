@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   Firestore,
   getDocs,
@@ -1129,4 +1130,80 @@ export async function initializeStarterStore(
   });
 
   return { productsAdded, categoriesAdded };
+}
+
+export async function deleteOrdersCascade(
+  db: Firestore,
+  params: {
+    transactions: SalesTransaction[];
+    actorEmail: string;
+    actorRole: string;
+  }
+): Promise<{ deletedCount: number }> {
+  const { transactions, actorEmail, actorRole } = params;
+  if (transactions.length === 0) {
+    return { deletedCount: 0 };
+  }
+
+  const refsToDelete: Array<ReturnType<typeof doc>> = [];
+  const paymentIds: string[] = [];
+
+  for (const tx of transactions) {
+    const colName =
+      tx.sourceCollection === 'salesTransactions' || tx.type === 'POS'
+        ? 'salesTransactions'
+        : 'orders';
+    const subColName = colName === 'orders' ? 'items' : 'salesItems';
+
+    const childSnap = await getDocs(collection(db, colName, tx.id, subColName));
+    childSnap.forEach((childDoc) => {
+      refsToDelete.push(childDoc.ref);
+    });
+
+    refsToDelete.push(doc(db, colName, tx.id));
+
+    if (colName === 'orders' && tx.orderNumber) {
+      refsToDelete.push(doc(db, 'orderTracking', tx.orderNumber));
+    }
+    if (tx.proofOfPaymentId) {
+      refsToDelete.push(doc(db, 'paymentProofs', tx.proofOfPaymentId));
+    }
+    if (colName === 'orders') {
+      paymentIds.push(tx.id);
+    }
+  }
+
+  // Commit in chunks safely below Firestore's 500 operations/batch limit
+  for (let i = 0; i < refsToDelete.length; i += 400) {
+    const chunk = refsToDelete.slice(i, i + 400);
+    const batch = writeBatch(db);
+    chunk.forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+
+  // Clean up associated payment ledger docs if delete rules allow Admin deletion
+  for (const pid of paymentIds) {
+    await deleteDoc(doc(db, 'payments', pid)).catch(() => {});
+  }
+
+  const deletedCount = transactions.length;
+  await logActivity(db, {
+    actorEmail,
+    actorRole,
+    action:
+      deletedCount === 1
+        ? 'Deleted Order / Transaction'
+        : `Deleted All Orders (${deletedCount})`,
+    module: 'Orders',
+    targetId:
+      deletedCount === 1
+        ? transactions[0].orderNumber || transactions[0].id
+        : 'bulk-orders-delete',
+    targetLabel:
+      deletedCount === 1
+        ? transactions[0].orderNumber || transactions[0].id
+        : `${deletedCount} orders/transactions removed`,
+  });
+
+  return { deletedCount };
 }

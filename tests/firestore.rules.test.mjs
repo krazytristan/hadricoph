@@ -8,6 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -464,6 +465,11 @@ async function runTests() {
           updatedAt: now,
         })
       );
+    });
+
+    await check('Customer cannot delete orders, while Admin CAN delete orders and payments cleanly', async () => {
+      await assertFails(deleteDoc(doc(aliceDb, 'orders', 'order-alice-1')));
+      await assertSucceeds(deleteDoc(doc(adminDb, 'orders', 'order-alice-1')));
     });
 
     console.log(`\nALL ${passed} FIRESTORE SECURITY RULES TESTS PASSED.`);

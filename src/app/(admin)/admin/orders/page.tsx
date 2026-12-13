@@ -8,6 +8,7 @@ import {
   Printer,
   Search,
   ShieldCheck,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { doc } from 'firebase/firestore';
@@ -19,6 +20,16 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Dialog,
   DialogContent,
@@ -47,7 +58,10 @@ import { useStaffAccess } from '@/hooks/use-staff-access';
 import { useAdminData } from '@/context/AdminDataContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useDebounce } from '@/hooks/use-debounce';
-import { updateOrderStatusAndRestockAtomic } from '@/lib/commerce-service';
+import {
+  deleteOrdersCascade,
+  updateOrderStatusAndRestockAtomic,
+} from '@/lib/commerce-service';
 import { ALL_ORDER_STATUSES, ORDER_STATUS_META } from '@/lib/constants';
 import { printThermalReceipt } from '@/lib/export-utils';
 import { formatManilaDateTime, formatPHP } from '@/lib/format';
@@ -60,7 +74,7 @@ export default function AdminOrdersPage() {
   const db = useFirestore();
   const { user } = useUser();
   const { settings } = useStoreSettings();
-  const { userEmail, role, permissions } = useStaffAccess();
+  const { userEmail, role, isAdmin, permissions } = useStaffAccess();
   const { transactions, isTransactionsLoading } = useAdminData();
   const { toast } = useToast();
 
@@ -76,6 +90,10 @@ export default function AdminOrdersPage() {
   const [statusNote, setStatusNote] = useState('');
   const [restockOnReturn, setRestockOnReturn] = useState(true);
   const [updating, setUpdating] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<SalesTransaction | null>(null);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const proofRef = useMemoFirebase(
     () =>
@@ -188,6 +206,81 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const executeDeleteOrders = async (itemsToDelete: SalesTransaction[]) => {
+    if (!itemsToDelete.length || deleting) return;
+    if (!isAdmin) {
+      toast({
+        variant: 'destructive',
+        title: 'Restricted',
+        description: 'Only Administrators can permanently delete orders.',
+      });
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      const token = user ? await user.getIdToken() : null;
+      const payload = itemsToDelete.map((ord) => ({
+        id: ord.id,
+        sourceCollection:
+          ord.sourceCollection || (ord.type === 'POS' ? 'salesTransactions' : 'orders'),
+        orderNumber: ord.orderNumber || null,
+        proofOfPaymentId: ord.proofOfPaymentId || null,
+      }));
+
+      let deletedCount = 0;
+      const apiRes = token
+        ? await fetch('/api/admin/orders/delete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ items: payload }),
+          })
+        : null;
+
+      if (apiRes && apiRes.ok) {
+        const resJson = (await apiRes.json().catch(() => ({}))) as { deletedCount?: number };
+        deletedCount = resJson.deletedCount ?? itemsToDelete.length;
+      } else {
+        const apiData = apiRes ? await apiRes.json().catch(() => ({})) : {};
+        if (!apiRes || (apiRes.status === 503 && apiData.code === 'ADMIN_CREDENTIALS_MISSING')) {
+          const fallbackRes = await deleteOrdersCascade(db, {
+            transactions: itemsToDelete,
+            actorEmail: userEmail,
+            actorRole: role,
+          });
+          deletedCount = fallbackRes.deletedCount;
+        } else {
+          throw new Error(apiData.error || 'Unable to delete selected order(s).');
+        }
+      }
+
+      toast({
+        title: deletedCount === 1 ? 'Order Deleted' : 'All Orders Removed',
+        description:
+          deletedCount === 1
+            ? `${itemsToDelete[0].orderNumber || itemsToDelete[0].id} was permanently removed.`
+            : `${deletedCount} order/transaction record(s) removed from Orders.`,
+      });
+
+      if (selectedOrder && itemsToDelete.some((x) => x.id === selectedOrder.id)) {
+        setSelectedOrder(null);
+      }
+      setDeleteTarget(null);
+      setDeleteAllOpen(false);
+    } catch (err: unknown) {
+      toast({
+        variant: 'destructive',
+        title: 'Delete Failed',
+        description: err instanceof Error ? err.message : 'Unable to delete order(s).',
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   if (isTransactionsLoading && transactions.length === 0) {
     return <TablePageSkeleton columns={7} rows={8} />;
   }
@@ -203,7 +296,7 @@ export default function AdminOrdersPage() {
             Manage Online Storefront orders, payment verifications, and POS receipts in one ledger
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(['All', 'Online', 'POS'] as const).map((ch) => (
             <Button
               key={ch}
@@ -215,6 +308,19 @@ export default function AdminOrdersPage() {
               {ch}
             </Button>
           ))}
+          {isAdmin && filtered.length > 0 && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={deleting}
+              onClick={() => setDeleteAllOpen(true)}
+              className="ml-1"
+            >
+              <Trash2 className="size-3.5 mr-1.5" />
+              Delete All ({filtered.length})
+            </Button>
+          )}
         </div>
       </div>
 
@@ -301,14 +407,28 @@ export default function AdminOrdersPage() {
                         {formatPHP(ord.totalAmount)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openOrderModal(ord)}
-                          className="h-8 text-xs"
-                        >
-                          <Eye className="size-3.5 mr-1" /> Manage
-                        </Button>
+                        <div className="flex justify-end items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openOrderModal(ord)}
+                            className="h-8 text-xs"
+                          >
+                            <Eye className="size-3.5 mr-1" /> Manage
+                          </Button>
+                          {isAdmin && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              aria-label={`Delete order ${ord.orderNumber || ord.id}`}
+                              disabled={deleting}
+                              onClick={() => setDeleteTarget(ord)}
+                              className="size-8 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -488,22 +608,35 @@ export default function AdminOrdersPage() {
                     </label>
                   )}
 
-                  <div className="flex justify-between gap-3 pt-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        printThermalReceipt({
-                          transaction: selectedOrder,
-                          items: selectedOrder.items || [],
-                          settings,
-                          widthMm: 80,
-                        })
-                      }
-                      className="bg-white"
-                    >
-                      <Printer className="size-4 mr-2" /> Print Receipt
-                    </Button>
+                  <div className="flex flex-wrap justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          printThermalReceipt({
+                            transaction: selectedOrder,
+                            items: selectedOrder.items || [],
+                            settings,
+                            widthMm: 80,
+                          })
+                        }
+                        className="bg-white"
+                      >
+                        <Printer className="size-4 mr-2" /> Print Receipt
+                      </Button>
+                      {isAdmin && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={deleting}
+                          onClick={() => setDeleteTarget(selectedOrder)}
+                          className="bg-white text-red-600 border-red-200 hover:bg-red-50"
+                        >
+                          <Trash2 className="size-4 mr-1.5" /> Delete Order
+                        </Button>
+                      )}
+                    </div>
                     <Button
                       type="button"
                       disabled={updating}
@@ -519,6 +652,60 @@ export default function AdminOrdersPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Confirm Single Order Deletion */}
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(o) => !o && !deleting && setDeleteTarget(null)}>
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Order Permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Delete <strong className="font-mono text-[#111111]">{deleteTarget?.orderNumber || deleteTarget?.id}</strong> along with its line items, public tracking entry, and associated payment record? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                if (deleteTarget) executeDeleteOrders([deleteTarget]);
+              }}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {deleting ? <Loader2 className="size-4 animate-spin mr-1.5" /> : null}
+              Delete Order
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirm Delete All Listed Orders */}
+      <AlertDialog open={deleteAllOpen} onOpenChange={(o) => !deleting && setDeleteAllOpen(o)}>
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete All {filtered.length} Listed Order{filtered.length === 1 ? '' : 's'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove all {filtered.length} currently displayed order/transaction record{filtered.length === 1 ? '' : 's'} (including line items, tracking entries, and payment records) from Firestore. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                executeDeleteOrders(filtered);
+              }}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {deleting ? <Loader2 className="size-4 animate-spin mr-1.5" /> : null}
+              Delete All ({filtered.length})
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -104,7 +104,14 @@ export function Navbar({ variant = 'solid' }: NavbarProps) {
   }, [userEmail, staffProfile]);
 
   const productsQuery = useMemoFirebase(
-    () => (isSearchOpen && !storefrontData ? collection(db, 'products') : null),
+    () =>
+      isSearchOpen && !storefrontData
+        ? query(
+            collection(db, 'products'),
+            where('isVisible', '==', true),
+            where('status', '==', 'Active')
+          )
+        : null,
     [db, isSearchOpen, storefrontData]
   );
   const { data: fallbackSearchCatalog } = useCollection<Product>(productsQuery);

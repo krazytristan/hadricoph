@@ -11,11 +11,12 @@ import {
   MapPin,
   Package,
   Plus,
+  ShieldAlert,
   Trash2,
   User,
 } from 'lucide-react';
 import { signOut, updatePassword, updateProfile } from 'firebase/auth';
-import { collection, doc, orderBy, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import { useAuth, useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Customer, Product, SalesTransaction, ShippingInfo } from '@/app/types';
 import { ProductCard } from '@/components/storefront/ProductCard';
@@ -28,6 +29,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCart } from '@/context/CartContext';
 import { useStorefrontData } from '@/context/StorefrontDataContext';
 import { useToast } from '@/hooks/use-toast';
+import {
+  isSuspendedOrDisabledStatus,
+  mapFirebaseAuthError,
+  syncCustomerProfileAfterAuth,
+} from '@/lib/customer-auth';
 import { ORDER_STATUS_META } from '@/lib/constants';
 import { formatManilaDate, formatPHP } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -117,31 +123,34 @@ function AccountContent() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userEmail) return;
+    if (!user || !userEmail) return;
     setSavingProfile(true);
     try {
-      const nowIso = new Date().toISOString();
-      await setDoc(
-        doc(db, 'customers', userEmail),
-        {
-          id: userEmail,
-          uid: user?.uid,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          email: userEmail,
-          phoneNumber: phoneNumber.trim(),
-          updatedAt: nowIso,
-        },
-        { merge: true }
-      );
+      const syncResult = await syncCustomerProfileAfterAuth(db, user, {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phoneNumber: phoneNumber.trim(),
+      });
+      if (syncResult.status === 'blocked') {
+        toast({
+          variant: 'destructive',
+          title: 'Account Restricted',
+          description: syncResult.reason || 'Account status restricts profile edits.',
+        });
+        return;
+      }
       if (auth.currentUser) {
         await updateProfile(auth.currentUser, {
           displayName: `${firstName.trim()} ${lastName.trim()}`.trim(),
-        });
+        }).catch(() => {});
       }
       toast({ title: 'Profile Updated', description: 'Your personal details have been saved.' });
-    } catch {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not update profile.' });
+    } catch (err: unknown) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: mapFirebaseAuthError(err),
+      });
     } finally {
       setSavingProfile(false);
     }
@@ -149,19 +158,35 @@ function AccountContent() {
 
   const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userEmail) return;
+    if (!user || !userEmail) return;
     setSavingAddress(true);
     try {
-      const existing = customer?.addresses || [];
-      const updated = [
-        ...(newAddress.isDefault ? existing.map((a) => ({ ...a, isDefault: false })) : existing),
-        { ...newAddress, id: `addr-${Date.now()}` },
-      ];
-      await setDoc(
-        doc(db, 'customers', userEmail),
-        { addresses: updated, updatedAt: new Date().toISOString() },
-        { merge: true }
-      );
+      const nowIso = new Date().toISOString();
+      const addrEntry: ShippingInfo = { ...newAddress, id: `addr-${Date.now()}` };
+      if (!customer) {
+        await syncCustomerProfileAfterAuth(db, user, {
+          firstName: firstName.trim() || newAddress.firstName.trim(),
+          lastName: lastName.trim() || newAddress.lastName.trim(),
+          phoneNumber: phoneNumber.trim() || newAddress.phoneNumber.trim(),
+          address: addrEntry,
+        });
+      } else {
+        const existing = customer.addresses || [];
+        const updated = [
+          ...(newAddress.isDefault ? existing.map((a) => ({ ...a, isDefault: false })) : existing),
+          addrEntry,
+        ];
+        await updateDoc(doc(db, 'customers', userEmail), {
+          addresses: updated,
+          updatedAt: nowIso,
+        });
+        const defaultAddr = updated.find((a) => a.isDefault) || updated[0] || null;
+        await updateDoc(doc(db, 'users', user.uid), {
+          address: defaultAddr,
+          addresses: updated,
+          updatedAt: nowIso,
+        }).catch(() => {});
+      }
       setNewAddress({
         label: 'Home',
         firstName,
@@ -183,13 +208,19 @@ function AccountContent() {
   };
 
   const handleRemoveAddress = async (idx: number) => {
-    if (!userEmail || !customer?.addresses) return;
+    if (!user || !userEmail || !customer?.addresses) return;
+    const nowIso = new Date().toISOString();
     const updated = customer.addresses.filter((_, i) => i !== idx);
-    await setDoc(
-      doc(db, 'customers', userEmail),
-      { addresses: updated, updatedAt: new Date().toISOString() },
-      { merge: true }
-    );
+    await updateDoc(doc(db, 'customers', userEmail), {
+      addresses: updated,
+      updatedAt: nowIso,
+    });
+    const defaultAddr = updated.find((a) => a.isDefault) || updated[0] || null;
+    await updateDoc(doc(db, 'users', user.uid), {
+      address: defaultAddr,
+      addresses: updated,
+      updatedAt: nowIso,
+    }).catch(() => {});
     toast({ title: 'Address Removed' });
   };
 
@@ -250,6 +281,21 @@ function AccountContent() {
             <Link href="/register">Create Account</Link>
           </Button>
         </div>
+      </main>
+    );
+  }
+
+  if (isSuspendedOrDisabledStatus(customer?.status)) {
+    return (
+      <main className="flex-1 flex flex-col items-center justify-center px-4 pt-28 pb-20 text-center space-y-5">
+        <ShieldAlert className="size-12 text-red-600" />
+        <h1 className="text-2xl font-bold">Account {customer?.status || 'Restricted'}</h1>
+        <p className="text-sm text-[#292929]/70 max-w-md">
+          Your customer profile has been set to {customer?.status?.toLowerCase()} by store administration. Protected customer actions are disabled. Please contact store support for assistance.
+        </p>
+        <Button onClick={handleLogout} className="rounded-full bg-[#111111] text-white px-7">
+          Sign Out
+        </Button>
       </main>
     );
   }

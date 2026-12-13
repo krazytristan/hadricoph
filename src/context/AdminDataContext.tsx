@@ -54,20 +54,20 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
 
   const ordersQuery = useMemoFirebase(
     () =>
-      isStaff
+      isStaff && (permissions.canManageOrders || permissions.canViewReports)
         ? query(collection(db, 'orders'), orderBy('transactionDateTime', 'desc'))
         : null,
-    [db, isStaff]
+    [db, isStaff, permissions.canManageOrders, permissions.canViewReports]
   );
   const { data: rawOnlineOrders, isLoading: ordersLoading } =
     useCollection<SalesTransaction>(ordersQuery);
 
   const posQuery = useMemoFirebase(
     () =>
-      isStaff
+      isStaff && (permissions.canAccessPOS || permissions.canViewReports)
         ? query(collection(db, 'salesTransactions'), orderBy('transactionDateTime', 'desc'))
         : null,
-    [db, isStaff]
+    [db, isStaff, permissions.canAccessPOS, permissions.canViewReports]
   );
   const { data: rawPosSales, isLoading: posLoading } =
     useCollection<SalesTransaction>(posQuery);

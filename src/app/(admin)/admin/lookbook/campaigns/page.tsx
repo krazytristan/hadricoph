@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   Calendar,
+  Check,
   Edit2,
   Eye,
   EyeOff,
@@ -15,7 +16,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
+import { useAdminData } from '@/context/AdminDataContext';
 import { useAdminLookbookData } from '@/context/LookbookContext';
+import { formatManilaDate, formatPHP } from '@/lib/format';
+import { getProductImages, isProductVisible } from '@/lib/product-utils';
 import { useStaffAccess } from '@/hooks/use-staff-access';
 import { useDebounce } from '@/hooks/use-debounce';
 import {
@@ -66,7 +70,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatManilaDate } from '@/lib/format';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -75,8 +78,23 @@ const PAGE_SIZE = 15;
 export default function AdminLookbookCampaignsPage() {
   const db = useFirestore();
   const { userEmail, role } = useStaffAccess();
+  const { products } = useAdminData();
   const { campaigns, collections, looks, media, isLoading } = useAdminLookbookData();
   const { toast } = useToast();
+
+  const visibleCatalog = useMemo(() => products.filter(isProductVisible), [products]);
+
+  const toggleFeaturedProduct = (productId: string) => {
+    setForm((prev) => {
+      const current = prev.featuredProductIds || [];
+      return {
+        ...prev,
+        featuredProductIds: current.includes(productId)
+          ? current.filter((id) => id !== productId)
+          : [...current, productId],
+      };
+    });
+  };
 
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 180);
@@ -129,6 +147,7 @@ export default function AdminLookbookCampaignsPage() {
     if (c) {
       setForm({
         ...c,
+        featuredProductIds: c.featuredProductIds || [],
         scheduledAt: c.scheduledAt ? c.scheduledAt.slice(0, 16) : '',
       });
     } else {
@@ -140,6 +159,7 @@ export default function AdminLookbookCampaignsPage() {
         collectionId: '',
         coverImageUrl: '',
         heroTagline: 'Photographed in Lipa City',
+        featuredProductIds: [],
         status: 'Draft',
         scheduledAt: '',
         isFeatured: false,
@@ -487,6 +507,46 @@ export default function AdminLookbookCampaignsPage() {
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
               />
             </div>
+
+            {visibleCatalog.length > 0 && (
+              <div className="space-y-1.5">
+                <Label className="text-xs">
+                  Featured Campaign Garments ({(form.featuredProductIds || []).length} selected)
+                </Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto rounded-xl border border-[#111111]/10 p-2">
+                  {visibleCatalog.map((prod) => {
+                    const checked = (form.featuredProductIds || []).includes(prod.id);
+                    const thumb = getProductImages(prod)[0];
+                    return (
+                      <button
+                        key={prod.id}
+                        type="button"
+                        onClick={() => toggleFeaturedProduct(prod.id)}
+                        className={cn(
+                          'flex items-center gap-2 rounded-lg border p-2 text-left text-xs transition-colors',
+                          checked
+                            ? 'border-[#111111] bg-[#111111] text-white'
+                            : 'border-[#111111]/10 bg-white hover:border-[#111111]/35'
+                        )}
+                      >
+                        <div className="size-8 shrink-0 overflow-hidden rounded bg-[#F5F5F3]">
+                          {thumb && (
+                            <img src={thumb} alt={prod.name} className="h-full w-full object-cover" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{prod.name}</p>
+                          <p className={cn('text-[10px]', checked ? 'text-[#DFCBA8]' : 'text-[#292929]/60')}>
+                            {formatPHP(prod.price)}
+                          </p>
+                        </div>
+                        {checked && <Check className="size-3.5 shrink-0 text-[#DFCBA8]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">

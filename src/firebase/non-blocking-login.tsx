@@ -2,8 +2,10 @@
 'use client';
 import {
   Auth,
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signInAnonymously,
   sendPasswordResetEmail,
 } from 'firebase/auth';
@@ -21,6 +23,13 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
 /** Initiate email/password sign-in. */
 export function initiateEmailSignIn(authInstance: Auth, email: string, password: string) {
   return signInWithEmailAndPassword(authInstance, email, password);
+}
+
+/** Initiate Google OAuth popup sign-in. */
+export function initiateGoogleSignIn(authInstance: Auth) {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return signInWithPopup(authInstance, provider);
 }
 
 /** Send password reset email. */

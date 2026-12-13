@@ -11,7 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { doc } from 'firebase/firestore';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { OrderStatus, PaymentProof, SalesTransaction } from '@/app/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,6 +58,7 @@ const PAGE_SIZE = 20;
 
 export default function AdminOrdersPage() {
   const db = useFirestore();
+  const { user } = useUser();
   const { settings } = useStoreSettings();
   const { userEmail, role, permissions } = useStaffAccess();
   const { transactions, isTransactionsLoading } = useAdminData();
@@ -71,6 +72,7 @@ export default function AdminOrdersPage() {
 
   const [selectedOrder, setSelectedOrder] = useState<SalesTransaction | null>(null);
   const [nextStatus, setNextStatus] = useState<OrderStatus>('Confirmed');
+  const [trackingNumber, setTrackingNumber] = useState('');
   const [statusNote, setStatusNote] = useState('');
   const [restockOnReturn, setRestockOnReturn] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -111,6 +113,7 @@ export default function AdminOrdersPage() {
   const openOrderModal = (ord: SalesTransaction) => {
     setSelectedOrder(ord);
     setNextStatus(ord.status);
+    setTrackingNumber(ord.trackingNumber || '');
     setStatusNote('');
     setRestockOnReturn(settings.restockOnCancel);
   };
@@ -133,17 +136,47 @@ export default function AdminOrdersPage() {
     const targetStatus = override?.status || nextStatus;
     setUpdating(true);
     try {
-      await updateOrderStatusAndRestockAtomic(db, {
-        transaction: selectedOrder,
-        newStatus: targetStatus,
-        newPaymentStatus: override?.paymentStatus,
-        restockItems: restockOnReturn,
-        note: override?.note || statusNote.trim() || undefined,
-        actorEmail: userEmail,
-        actorRole: role,
-      });
-      toast({ title: 'Order Updated', description: `Order set to ${targetStatus}.` });
-      setSelectedOrder(null);
+      const token = user ? await user.getIdToken() : null;
+      const apiRes = token
+        ? await fetch('/api/admin/orders/verify-payment', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              orderId: selectedOrder.id,
+              sourceCollection: selectedOrder.sourceCollection || 'orders',
+              newStatus: targetStatus,
+              newPaymentStatus: override?.paymentStatus,
+              trackingNumber: trackingNumber.trim(),
+              note: override?.note || statusNote.trim() || undefined,
+              restockItems: restockOnReturn,
+            }),
+          })
+        : null;
+
+      if (apiRes && apiRes.ok) {
+        toast({ title: 'Order Updated', description: `Order set to ${targetStatus}.` });
+        setSelectedOrder(null);
+      } else {
+        const apiData = apiRes ? await apiRes.json().catch(() => ({})) : {};
+        if (!apiRes || (apiRes.status === 503 && apiData.code === 'ADMIN_CREDENTIALS_MISSING')) {
+          await updateOrderStatusAndRestockAtomic(db, {
+            transaction: selectedOrder,
+            newStatus: targetStatus,
+            newPaymentStatus: override?.paymentStatus,
+            restockItems: restockOnReturn,
+            note: override?.note || statusNote.trim() || undefined,
+            actorEmail: userEmail,
+            actorRole: role,
+          });
+          toast({ title: 'Order Updated', description: `Order set to ${targetStatus}.` });
+          setSelectedOrder(null);
+        } else {
+          throw new Error(apiData.error || 'Unable to update order.');
+        }
+      }
     } catch (err: unknown) {
       toast({
         variant: 'destructive',
@@ -429,14 +462,23 @@ export default function AdminOrdersPage() {
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">Status Note</Label>
+                      <Label className="text-xs">Tracking Number (Courier)</Label>
                       <Input
-                        value={statusNote}
-                        onChange={(e) => setStatusNote(e.target.value)}
-                        placeholder="Tracking # or remark..."
-                        className="bg-white"
+                        value={trackingNumber}
+                        onChange={(e) => setTrackingNumber(e.target.value)}
+                        placeholder="JNT / LBC / Flash #"
+                        className="bg-white font-mono"
                       />
                     </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Status Note</Label>
+                    <Input
+                      value={statusNote}
+                      onChange={(e) => setStatusNote(e.target.value)}
+                      placeholder="Fulfillment remark or rejection reason..."
+                      className="bg-white"
+                    />
                   </div>
 
                   {(nextStatus === 'Cancelled' || nextStatus === 'Refunded') && (

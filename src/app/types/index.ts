@@ -121,6 +121,7 @@ export interface ShippingInfo {
   province: string;
   postalCode: string;
   phoneNumber: string;
+  deliveryInstructions?: string;
   isDefault?: boolean;
 }
 
@@ -135,7 +136,7 @@ export interface Customer {
   orderCount?: number;
   lastOrderAt?: string;
   addresses?: ShippingInfo[];
-  status?: 'Active' | 'Suspended';
+  status?: 'Active' | 'Pending' | 'Suspended' | 'Disabled';
   notes?: string;
   createdAt: string;
   updatedAt?: string;
@@ -144,9 +145,16 @@ export interface Customer {
 export interface UserAccount {
   id: string; // uid
   uid: string;
+  firstName?: string;
+  lastName?: string;
   email: string;
   displayName?: string;
+  phoneNumber?: string;
+  photoURL?: string;
+  address?: ShippingInfo | null;
+  addresses?: ShippingInfo[];
   role: UserRole;
+  accountStatus?: 'Active' | 'Pending' | 'Suspended' | 'Disabled';
   customerId?: string;
   staffId?: string;
   createdAt: string;
@@ -198,6 +206,7 @@ export interface SalesTransaction {
   taxAmount?: number;
   shippingFee?: number;
   shippingMethod?: 'Standard' | 'Express' | 'Store Pickup';
+  trackingNumber?: string | null;
   totalAmount: number;
   totalCost?: number;
   refundedAmount?: number;
@@ -218,6 +227,33 @@ export interface SalesTransaction {
   statusHistory?: OrderStatusHistoryEntry[];
   restockedOnCancel?: boolean;
   sourceCollection?: 'orders' | 'salesTransactions';
+}
+
+export interface PaymentVerificationHistoryEntry {
+  status: PaymentStatus | 'Awaiting Proof' | 'Pending Collection';
+  note: string;
+  actor: string;
+  timestamp: string;
+}
+
+export interface PaymentRecord {
+  id: string; // orderId
+  orderId: string;
+  orderNumber: string;
+  customerUid?: string | null;
+  customerEmail: string;
+  method: PaymentMethod;
+  expectedAmount: number;
+  verifiedAmount: number;
+  status: PaymentStatus | 'Awaiting Proof' | 'Pending Collection';
+  referenceNumber?: string | null;
+  proofOfPaymentId?: string | null;
+  verifiedBy?: string | null;
+  verifiedAt?: string | null;
+  rejectionReason?: string | null;
+  verificationHistory: PaymentVerificationHistoryEntry[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface PaymentProof {
@@ -245,6 +281,7 @@ export interface OrderTracking {
   paymentType: PaymentMethod;
   paymentStatus: PaymentStatus;
   shippingMethod?: string;
+  trackingNumber?: string | null;
   totalAmount: number;
   itemCount: number;
   itemsSummary: Array<{
@@ -367,7 +404,8 @@ export interface ActivityLog {
     | 'Staff'
     | 'Settings'
     | 'Testimonials'
-    | 'Lookbook';
+    | 'Lookbook'
+    | 'Homepage';
   targetId?: string;
   targetLabel?: string;
   details?: string;
@@ -466,6 +504,7 @@ export interface LookbookCampaign {
   collectionId?: string;
   coverImageUrl: string;
   heroTagline?: string;
+  featuredProductIds?: string[];
   status: LookbookPublishStatus;
   publishedAt?: string | null;
   scheduledAt?: string | null;
@@ -566,11 +605,15 @@ export interface LookbookLookProduct {
 export interface LookbookDisplaySettings {
   id: string; // 'default'
   heroTitle: string;
+  heroTagline?: string;
   heroSubtitle: string;
+  heroIntro?: string;
   heroSeasonLabel: string;
   heroImageUrl: string;
   heroCtaLabel: string;
   featuredCampaignId?: string;
+  heroCategoryOrder?: string[];
+  heroHotspotProductIds?: string[];
   showParallax: boolean;
   showScrollIndicator: boolean;
   galleryLayout: LookbookGalleryMode;
@@ -579,6 +622,73 @@ export interface LookbookDisplaySettings {
   defaultPinStyle: HotspotPinStyle;
   animationIntensity: 'subtle' | 'editorial' | 'minimal';
   itemsPerPage: number;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export type HomepageHeroImageRole =
+  | 'Main Campaign'
+  | 'Fashion Details'
+  | 'Streetwear'
+  | 'Collection Details'
+  | 'Lifestyle'
+  | 'Seasonal Campaign';
+
+export type HomepageImageFocalPoint = 'center' | 'top' | 'bottom' | 'left' | 'right';
+
+export interface HomepageHeroImage {
+  id: string;
+  roleLabel: HomepageHeroImageRole;
+  url: string;
+  alt: string;
+  focalPoint?: HomepageImageFocalPoint;
+  href?: string;
+  displayOrder: number;
+}
+
+export interface HomepageHeroHotspot {
+  id: string;
+  imageIndex: number;
+  productId: string;
+  xPercent: number;
+  yPercent: number;
+  pinStyle: HotspotPinStyle;
+  label?: string;
+}
+
+export interface HomepageCampaignSlide {
+  id: string;
+  title: string;
+  seasonLabel: string;
+  headline: string;
+  headlineAccent?: string;
+  description: string;
+  primaryCtaLabel: string;
+  primaryCtaHref: string;
+  secondaryCtaLabel: string;
+  secondaryCtaHref: string;
+  featuredCollection?: string;
+  backgroundImageUrl?: string;
+  backgroundAlt?: string;
+  images: HomepageHeroImage[];
+  hotspots: HomepageHeroHotspot[];
+  status: LookbookPublishStatus;
+  scheduledAt?: string | null;
+  publishedAt?: string | null;
+  isEnabled: boolean;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface HomepageHeroSettings {
+  id: string; // 'default'
+  autoplay: boolean;
+  autoplayIntervalMs: number;
+  enableParallax: boolean;
+  enableHotspots: boolean;
+  showCampaignCounter: boolean;
+  showScrollIndicator: boolean;
   updatedAt?: string;
   updatedBy?: string;
 }

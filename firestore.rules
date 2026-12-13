@@ -2,6 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---------------------------------------------------------
+    // AUTHENTICATION & SERVER-TRUSTED RBAC HELPERS
+    // ---------------------------------------------------------
+
     function isSignedIn() {
       return request.auth != null && request.auth.uid != null;
     }
@@ -14,61 +18,293 @@ service cloud.firestore {
       return isSignedIn() && getEmail() == 'admin@hadrico.ph';
     }
 
-    function staffExists() {
-      return isSignedIn() && exists(/databases/$(database)/documents/staffMembers/$(getEmail()));
-    }
-
-    function staffData() {
-      return get(/databases/$(database)/documents/staffMembers/$(getEmail())).data;
+    function hasStaffRole(allowedRoles) {
+      return isMasterAdmin() || (
+        isSignedIn()
+        && getEmail() != ""
+        && exists(/databases/$(database)/documents/staffMembers/$(getEmail()))
+        && get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.status == 'Active'
+        && get(/databases/$(database)/documents/staffMembers/$(getEmail())).data.role in allowedRoles
+      );
     }
 
     function isActiveStaff() {
-      return isMasterAdmin() || (staffExists() && staffData().status == 'Active');
+      return hasStaffRole(['Admin', 'Manager', 'Cashier', 'Sales Associate', 'Inventory Staff']);
     }
 
     function isAdmin() {
-      return isMasterAdmin() || (isActiveStaff() && staffData().role == 'Admin');
+      return hasStaffRole(['Admin']);
     }
 
     function isManagerOrAdmin() {
-      return isMasterAdmin() || (isActiveStaff() && staffData().role in ['Admin', 'Manager']);
+      return hasStaffRole(['Admin', 'Manager']);
     }
 
     function isCashierOrAbove() {
-      return isMasterAdmin() || (isActiveStaff() && staffData().role in ['Admin', 'Manager', 'Cashier', 'Sales Associate']);
+      return hasStaffRole(['Admin', 'Manager', 'Cashier', 'Sales Associate']);
     }
 
     function isInventoryOrAbove() {
-      return isMasterAdmin() || (isActiveStaff() && staffData().role in ['Admin', 'Manager', 'Inventory Staff']);
+      return hasStaffRole(['Admin', 'Manager', 'Inventory Staff']);
     }
 
-    // Validates that an unauthenticated/customer checkout only deducts stock & updates salesCount
-    function isValidCustomerStockDeduction() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'variants', 'salesCount', 'updatedAt'])
+    function isOwnerEmail(emailVal) {
+      return isSignedIn() && emailVal is string && getEmail() == emailVal.lower();
+    }
+
+    function isAccountEnabled() {
+      return isSignedIn()
+        && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            || !(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus in ['Suspended', 'suspended', 'Disabled', 'disabled']))
+        && (getEmail() == ""
+            || !exists(/databases/$(database)/documents/customers/$(getEmail()))
+            || !(get(/databases/$(database)/documents/customers/$(getEmail())).data.status in ['Suspended', 'suspended', 'Disabled', 'disabled']));
+    }
+
+    // ---------------------------------------------------------
+    // LOOKBOOK & HOMEPAGE PUBLICATION HELPERS
+    // ---------------------------------------------------------
+
+    function isLookbookCampaignPublished(campaignId) {
+      return campaignId is string
+        && campaignId != ""
+        && exists(/databases/$(database)/documents/lookbookCampaigns/$(campaignId))
+        && get(/databases/$(database)/documents/lookbookCampaigns/$(campaignId)).data.status == 'Published'
+        && get(/databases/$(database)/documents/lookbookCampaigns/$(campaignId)).data.isVisible == true;
+    }
+
+    function isLookbookCollectionPublished(collectionId) {
+      return collectionId is string
+        && collectionId != ""
+        && exists(/databases/$(database)/documents/lookbookCollections/$(collectionId))
+        && get(/databases/$(database)/documents/lookbookCollections/$(collectionId)).data.status == 'Published'
+        && get(/databases/$(database)/documents/lookbookCollections/$(collectionId)).data.isVisible == true;
+    }
+
+    function isLookPublished(lookId) {
+      return lookId is string
+        && lookId != ""
+        && exists(/databases/$(database)/documents/lookbookLooks/$(lookId))
+        && get(/databases/$(database)/documents/lookbookLooks/$(lookId)).data.status == 'Published'
+        && get(/databases/$(database)/documents/lookbookLooks/$(lookId)).data.isVisible == true
+        && isLookbookCampaignPublished(
+          get(/databases/$(database)/documents/lookbookLooks/$(lookId)).data.campaignId
+        );
+    }
+
+    // ---------------------------------------------------------
+    // POS FIELD-LEVEL VALIDATORS (CLIENT INVENTORIES LOCKED FOR CUSTOMERS)
+    // ---------------------------------------------------------
+
+    // Cashier POS sale: deducts inventory without altering catalog pricing or metadata
+    function isValidPosStockDeduction() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['stock', 'variants', 'salesCount', 'updatedAt'])
         && request.resource.data.price == resource.data.price
+        && (!('costPrice' in resource.data) || request.resource.data.costPrice == resource.data.costPrice)
         && request.resource.data.stock is number
         && request.resource.data.stock >= 0
-        && request.resource.data.stock <= resource.data.stock;
+        && (request.resource.data.stock <= resource.data.stock || !('stock' in resource.data))
+        && request.resource.data.salesCount is number
+        && request.resource.data.salesCount >= (resource.data.salesCount is number ? resource.data.salesCount : 0);
     }
 
     function isValidDiscountRedemption() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount', 'updatedAt'])
-        && request.resource.data.usedCount == resource.data.usedCount + 1;
+        && request.resource.data.usedCount is number
+        && request.resource.data.usedCount == (resource.data.usedCount is number ? resource.data.usedCount : 0) + 1;
+    }
+
+    function isValidPosTransactionCreate() {
+      return isCashierOrAbove()
+        && request.resource.data.type == 'POS'
+        && request.resource.data.status == 'Completed'
+        && request.resource.data.paymentStatus == 'Paid'
+        && request.resource.data.staffMemberId is string
+        && request.resource.data.staffMemberId.lower() == getEmail()
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount >= 0
+        && request.resource.data.totalQuantity is number
+        && request.resource.data.totalQuantity > 0;
+    }
+
+    // ---------------------------------------------------------
+    // USER, STAFF & CUSTOMER COLLECTIONS
+    // ---------------------------------------------------------
+
+    function isValidCustomerUserCreate(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid
+        && isAccountEnabled()
+        && request.resource.data.keys().hasOnly([
+          'id', 'uid', 'firstName', 'lastName', 'displayName', 'email',
+          'phoneNumber', 'role', 'accountStatus', 'photoURL',
+          'address', 'addresses', 'customerId', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.uid == uid
+        && (!('id' in request.resource.data)
+            || (request.resource.data.id is string && request.resource.data.id == uid))
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && isOwnerEmail(request.resource.data.email)
+        && request.resource.data.role is string
+        && request.resource.data.role in ['Customer', 'customer']
+        && request.resource.data.accountStatus is string
+        && request.resource.data.accountStatus in ['Active', 'active', 'Pending', 'pending']
+        && (!('firstName' in request.resource.data) || request.resource.data.firstName is string)
+        && (!('lastName' in request.resource.data) || request.resource.data.lastName is string)
+        && (!('displayName' in request.resource.data) || request.resource.data.displayName is string)
+        && (!('phoneNumber' in request.resource.data) || request.resource.data.phoneNumber is string)
+        && (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string)
+        && (!('addresses' in request.resource.data) || request.resource.data.addresses is list)
+        && (!('customerId' in request.resource.data)
+            || (request.resource.data.customerId is string && request.resource.data.customerId.lower() == getEmail()))
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    function isValidCustomerUserUpdate(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid
+        && isAccountEnabled()
+        && resource.data.role in ['Customer', 'customer']
+        && (!('accountStatus' in resource.data)
+            || resource.data.accountStatus in ['Active', 'active', 'Pending', 'pending'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'firstName', 'lastName', 'displayName', 'phoneNumber',
+          'photoURL', 'address', 'addresses', 'updatedAt'
+        ])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && (!('accountStatus' in resource.data)
+            || request.resource.data.accountStatus == resource.data.accountStatus)
+        && (!('createdAt' in resource.data)
+            || request.resource.data.createdAt == resource.data.createdAt)
+        && (!('firstName' in request.resource.data) || request.resource.data.firstName is string)
+        && (!('lastName' in request.resource.data) || request.resource.data.lastName is string)
+        && (!('displayName' in request.resource.data) || request.resource.data.displayName is string)
+        && (!('phoneNumber' in request.resource.data) || request.resource.data.phoneNumber is string)
+        && (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string)
+        && (!('addresses' in request.resource.data) || request.resource.data.addresses is list)
+        && request.resource.data.updatedAt is string;
+    }
+
+    function isValidCustomerProfileCreate(emailId) {
+      return isSignedIn()
+        && getEmail() != ""
+        && getEmail() == emailId.lower()
+        && request.resource.data.keys().hasOnly([
+          'id', 'uid', 'firstName', 'lastName', 'email', 'phoneNumber',
+          'totalSpent', 'orderCount', 'addresses', 'status', 'createdAt', 'updatedAt'
+        ])
+        && (!('id' in request.resource.data)
+            || (request.resource.data.id is string && request.resource.data.id.lower() == emailId.lower()))
+        && request.resource.data.uid is string
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == emailId.lower()
+        && request.resource.data.firstName is string
+        && request.resource.data.firstName.size() > 0
+        && request.resource.data.lastName is string
+        && request.resource.data.lastName.size() > 0
+        && (!('phoneNumber' in request.resource.data) || request.resource.data.phoneNumber is string)
+        && (!('addresses' in request.resource.data) || request.resource.data.addresses is list)
+        && request.resource.data.status in ['Active', 'active']
+        && (!('totalSpent' in request.resource.data) || request.resource.data.totalSpent == 0)
+        && (!('orderCount' in request.resource.data) || request.resource.data.orderCount == 0)
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    function isValidCustomerProfileSelfUpdate(emailId) {
+      return isSignedIn()
+        && isAccountEnabled()
+        && getEmail() == emailId.lower()
+        && (!('status' in resource.data) || resource.data.status in ['Active', 'active', 'Pending', 'pending'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'uid', 'firstName', 'lastName', 'phoneNumber', 'addresses', 'updatedAt'
+        ])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid'])
+          || ((!('uid' in resource.data) || resource.data.uid == null || resource.data.uid == "")
+              && request.resource.data.uid == request.auth.uid)
+        )
+        && (!('firstName' in request.resource.data)
+            || (request.resource.data.firstName is string && request.resource.data.firstName.size() > 0))
+        && (!('lastName' in request.resource.data)
+            || (request.resource.data.lastName is string && request.resource.data.lastName.size() > 0))
+        && (!('phoneNumber' in request.resource.data) || request.resource.data.phoneNumber is string)
+        && (!('addresses' in request.resource.data) || request.resource.data.addresses is list)
+        && request.resource.data.email == resource.data.email
+        && (!('status' in resource.data) || request.resource.data.status == resource.data.status)
+        && (!('totalSpent' in resource.data) || request.resource.data.totalSpent == resource.data.totalSpent)
+        && (!('orderCount' in resource.data) || request.resource.data.orderCount == resource.data.orderCount)
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+        && request.resource.data.updatedAt is string;
     }
 
     match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isManagerOrAdmin());
-      allow create: if isSignedIn() && request.auth.uid == uid
-        && request.resource.data.role == 'Customer';
-      allow update: if (isSignedIn() && request.auth.uid == uid && request.resource.data.role == resource.data.role)
-        || isAdmin();
+      allow get: if isSignedIn() && (request.auth.uid == uid || isManagerOrAdmin());
+      allow list: if isManagerOrAdmin();
+      allow create: if isAdmin() || isValidCustomerUserCreate(uid);
+      allow update: if isAdmin() || isValidCustomerUserUpdate(uid);
       allow delete: if isAdmin();
     }
 
+    match /staffMembers/{emailId} {
+      allow get: if isSignedIn() && (getEmail() == emailId.lower() || isActiveStaff());
+      allow list: if isManagerOrAdmin();
+      allow create: if (isAdmin()
+          && request.resource.data.email is string
+          && request.resource.data.email.lower() == emailId.lower()
+          && request.resource.data.role in ['Admin', 'Manager', 'Cashier', 'Sales Associate', 'Inventory Staff']
+          && request.resource.data.status in ['Active', 'Inactive'])
+        || (isMasterAdmin() && emailId.lower() == 'admin@hadrico.ph');
+      allow update: if (isAdmin()
+          && request.resource.data.role in ['Admin', 'Manager', 'Cashier', 'Sales Associate', 'Inventory Staff']
+          && request.resource.data.status in ['Active', 'Inactive'])
+        || (isSignedIn()
+            && getEmail() == emailId.lower()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['requiresPasswordReset', 'updatedAt'])
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.status == resource.data.status);
+      allow delete: if isAdmin() && emailId.lower() != 'admin@hadrico.ph';
+    }
+
+    match /customers/{emailId} {
+      allow get: if isManagerOrAdmin()
+        || isCashierOrAbove()
+        || (isSignedIn() && getEmail() == emailId.lower());
+      allow list: if isManagerOrAdmin() || isCashierOrAbove();
+      allow create: if isManagerOrAdmin()
+        || isCashierOrAbove()
+        || isValidCustomerProfileCreate(emailId);
+      allow update: if isManagerOrAdmin()
+        || (isCashierOrAbove()
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']))
+        || isValidCustomerProfileSelfUpdate(emailId);
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // CATALOG, PRICING & DISCOUNTS
+    // ---------------------------------------------------------
+
     match /products/{productId} {
-      allow read: if true;
+      allow read: if isActiveStaff()
+        || (resource.data.isVisible == true && resource.data.status == 'Active');
       allow create, delete: if isInventoryOrAbove();
-      allow update: if isInventoryOrAbove() || isCashierOrAbove() || isValidCustomerStockDeduction();
+      // Strictly locked: Customers cannot modify products or stock; Inventory Staff cannot alter price; Cashier POS deducts stock only
+      allow update: if isManagerOrAdmin()
+        || (hasStaffRole(['Inventory Staff'])
+            && request.resource.data.price == resource.data.price
+            && request.resource.data.stock is number
+            && request.resource.data.stock >= 0
+            && ((!('costPrice' in resource.data) && (!('costPrice' in request.resource.data) || request.resource.data.costPrice == null))
+                || request.resource.data.costPrice == resource.data.costPrice))
+        || (hasStaffRole(['Cashier', 'Sales Associate']) && isValidPosStockDeduction());
     }
 
     match /categories/{categoryId} {
@@ -76,98 +312,102 @@ service cloud.firestore {
       allow write: if isInventoryOrAbove();
     }
 
-    match /orders/{orderId} {
-      allow get: if isActiveStaff()
-        || (isSignedIn() && (resource.data.customerEmail == getEmail() || resource.data.customerId == getEmail() || resource.data.customerUid == request.auth.uid));
-      allow list: if isActiveStaff()
-        || (isSignedIn() && (resource.data.customerEmail == getEmail() || resource.data.customerId == getEmail() || resource.data.customerUid == request.auth.uid));
-      allow create: if request.resource.data.totalAmount is number
-        && request.resource.data.totalAmount >= 0
-        && request.resource.data.totalQuantity is number
-        && request.resource.data.totalQuantity > 0
-        && request.resource.data.status in ['Pending', 'Awaiting Payment', 'Payment Verification']
-        && (!('paymentStatus' in request.resource.data) || request.resource.data.paymentStatus in ['Unpaid', 'Pending Verification']);
+    match /discounts/{discountId} {
+      allow read: if true;
+      allow create, delete: if isManagerOrAdmin();
       allow update: if isManagerOrAdmin()
-        || (isSignedIn() && resource.data.customerEmail == getEmail()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['referenceNumber', 'proofOfPaymentId', 'proofOfPaymentUrl', 'status', 'paymentStatus', 'updatedAt', 'statusHistory'])
-            && request.resource.data.status in ['Payment Verification', 'Cancelled']);
+        || (hasStaffRole(['Cashier', 'Sales Associate']) && isValidDiscountRedemption());
+    }
+
+    // ---------------------------------------------------------
+    // CHECKOUT, ONLINE ORDERS, PAYMENTS & TRACKING
+    // (Executed server-side via Admin SDK /api/checkout/* & /api/orders/*)
+    // ---------------------------------------------------------
+
+    match /orders/{orderId} {
+      allow get, list: if isManagerOrAdmin()
+        || (isAccountEnabled()
+            && (isOwnerEmail(resource.data.customerEmail)
+                || isOwnerEmail(resource.data.customerId)
+                || resource.data.customerUid == request.auth.uid));
+      allow create, update: if isManagerOrAdmin();
       allow delete: if isAdmin();
 
       match /items/{itemId} {
-        allow read: if isActiveStaff() || (isSignedIn() && (
-          get(/databases/$(database)/documents/orders/$(orderId)).data.customerEmail == getEmail() ||
-          get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == getEmail() ||
-          get(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
-        ));
-        allow create: if true;
-        allow update, delete: if isManagerOrAdmin();
+        allow read: if isManagerOrAdmin()
+          || (isAccountEnabled() && (
+            get(/databases/$(database)/documents/orders/$(orderId)).data.customerEmail == getEmail() ||
+            get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == getEmail() ||
+            get(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
+          ));
+        allow write: if isManagerOrAdmin();
       }
     }
 
     match /orderTracking/{orderNumber} {
       allow get: if true;
-      allow list: if isActiveStaff();
-      allow create: if request.resource.data.status in ['Pending', 'Awaiting Payment', 'Payment Verification'];
-      allow update: if isManagerOrAdmin()
-        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentStatus', 'statusHistory', 'updatedAt']));
-      allow delete: if isAdmin();
+      allow list, write: if isManagerOrAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow get, list: if isManagerOrAdmin()
+        || (isAccountEnabled()
+            && (isOwnerEmail(resource.data.customerEmail)
+                || resource.data.customerUid == request.auth.uid));
+      allow create, update: if isManagerOrAdmin();
+      allow delete: if false;
     }
 
     match /paymentProofs/{proofId} {
-      allow read: if isManagerOrAdmin() || isCashierOrAbove()
-        || (isSignedIn() && resource.data.customerEmail == getEmail());
-      allow create: if request.resource.data.status == 'Pending';
-      allow update: if isManagerOrAdmin();
+      allow get, list: if isManagerOrAdmin()
+        || (isAccountEnabled() && isOwnerEmail(resource.data.customerEmail));
+      allow create, update: if isManagerOrAdmin();
       allow delete: if isAdmin();
     }
 
-    match /staffMembers/{emailId} {
-      allow read: if isSignedIn() && (getEmail() == emailId.lower() || isActiveStaff());
-      allow create: if isAdmin() || (isMasterAdmin() && emailId.lower() == 'admin@hadrico.ph');
-      allow update: if isAdmin()
-        || (isSignedIn() && getEmail() == emailId.lower()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['requiresPasswordReset', 'updatedAt']));
-      allow delete: if isAdmin() && emailId.lower() != 'admin@hadrico.ph';
-    }
-
-    match /customers/{emailId} {
-      allow read: if isCashierOrAbove() || isManagerOrAdmin() || (isSignedIn() && getEmail() == emailId.lower());
-      allow create: if request.resource.data.email is string
-        && request.resource.data.email.lower() == emailId.lower();
-      allow update: if isCashierOrAbove() || isManagerOrAdmin()
-        || (isSignedIn() && getEmail() == emailId.lower())
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalSpent', 'orderCount', 'lastOrderAt', 'updatedAt'])
-            && request.resource.data.orderCount is number
-            && request.resource.data.orderCount >= (resource.data.orderCount is number ? resource.data.orderCount : 0));
-      allow delete: if isAdmin();
-    }
+    // ---------------------------------------------------------
+    // POS, INVENTORY MOVEMENTS & FINANCIAL OPERATIONS
+    // ---------------------------------------------------------
 
     match /salesTransactions/{txId} {
-      allow read: if isActiveStaff() || (isSignedIn() && (resource.data.customerId == getEmail() || resource.data.customerEmail == getEmail()));
-      allow create: if isCashierOrAbove();
+      allow read: if isManagerOrAdmin()
+        || isCashierOrAbove()
+        || isOwnerEmail(resource.data.customerId)
+        || isOwnerEmail(resource.data.customerEmail);
+      allow create: if isValidPosTransactionCreate();
       allow update: if isManagerOrAdmin();
       allow delete: if isAdmin();
 
       match /salesItems/{itemId} {
-        allow read: if isActiveStaff() || (isSignedIn() && (
-          get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail() ||
-          get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerEmail == getEmail()
-        ));
-        allow create: if isCashierOrAbove();
-        allow update, delete: if isManagerOrAdmin();
+        allow read: if isManagerOrAdmin()
+          || isCashierOrAbove()
+          || (isSignedIn() && (
+            get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerId == getEmail() ||
+            get(/databases/$(database)/documents/salesTransactions/$(txId)).data.customerEmail == getEmail()
+          ));
+        allow create: if isCashierOrAbove()
+          && request.resource.data.salesTransactionId == txId
+          && request.resource.data.productId is string
+          && request.resource.data.quantity is number
+          && request.resource.data.quantity > 0
+          && request.resource.data.itemTotal is number
+          && request.resource.data.itemTotal >= 0;
+        allow update: if isManagerOrAdmin();
+        allow delete: if isAdmin();
       }
     }
 
     match /inventoryMovements/{movementId} {
-      allow read: if isActiveStaff();
-      allow create: if isActiveStaff() || request.resource.data.type == 'Online Sale';
+      allow read: if isInventoryOrAbove() || isCashierOrAbove();
+      allow create: if (isInventoryOrAbove()
+            && request.resource.data.type in ['Restock', 'Adjustment', 'Damaged', 'Return', 'Cancellation Restock', 'Initial Stock']
+            && request.resource.data.productId is string
+            && request.resource.data.quantityDelta is number)
+        || (hasStaffRole(['Cashier', 'Sales Associate'])
+            && request.resource.data.type in ['POS Sale', 'Return', 'Cancellation Restock']
+            && request.resource.data.productId is string
+            && request.resource.data.quantityDelta is number);
       allow update, delete: if isAdmin();
-    }
-
-    match /discounts/{discountId} {
-      allow read: if true;
-      allow create, delete: if isManagerOrAdmin();
-      allow update: if isManagerOrAdmin() || isCashierOrAbove() || isValidDiscountRedemption();
     }
 
     match /expenses/{expenseId} {
@@ -176,14 +416,15 @@ service cloud.firestore {
     }
 
     match /refunds/{refundId} {
-      allow read: if isCashierOrAbove() || isManagerOrAdmin();
-      allow create: if isManagerOrAdmin();
+      allow read, create: if isManagerOrAdmin();
       allow update, delete: if isAdmin();
     }
 
     match /activityLogs/{logId} {
       allow read: if isManagerOrAdmin();
-      allow create: if isActiveStaff();
+      allow create: if isActiveStaff()
+        && request.resource.data.actorEmail is string
+        && request.resource.data.actorEmail.lower() == getEmail();
       allow update, delete: if false;
     }
 
@@ -192,6 +433,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ---------------------------------------------------------
+    // PERSONAL CUSTOMER DATA & ENGAGEMENT
+    // ---------------------------------------------------------
+
     match /testimonials/{testimonialId} {
       allow read: if true;
       allow write: if isManagerOrAdmin();
@@ -199,54 +444,88 @@ service cloud.firestore {
 
     match /reviews/{reviewId} {
       allow read: if true;
-      allow create: if isSignedIn()
+      allow create: if isAccountEnabled()
+        && request.resource.data.productId is string
+        && request.resource.data.customerEmail is string
+        && request.resource.data.customerEmail.lower() == getEmail()
+        && request.resource.data.rating is number
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5;
       allow update, delete: if isManagerOrAdmin()
-        || (isSignedIn() && resource.data.customerEmail == getEmail());
+        || (isAccountEnabled() && isOwnerEmail(resource.data.customerEmail));
     }
 
     match /wishlists/{uid} {
-      allow read, write: if isSignedIn() && request.auth.uid == uid;
+      allow read, write: if isAccountEnabled() && request.auth.uid == uid;
     }
 
     match /carts/{uid} {
-      allow read, write: if isSignedIn() && request.auth.uid == uid;
+      allow read, write: if isAccountEnabled() && request.auth.uid == uid;
     }
 
     match /newsletterSubscribers/{emailId} {
       allow read: if isManagerOrAdmin();
-      allow create, update: if request.resource.data.email is string;
+      allow create, update: if request.resource.data.email is string
+        && request.resource.data.email.lower() == emailId.lower();
       allow delete: if isAdmin();
     }
 
+    // ---------------------------------------------------------
+    // STUDIO LOOKBOOK COLLECTIONS
+    // ---------------------------------------------------------
+
     match /lookbookCampaigns/{campaignId} {
-      allow read: if isActiveStaff() || (resource.data.status == 'Published' && resource.data.isVisible == true);
+      allow read: if isActiveStaff()
+        || (resource.data.status == 'Published' && resource.data.isVisible == true);
       allow create, update: if isManagerOrAdmin()
         && request.resource.data.title is string
-        && request.resource.data.status in ['Draft', 'Scheduled', 'Published', 'Archived'];
+        && request.resource.data.title.size() > 0
+        && request.resource.data.coverImageUrl is string
+        && request.resource.data.status in ['Draft', 'Scheduled', 'Published', 'Archived']
+        && request.resource.data.isVisible is bool;
       allow delete: if isManagerOrAdmin();
     }
 
     match /lookbookCollections/{collectionId} {
-      allow read: if isActiveStaff() || (resource.data.status == 'Published' && resource.data.isVisible == true);
+      allow read: if isActiveStaff()
+        || (resource.data.status == 'Published' && resource.data.isVisible == true);
       allow create, update: if isManagerOrAdmin()
         && request.resource.data.name is string
-        && request.resource.data.status in ['Draft', 'Published', 'Archived'];
+        && request.resource.data.name.size() > 0
+        && request.resource.data.status in ['Draft', 'Published', 'Archived']
+        && request.resource.data.isVisible is bool;
       allow delete: if isManagerOrAdmin();
     }
 
     match /lookbookLooks/{lookId} {
-      allow read: if isActiveStaff() || (resource.data.status == 'Published' && resource.data.isVisible == true);
+      allow get: if isActiveStaff()
+        || (resource.data.status == 'Published'
+            && resource.data.isVisible == true
+            && isLookbookCampaignPublished(resource.data.campaignId)
+            && (!('collectionId' in resource.data)
+                || resource.data.collectionId == ""
+                || resource.data.collectionId == "all"
+                || isLookbookCollectionPublished(resource.data.collectionId)));
+      allow list: if isActiveStaff()
+        || (resource.data.status == 'Published'
+            && resource.data.isVisible == true
+            && isLookbookCampaignPublished(resource.data.campaignId));
       allow create, update: if isManagerOrAdmin()
         && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
         && request.resource.data.campaignId is string
-        && request.resource.data.status in ['Draft', 'Scheduled', 'Published', 'Archived'];
+        && request.resource.data.primaryImageUrl is string
+        && request.resource.data.status in ['Draft', 'Scheduled', 'Published', 'Archived']
+        && request.resource.data.isVisible is bool;
       allow delete: if isManagerOrAdmin();
     }
 
     match /lookbookMedia/{mediaId} {
-      allow read: if isActiveStaff();
+      allow get: if isActiveStaff()
+        || (resource.data.lookId is string
+            && resource.data.lookId != ""
+            && isLookPublished(resource.data.lookId));
+      allow list: if isActiveStaff();
       allow create, update: if isManagerOrAdmin()
         && request.resource.data.title is string
         && request.resource.data.imageUrl is string;
@@ -254,7 +533,9 @@ service cloud.firestore {
     }
 
     match /lookbookHotspots/{hotspotId} {
-      allow read: if isActiveStaff() || resource.data.isActive == true;
+      allow get: if isActiveStaff()
+        || (resource.data.isActive == true && isLookPublished(resource.data.lookId));
+      allow list: if isActiveStaff() || resource.data.isActive == true;
       allow create, update: if isManagerOrAdmin()
         && request.resource.data.lookId is string
         && request.resource.data.productId is string
@@ -268,7 +549,8 @@ service cloud.firestore {
     }
 
     match /lookbookLookProducts/{linkId} {
-      allow read: if true;
+      allow get: if isActiveStaff() || isLookPublished(resource.data.lookId);
+      allow list: if isActiveStaff() || resource.data.lookId is string;
       allow create, update: if isManagerOrAdmin()
         && request.resource.data.lookId is string
         && request.resource.data.productId is string;
@@ -276,6 +558,27 @@ service cloud.firestore {
     }
 
     match /lookbookSettings/{settingId} {
+      allow read: if true;
+      allow write: if isManagerOrAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // HOMEPAGE & HERO CMS COLLECTIONS
+    // ---------------------------------------------------------
+
+    match /homepageCampaigns/{campaignId} {
+      allow read: if isActiveStaff()
+        || (resource.data.status == 'Published' && resource.data.isEnabled == true);
+      allow create, update: if isManagerOrAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.headline is string
+        && request.resource.data.status in ['Draft', 'Scheduled', 'Published', 'Archived']
+        && request.resource.data.isEnabled is bool;
+      allow delete: if isManagerOrAdmin();
+    }
+
+    match /homepageSettings/{settingId} {
       allow read: if true;
       allow write: if isManagerOrAdmin();
     }

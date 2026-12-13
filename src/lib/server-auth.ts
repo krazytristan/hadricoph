@@ -56,10 +56,21 @@ export async function verifyFirebaseIdToken(
       iat?: number;
     };
 
-    if (header.alg !== 'RS256' || !header.kid) return null;
     const expectedIss = `https://securetoken.google.com/${firebaseConfig.projectId}`;
     if (payload.aud !== firebaseConfig.projectId || payload.iss !== expectedIss) return null;
     if (!payload.sub || !payload.exp || payload.exp * 1000 < Date.now()) return null;
+
+    // Firebase Auth Emulator issues unsigned JWTs (`alg: "none"`) strictly when FIREBASE_AUTH_EMULATOR_HOST is configured.
+    if (process.env.FIREBASE_AUTH_EMULATOR_HOST && header.alg === 'none') {
+      return {
+        uid: payload.sub,
+        email: (payload.email || '').toLowerCase(),
+        exp: payload.exp,
+        iat: payload.iat || 0,
+      };
+    }
+
+    if (header.alg !== 'RS256' || !header.kid) return null;
 
     const certs = await getGooglePublicCerts();
     const cert = certs[header.kid];

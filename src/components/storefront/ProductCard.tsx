@@ -18,11 +18,10 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const { addItem, toggleWishlist, isWishlisted } = useCart();
-  const [hovered, setHovered] = useState(false);
 
   const images = getProductImages(product);
   const primaryImage = images[0];
-  const secondaryImage = images[1] || primaryImage;
+  const secondaryImage = images[1] || null;
   const variants = getProductVariants(product);
   const isSoldOut = product.stock <= 0;
   const hasDiscount = Boolean(product.compareAtPrice && product.compareAtPrice > product.price);
@@ -46,21 +45,28 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   };
 
   return (
-    <div
-      className="group flex flex-col"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
+    <div className="group flex flex-col">
       <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#F5F5F3] border border-[#111111]/5">
-        <Link href={`/products/${product.id}`} className="block w-full h-full">
+        <Link href={`/products/${product.id}`} className="block w-full h-full relative">
           {primaryImage ? (
-            <img
-              src={hovered && secondaryImage ? secondaryImage : primaryImage}
-              alt={product.name}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-            />
+            <>
+              <img
+                src={primaryImage}
+                alt={product.name}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+              />
+              {secondaryImage && secondaryImage !== primaryImage && (
+                <img
+                  src={secondaryImage}
+                  alt={`${product.name} alternate view`}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover opacity-0 transition-all duration-500 ease-out group-hover:opacity-100 group-hover:scale-105"
+                />
+              )}
+            </>
           ) : (
             <div className="w-full h-full flex items-center justify-center text-xs text-[#292929]/40">
               No Image

@@ -3,9 +3,11 @@ import {
   doc,
   Firestore,
   getDocs,
+  increment,
   query,
   runTransaction,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -216,8 +218,8 @@ export async function placeOnlineOrderAtomic(
 
   const uniqueProductIds = Array.from(new Set(input.cartItems.map((c) => c.productId || c.id)));
 
-  return runTransaction(db, async (tx) => {
-    // 1. ALL READS FIRST
+  const orderResult = await runTransaction(db, async (tx) => {
+    // 1. ALL READS FIRST (only public/checkout-readable docs; never read protected customer docs inside tx)
     const productSnaps = new Map<string, Product>();
     for (const pid of uniqueProductIds) {
       const pRef = doc(db, 'products', pid);
@@ -236,9 +238,6 @@ export async function placeOnlineOrderAtomic(
         freshDiscount = { ...(dSnap.data() as Discount), id: dSnap.id };
       }
     }
-
-    const customerRef = doc(db, 'customers', email);
-    const customerSnap = await tx.get(customerRef);
 
     // 2. VALIDATIONS & CALCULATIONS
     // Group deductions per product so multiple variants of the same product deduct accurately
@@ -287,10 +286,10 @@ export async function placeOnlineOrderAtomic(
         productName: product.name,
         sku: deducted.sku,
         category: product.category,
-        imageUrl: product.imageUrl,
+        imageUrl: product.imageUrl || cartItem.imageUrl || '',
         variantDetails: deducted.variantLabel,
-        size: cartItem.size,
-        color: cartItem.color,
+        size: cartItem.size || product.size || 'OS',
+        color: cartItem.color || product.color || 'Standard',
         quantity: cartItem.quantity,
         unitPrice: deducted.unitPrice,
         unitCost: deducted.unitCost,
@@ -298,10 +297,11 @@ export async function placeOnlineOrderAtomic(
         itemTotal: lineTotal,
       });
 
+      const movVariantId = cartItem.variantId || cartItem.selectedVariantId;
       movements.push({
         productId: pid,
         productName: product.name,
-        variantId: cartItem.variantId || cartItem.selectedVariantId,
+        ...(movVariantId ? { variantId: movVariantId } : {}),
         variantLabel: deducted.variantLabel,
         sku: deducted.sku,
         type: 'Online Sale',
@@ -471,34 +471,37 @@ export async function placeOnlineOrderAtomic(
       });
     }
 
-    if (customerSnap.exists()) {
-      const existing = customerSnap.data() as Customer;
-      tx.update(customerRef, {
-        totalSpent: (existing.totalSpent || 0) + totalAmount,
-        orderCount: (existing.orderCount || 0) + 1,
-        lastOrderAt: nowIso,
-        updatedAt: nowIso,
-      });
-    } else {
-      tx.set(customerRef, {
-        id: email,
-        uid: input.customerUid || undefined,
-        firstName: input.shippingInfo.firstName,
-        lastName: input.shippingInfo.lastName,
-        email,
-        phoneNumber: input.shippingInfo.phoneNumber,
-        totalSpent: totalAmount,
-        orderCount: 1,
-        lastOrderAt: nowIso,
-        addresses: [input.shippingInfo],
-        status: 'Active',
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      });
-    }
-
     return { orderId, orderNumber, totalAmount, status: initialStatus };
   });
+
+  // Sync CRM customer record post-order without requiring unauthenticated read access
+  const customerRef = doc(db, 'customers', email);
+  try {
+    await updateDoc(customerRef, {
+      totalSpent: increment(orderResult.totalAmount),
+      orderCount: increment(1),
+      lastOrderAt: nowIso,
+      updatedAt: nowIso,
+    });
+  } catch {
+    await setDoc(customerRef, {
+      id: email,
+      ...(input.customerUid ? { uid: input.customerUid } : {}),
+      firstName: input.shippingInfo.firstName,
+      lastName: input.shippingInfo.lastName,
+      email,
+      phoneNumber: input.shippingInfo.phoneNumber,
+      totalSpent: orderResult.totalAmount,
+      orderCount: 1,
+      lastOrderAt: nowIso,
+      addresses: [input.shippingInfo],
+      status: 'Active',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    }).catch(() => {});
+  }
+
+  return orderResult;
 }
 
 export interface ProcessPosTransactionInput {
@@ -614,10 +617,11 @@ export async function processPosTransactionAtomic(
         staffMemberId: input.staffEmail,
       });
 
+      const posMovVariantId = cartItem.variantId || cartItem.selectedVariantId;
       movements.push({
         productId: pid,
         productName: product.name,
-        variantId: cartItem.variantId || cartItem.selectedVariantId,
+        ...(posMovVariantId ? { variantId: posMovVariantId } : {}),
         variantLabel: deducted.variantLabel,
         sku: deducted.sku,
         type: 'POS Sale',

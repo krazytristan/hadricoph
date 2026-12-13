@@ -126,49 +126,68 @@ function OrdersTrackingContent() {
     }
     setUploadingProof(true);
     try {
-      const nowIso = new Date().toISOString();
-      await setDoc(
-        doc(db, 'paymentProofs', order.id),
-        {
-          id: order.id,
+      const token = user ? await user.getIdToken() : null;
+      const apiRes = await fetch('/api/orders/submit-proof', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
           orderId: order.id,
-          orderNumber: order.orderNumber || order.id,
-          customerEmail: userEmail,
-          method: order.paymentType,
-          referenceNumber: proofRefNum.trim() || 'Uploaded Receipt',
+          referenceNumber: proofRefNum.trim(),
           proofImageDataUrl: proofImg,
-          status: 'Pending',
-          submittedAt: nowIso,
-        },
-        { merge: true }
-      );
-
-      const nextHistory = [
-        ...(order.statusHistory || []),
-        {
-          status: 'Payment Verification' as OrderStatus,
-          note: `Proof submitted (${proofRefNum.trim() || 'screenshot'}).`,
-          updatedBy: userEmail,
-          timestamp: nowIso,
-        },
-      ];
-
-      await updateDoc(doc(db, 'orders', order.id), {
-        referenceNumber: proofRefNum.trim() || order.referenceNumber || null,
-        proofOfPaymentId: order.id,
-        status: 'Payment Verification',
-        paymentStatus: 'Pending Verification',
-        statusHistory: nextHistory,
-        updatedAt: nowIso,
+        }),
       });
+      const apiData = await apiRes.json();
 
-      if (order.orderNumber) {
-        await updateDoc(doc(db, 'orderTracking', order.orderNumber), {
+      if (apiRes.status === 503 && apiData.code === 'ADMIN_CREDENTIALS_MISSING') {
+        const nowIso = new Date().toISOString();
+        await setDoc(
+          doc(db, 'paymentProofs', order.id),
+          {
+            id: order.id,
+            orderId: order.id,
+            orderNumber: order.orderNumber || order.id,
+            customerEmail: userEmail,
+            method: order.paymentType,
+            referenceNumber: proofRefNum.trim() || 'Uploaded Receipt',
+            proofImageDataUrl: proofImg,
+            status: 'Pending',
+            submittedAt: nowIso,
+          },
+          { merge: true }
+        );
+
+        const nextHistory = [
+          ...(order.statusHistory || []),
+          {
+            status: 'Payment Verification' as OrderStatus,
+            note: `Proof submitted (${proofRefNum.trim() || 'screenshot'}).`,
+            updatedBy: userEmail,
+            timestamp: nowIso,
+          },
+        ];
+
+        await updateDoc(doc(db, 'orders', order.id), {
+          referenceNumber: proofRefNum.trim() || order.referenceNumber || null,
+          proofOfPaymentId: order.id,
           status: 'Payment Verification',
           paymentStatus: 'Pending Verification',
           statusHistory: nextHistory,
           updatedAt: nowIso,
-        }).catch(() => {});
+        });
+
+        if (order.orderNumber) {
+          await updateDoc(doc(db, 'orderTracking', order.orderNumber), {
+            status: 'Payment Verification',
+            paymentStatus: 'Pending Verification',
+            statusHistory: nextHistory,
+            updatedAt: nowIso,
+          }).catch(() => {});
+        }
+      } else if (!apiRes.ok) {
+        throw new Error(apiData.error || 'Unable to submit proof.');
       }
 
       toast({
@@ -234,6 +253,11 @@ function OrdersTrackingContent() {
                 <p className="text-xs text-[#292929]/60 mt-1">
                   {trackedOrder.maskedEmail} · {trackedOrder.paymentType} ({trackedOrder.paymentStatus})
                 </p>
+                {trackedOrder.trackingNumber && (
+                  <p className="text-xs font-mono font-semibold text-[#9B8463] mt-1">
+                    Courier Tracking: {trackedOrder.trackingNumber}
+                  </p>
+                )}
               </div>
               <div className="sm:text-right space-y-1">
                 <Badge

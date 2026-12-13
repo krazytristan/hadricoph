@@ -4,14 +4,20 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Loader2, Lock, LogIn, Mail } from 'lucide-react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import {
   initiateEmailSignIn,
   initiateEmailSignUp,
+  initiateGoogleSignIn,
   initiatePasswordReset,
 } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import {
+  mapFirebaseAuthError,
+  syncCustomerProfileAfterAuth,
+} from '@/lib/customer-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,8 +44,81 @@ function LoginFormContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [isResetLoading, setIsResetLoading] = useState(false);
+
+  const routeAuthenticatedUser = async (signedUser: User, usedTempPassword = false) => {
+    const userEmail = (signedUser.email || '').toLowerCase().trim();
+    if (!userEmail) {
+      await auth.signOut();
+      throw new Error('Verified email address is required.');
+    }
+
+    // 1. Check Master Admin
+    if (userEmail === 'admin@hadrico.ph') {
+      const staffRef = doc(db, 'staffMembers', userEmail);
+      const adminDoc = await getDoc(staffRef);
+      if (!adminDoc.exists()) {
+        setDocumentNonBlocking(
+          staffRef,
+          {
+            id: userEmail,
+            firstName: 'Master',
+            lastName: 'Admin',
+            email: userEmail,
+            role: 'Admin',
+            status: 'Active',
+            requiresPasswordReset: usedTempPassword,
+            updatedAt: new Date().toISOString(),
+            createdAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+      }
+      router.push(redirectTarget || '/dashboard');
+      return;
+    }
+
+    // 2. Check Staff Registry
+    const staffDocRef = doc(db, 'staffMembers', userEmail);
+    const staffDoc = await getDoc(staffDocRef);
+
+    if (staffDoc.exists()) {
+      const data = staffDoc.data();
+      if (data.status === 'Inactive') {
+        await auth.signOut();
+        toast({
+          variant: 'destructive',
+          title: 'Access Revoked',
+          description: 'This staff account is currently inactive.',
+        });
+        return;
+      }
+      const role = data.role as string;
+      const defaultStaffDest =
+        role === 'Cashier' || role === 'Sales Associate' ? '/pos' : '/dashboard';
+      router.push(redirectTarget || defaultStaffDest);
+      return;
+    }
+
+    // 3. Customer Sign-in: safely sync customer profile & check suspended/disabled status
+    const syncResult = await syncCustomerProfileAfterAuth(db, signedUser);
+    if (syncResult.status === 'blocked') {
+      await auth.signOut();
+      toast({
+        variant: 'destructive',
+        title: 'Account Restricted',
+        description:
+          syncResult.reason ||
+          'Your customer account is suspended or disabled. Contact support.',
+      });
+      return;
+    }
+
+    toast({ title: 'Signed In', description: `Welcome back, ${userEmail}.` });
+    router.push(redirectTarget || '/account');
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,107 +144,31 @@ function LoginFormContent() {
         }
       }
 
-      const signedUser = userCredential.user;
-      const userEmail = (signedUser.email || targetEmail).toLowerCase().trim();
-
-      // 1. Check Master Admin
-      if (userEmail === 'admin@hadrico.ph') {
-        const staffRef = doc(db, 'staffMembers', userEmail);
-        const adminDoc = await getDoc(staffRef);
-        if (!adminDoc.exists()) {
-          setDocumentNonBlocking(
-            staffRef,
-            {
-              id: userEmail,
-              firstName: 'Master',
-              lastName: 'Admin',
-              email: userEmail,
-              role: 'Admin',
-              status: 'Active',
-              requiresPasswordReset: password === 'password123',
-              updatedAt: new Date().toISOString(),
-              createdAt: new Date().toISOString(),
-            },
-            { merge: true }
-          );
-        }
-        router.push(redirectTarget || '/dashboard');
-        return;
-      }
-
-      // 2. Check Staff Registry
-      const staffDocRef = doc(db, 'staffMembers', userEmail);
-      const staffDoc = await getDoc(staffDocRef);
-
-      if (staffDoc.exists()) {
-        const data = staffDoc.data();
-        if (data.status === 'Inactive') {
-          await auth.signOut();
-          toast({
-            variant: 'destructive',
-            title: 'Access Revoked',
-            description: 'This staff account is currently inactive.',
-          });
-          return;
-        }
-        const role = data.role as string;
-        const defaultStaffDest =
-          role === 'Cashier' || role === 'Sales Associate' ? '/pos' : '/dashboard';
-        router.push(redirectTarget || defaultStaffDest);
-        return;
-      }
-
-      // 3. Customer Sign-in: ensure customer profile & user account doc exist
-      const customerRef = doc(db, 'customers', userEmail);
-      const customerSnap = await getDoc(customerRef);
-      const nowIso = new Date().toISOString();
-
-      if (!customerSnap.exists()) {
-        const [firstPart, lastPart] = (signedUser.displayName || userEmail.split('@')[0]).split(' ');
-        await setDoc(
-          customerRef,
-          {
-            id: userEmail,
-            uid: signedUser.uid,
-            firstName: firstPart || 'Valued',
-            lastName: lastPart || 'Client',
-            email: userEmail,
-            totalSpent: 0,
-            orderCount: 0,
-            addresses: [],
-            status: 'Active',
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          },
-          { merge: true }
-        );
-      }
-
-      await setDoc(
-        doc(db, 'users', signedUser.uid),
-        {
-          id: signedUser.uid,
-          uid: signedUser.uid,
-          email: userEmail,
-          displayName: signedUser.displayName || userEmail.split('@')[0],
-          role: 'Customer',
-          customerId: userEmail,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        },
-        { merge: true }
-      ).catch(() => {});
-
-      toast({ title: 'Signed In', description: `Welcome back, ${userEmail}.` });
-      router.push(redirectTarget || '/account');
-    } catch {
+      await routeAuthenticatedUser(userCredential.user, password === 'password123');
+    } catch (err: unknown) {
       toast({
         variant: 'destructive',
         title: 'Authentication Failed',
-        description: 'Invalid email address or password.',
+        description: mapFirebaseAuthError(err),
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsGoogleLoading(true);
+    try {
+      const cred = await initiateGoogleSignIn(auth);
+      await routeAuthenticatedUser(cred.user, false);
+    } catch (err: unknown) {
+      toast({
+        variant: 'destructive',
+        title: 'Google Sign-In Failed',
+        description: mapFirebaseAuthError(err),
+      });
+    } finally {
+      setIsGoogleLoading(false);
     }
   };
 
@@ -319,7 +322,7 @@ function LoginFormContent() {
 
             <Button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || isGoogleLoading}
               className="w-full h-11 rounded-full bg-[#111111] text-white hover:bg-[#292929] uppercase text-xs tracking-[0.2em] font-semibold"
             >
               {isLoading ? (
@@ -333,6 +336,25 @@ function LoginFormContent() {
               )}
             </Button>
           </form>
+
+          <div className="relative flex items-center">
+            <div className="flex-grow border-t border-[#111111]/10" />
+            <span className="mx-3 shrink text-[10px] font-semibold uppercase tracking-[0.2em] text-[#292929]/50">
+              Or continue with
+            </span>
+            <div className="flex-grow border-t border-[#111111]/10" />
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isLoading || isGoogleLoading}
+            onClick={handleGoogleLogin}
+            className="w-full h-11 rounded-full border-[#111111]/15 text-xs font-semibold tracking-wide"
+          >
+            {isGoogleLoading ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+            Continue with Google
+          </Button>
 
           <div className="space-y-4 pt-4 border-t border-[#F5F5F3] text-sm">
             <p className="text-center text-[#292929]/70">

@@ -61,6 +61,7 @@ export default function CheckoutPage() {
   const [city, setCity] = useState('');
   const [province, setProvince] = useState('');
   const [postalCode, setPostalCode] = useState('');
+  const [deliveryInstructions, setDeliveryInstructions] = useState('');
 
   const [shippingMethod, setShippingMethod] = useState<'Standard' | 'Express' | 'Store Pickup'>(
     'Standard'
@@ -96,6 +97,7 @@ export default function CheckoutPage() {
         setCity((prev) => prev || defaultAddr.city || '');
         setProvince((prev) => prev || defaultAddr.province || '');
         setPostalCode((prev) => prev || defaultAddr.postalCode || '');
+        setDeliveryInstructions((prev) => prev || defaultAddr.deliveryInstructions || '');
       }
     } else if (userEmail) {
       setEmail((prev) => prev || userEmail);
@@ -180,6 +182,26 @@ export default function CheckoutPage() {
     setSubmitting(true);
     try {
       const token = user ? await user.getIdToken() : null;
+      const shippingPayload = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        addressLine1: shippingMethod === 'Store Pickup' ? settings.address : addressLine1.trim(),
+        addressLine2: addressLine2.trim(),
+        city: shippingMethod === 'Store Pickup' ? settings.city : city.trim(),
+        province: shippingMethod === 'Store Pickup' ? settings.province : province.trim(),
+        postalCode: postalCode.trim(),
+        phoneNumber: phoneNumber.trim(),
+        deliveryInstructions: deliveryInstructions.trim(),
+      };
+
+      const itemPayload = items.map((i) => ({
+        productId: i.productId || i.id,
+        variantId: i.variantId || i.selectedVariantId,
+        size: i.size,
+        color: i.color,
+        quantity: i.quantity,
+      }));
+
       const verifyRes = await fetch('/api/checkout/verify', {
         method: 'POST',
         headers: {
@@ -190,9 +212,10 @@ export default function CheckoutPage() {
           customerEmail: email.trim().toLowerCase(),
           shippingMethod,
           paymentMethod,
+          discountCode: appliedDiscount?.discount.code,
           referenceNumber: referenceNumber.trim(),
           hasProofImage: Boolean(proofImageDataUrl),
-          items: items.map((i) => ({ productId: i.productId || i.id, quantity: i.quantity })),
+          items: itemPayload,
         }),
       });
       const verifyData = await verifyRes.json();
@@ -200,28 +223,50 @@ export default function CheckoutPage() {
         throw new Error(verifyData.error || 'Checkout validation failed.');
       }
 
-      const result = await placeOnlineOrderAtomic(db, {
-        cartItems: items,
-        customerEmail: email.trim().toLowerCase(),
-        customerUid: user?.uid || null,
-        shippingInfo: {
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          addressLine1: shippingMethod === 'Store Pickup' ? settings.address : addressLine1.trim(),
-          addressLine2: addressLine2.trim(),
-          city: shippingMethod === 'Store Pickup' ? settings.city : city.trim(),
-          province: shippingMethod === 'Store Pickup' ? settings.province : province.trim(),
-          postalCode: postalCode.trim(),
-          phoneNumber: phoneNumber.trim(),
-        },
-        shippingMethod,
-        paymentMethod,
-        discountCode: appliedDiscount?.discount.code,
-        referenceNumber: referenceNumber.trim(),
-        proofImageDataUrl,
-        paymentNotes: paymentNotes.trim(),
-        settings,
-      });
+      let result: { orderNumber: string; status: string };
+
+      if (verifyData.serverExecutionReady) {
+        // Authoritative server-side order creation & financial recalculation via Admin SDK
+        const placeRes = await fetch('/api/checkout/place-order', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            customerEmail: email.trim().toLowerCase(),
+            shippingInfo: shippingPayload,
+            shippingMethod,
+            paymentMethod,
+            discountCode: appliedDiscount?.discount.code,
+            referenceNumber: referenceNumber.trim(),
+            proofImageDataUrl,
+            paymentNotes: paymentNotes.trim(),
+            items: itemPayload,
+          }),
+        });
+        const placeData = await placeRes.json();
+        if (!placeRes.ok) {
+          throw new Error(placeData.error || 'Checkout submission failed.');
+        }
+        result = { orderNumber: placeData.orderNumber, status: placeData.status };
+      } else {
+        // Local dev fallback while Firebase Service Account credentials aren't in .env yet
+        const atomicRes = await placeOnlineOrderAtomic(db, {
+          cartItems: items,
+          customerEmail: email.trim().toLowerCase(),
+          customerUid: user?.uid || null,
+          shippingInfo: shippingPayload,
+          shippingMethod,
+          paymentMethod,
+          discountCode: appliedDiscount?.discount.code,
+          referenceNumber: referenceNumber.trim(),
+          proofImageDataUrl,
+          paymentNotes: paymentNotes.trim(),
+          settings,
+        });
+        result = { orderNumber: atomicRes.orderNumber, status: atomicRes.status };
+      }
 
       clearCart();
       try {
@@ -403,6 +448,14 @@ export default function CheckoutPage() {
                       placeholder="4217"
                     />
                   </div>
+                </div>
+                <div className="sm:col-span-2 space-y-1.5">
+                  <Label className="text-xs">Delivery Instructions (Optional)</Label>
+                  <Input
+                    value={deliveryInstructions}
+                    onChange={(e) => setDeliveryInstructions(e.target.value)}
+                    placeholder="Gate code, preferred drop-off time, courier note..."
+                  />
                 </div>
               </div>
             )}

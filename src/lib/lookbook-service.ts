@@ -97,6 +97,9 @@ export async function saveLookbookCampaign(
       collectionId: payload.collectionId || '',
       coverImageUrl: payload.coverImageUrl.trim(),
       heroTagline: payload.heroTagline?.trim() || '',
+      featuredProductIds: Array.isArray(payload.featuredProductIds)
+        ? payload.featuredProductIds.filter(Boolean)
+        : [],
       status,
       publishedAt,
       scheduledAt: status === 'Scheduled' ? payload.scheduledAt || null : null,

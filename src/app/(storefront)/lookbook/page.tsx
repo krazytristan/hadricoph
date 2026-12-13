@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 
 function StudioLookbookContent() {
   const searchParams = useSearchParams();
-  const { visibleProducts, isProductsLoading } = useStorefrontData();
+  const { visibleProducts, categories, isProductsLoading, isCategoriesLoading } = useStorefrontData();
   const {
     campaigns,
     collections,
@@ -103,14 +103,29 @@ function StudioLookbookContent() {
       <LookbookHero
         settings={settings}
         campaigns={campaigns}
+        collections={collections}
+        looks={filteredLooks}
+        hotspots={hotspots}
+        categories={categories}
+        products={visibleProducts}
         activeCampaign={selectedCampaignId === 'all' ? null : activeCampaign}
         onSelectCampaign={(id) => {
           setSelectedCampaignId(id);
           setSelectedCollectionId('all');
         }}
+        onSelectCollectionFilter={(colId) => setSelectedCollectionId(colId)}
         onExploreClick={() => scrollToSection('lookbook-gallery')}
         onShopTheLookClick={() => scrollToSection('shop-the-look')}
+        onQuickViewProduct={(product) => setQuickViewProduct(product)}
+        onOpenLook={(lookId) => {
+          const idx = filteredLooks.findIndex((l) => l.id === lookId);
+          if (idx >= 0) {
+            setViewerIndex(idx);
+            setViewerOpen(true);
+          }
+        }}
         lookCount={filteredLooks.length}
+        isLoading={isLoading || isProductsLoading || isCategoriesLoading}
       />
 
       {isLoading ? (

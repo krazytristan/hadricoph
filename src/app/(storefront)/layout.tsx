@@ -7,6 +7,7 @@ import { Footer } from '@/components/layout/Footer';
 import { PageTransition } from '@/components/ui/page-transition';
 import { StorefrontDataProvider } from '@/context/StorefrontDataContext';
 import { StorefrontLookbookProvider } from '@/context/LookbookContext';
+import { StorefrontHomepageProvider } from '@/context/HomepageContext';
 
 export default function StorefrontLayout({
   children,
@@ -19,15 +20,17 @@ export default function StorefrontLayout({
   return (
     <StorefrontDataProvider>
       <StorefrontLookbookProvider>
-        <div className="min-h-screen flex flex-col bg-white text-[#111111]">
-          <Navbar variant={isOverlayHero ? 'overlay' : 'solid'} />
-          <div className="flex-1 flex flex-col">
-            <PageTransition key={pathname} className="flex-1 flex flex-col">
-              {children}
-            </PageTransition>
+        <StorefrontHomepageProvider>
+          <div className="min-h-screen flex flex-col bg-white text-[#111111]">
+            <Navbar variant={isOverlayHero ? 'overlay' : 'solid'} />
+            <div className="flex-1 flex flex-col">
+              <PageTransition key={pathname} className="flex-1 flex flex-col">
+                {children}
+              </PageTransition>
+            </div>
+            <Footer />
           </div>
-          <Footer />
-        </div>
+        </StorefrontHomepageProvider>
       </StorefrontLookbookProvider>
     </StorefrontDataProvider>
   );

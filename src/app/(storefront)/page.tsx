@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { preload } from 'react-dom';
 import Link from 'next/link';
 import {
-  ArrowRight,
   ChevronRight,
-  Instagram,
   Loader2,
   Quote,
   Sparkles,
@@ -15,12 +14,13 @@ import { doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Product } from '@/app/types';
 import { CuratedCategoriesSection } from '@/components/storefront/CuratedCategoriesSection';
+import { CinematicHeroSection } from '@/components/storefront/CinematicHeroSection';
 import { SeasonalCapsuleSection } from '@/components/storefront/SeasonalCapsuleSection';
+import { StudioLookbookSection } from '@/components/storefront/StudioLookbookSection';
 import { ProductCard } from '@/components/storefront/ProductCard';
 import { QuickViewModal } from '@/components/storefront/QuickViewModal';
 import { ProductGridSkeleton } from '@/components/ui/page-skeletons';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useStorefrontData } from '@/context/StorefrontDataContext';
@@ -30,6 +30,14 @@ import { formatPHP } from '@/lib/format';
 import { useToast } from '@/hooks/use-toast';
 
 export default function HomePage() {
+  preload('/images/hero/studio-plaster-1600.avif', {
+    as: 'image',
+    type: 'image/avif',
+    imageSrcSet: '/images/hero/studio-plaster-800.avif 800w, /images/hero/studio-plaster-1600.avif 1600w',
+    imageSizes: '100vw',
+    fetchPriority: 'high',
+  });
+
   const db = useFirestore();
   const { settings } = useStoreSettings();
   const {
@@ -45,24 +53,6 @@ export default function HomePage() {
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribing, setSubscribing] = useState(false);
-
-  const homepageLookbookCards = useMemo(() => {
-    const publishedLooks = lookbookData?.looks || [];
-    if (publishedLooks.length > 0) {
-      return publishedLooks.slice(0, 6).map((look) => ({
-        id: look.id,
-        imageUrl: look.primaryImageUrl,
-        caption: look.title,
-        href: `/lookbook?look=${look.id}`,
-      }));
-    }
-    return visibleProducts.slice(0, 6).map((p) => ({
-      id: p.id,
-      imageUrl: p.imageUrl,
-      caption: `${p.name} · ${formatPHP(p.price)}`,
-      href: `/products/${p.id}`,
-    }));
-  }, [lookbookData?.looks, visibleProducts]);
 
   const newArrivals = useMemo(() => {
     const tagged = visibleProducts.filter((p) => p.newArrival);
@@ -139,52 +129,8 @@ export default function HomePage() {
 
   return (
     <main className="flex-1">
-      {/* 1. Editorial Hero Banner */}
-      <section className="relative min-h-[88vh] flex items-end lg:items-center bg-[#111111] text-white overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1920&q=85"
-          alt="HadriCo Clothing Contemporary Editorial Campaign"
-          className="absolute inset-0 w-full h-full object-cover opacity-55"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/45 to-[#111111]/30" />
-
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-10 pt-32 pb-16 lg:py-28">
-          <div className="max-w-2xl space-y-6">
-            <Badge className="bg-[#C6B293]/20 text-[#C6B293] border border-[#C6B293]/40 uppercase text-[10px] tracking-[0.3em] px-4 py-1.5 rounded-full">
-              Studio Collection · {settings.city}
-            </Badge>
-            <h1 className="text-5xl sm:text-7xl lg:text-8xl font-bold tracking-tight leading-[0.94] uppercase">
-              Quiet Structure.{' '}
-              <span className="font-serif italic font-normal lowercase text-[#C6B293]">
-                Everyday
-              </span>{' '}
-              Form.
-            </h1>
-            <p className="text-base sm:text-lg text-white/75 max-w-xl leading-relaxed">
-              Contemporary streetwear and tailored studio essentials crafted in muted tones, breathable textiles, and intentional proportions.
-            </p>
-            <div className="flex flex-wrap gap-4 pt-3">
-              <Button
-                asChild
-                size="lg"
-                className="h-13 px-8 rounded-full bg-white text-[#111111] hover:bg-[#C6B293] font-semibold uppercase text-xs tracking-[0.2em]"
-              >
-                <Link href="/collections" className="flex items-center gap-2">
-                  Shop Now <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="h-13 px-8 rounded-full border-white/40 bg-transparent text-white hover:bg-white/10 font-semibold uppercase text-xs tracking-[0.2em]"
-              >
-                <Link href="#featured-collections">Explore Collection</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 1. Cinematic Multi-Image Interactive Hero & Campaign Switcher */}
+      <CinematicHeroSection />
 
       {/* 2. Featured Collections (Interactive Expandable Gallery) */}
       <CuratedCategoriesSection categories={featuredCollections} />
@@ -402,68 +348,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 9. Interactive Studio Lookbook Teaser */}
-      <section className="py-20 bg-[#F5F5F3]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-[#9B8463]">
-                Interactive Editorial · {settings.instagramHandle}
-              </p>
-              <h2 className="text-3xl font-bold tracking-tight mt-1">Studio Lookbook</h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <a
-                href={`https://instagram.com/${settings.instagramHandle.replace('@', '')}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#292929]/75 hover:text-[#111111]"
-              >
-                <Instagram className="size-4" /> Follow {settings.instagramHandle}
-              </a>
-              <Button asChild size="sm" className="rounded-full bg-[#111111] text-white text-xs px-5">
-                <Link href="/lookbook">
-                  Explore Studio Lookbook <ArrowRight className="size-3.5 ml-1.5" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-          {homepageLookbookCards.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#111111]/15 bg-white p-12 text-center space-y-3">
-              <p className="text-sm font-semibold text-[#111111]">Studio Lookbook Experience</p>
-              <p className="text-xs text-[#292929]/65">
-                Explore shoppable fashion editorials, outfit pairings, and live catalog silhouettes.
-              </p>
-              <Button asChild size="sm" className="rounded-full bg-[#111111] text-white text-xs px-6">
-                <Link href="/lookbook">Enter Studio Lookbook</Link>
-              </Button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              {homepageLookbookCards.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className="group relative aspect-square rounded-xl overflow-hidden bg-white"
-                >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.caption}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-[#111111]/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
-                    <span className="text-[10px] font-medium text-white uppercase tracking-wider line-clamp-2">
-                      {item.caption}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+      {/* 9. 3D Interactive Studio Lookbook Editorial Section */}
+      <StudioLookbookSection
+        categories={dbCategories}
+        products={visibleProducts}
+        looks={lookbookData?.looks || []}
+        collections={lookbookData?.collections || []}
+        hotspots={lookbookData?.hotspots || []}
+        instagramHandle={settings.instagramHandle}
+        onQuickViewProduct={(product) => setQuickViewProduct(product)}
+      />
 
       {/* 10. Newsletter Highlight */}
       <section className="py-20 bg-white border-t border-[#111111]/10">

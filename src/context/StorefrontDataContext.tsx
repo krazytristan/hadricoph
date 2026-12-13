@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useMemo } from 'react';
-import { collection, orderBy, query } from 'firebase/firestore';
+import { collection, orderBy, query, where } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { Category, Discount, Product, Testimonial } from '@/app/types';
 import { isProductVisible } from '@/lib/product-utils';
@@ -21,7 +21,15 @@ const StorefrontDataContext = createContext<StorefrontDataContextValue | undefin
 export function StorefrontDataProvider({ children }: { children: React.ReactNode }) {
   const db = useFirestore();
 
-  const productsQuery = useMemoFirebase(() => collection(db, 'products'), [db]);
+  const productsQuery = useMemoFirebase(
+    () =>
+      query(
+        collection(db, 'products'),
+        where('isVisible', '==', true),
+        where('status', '==', 'Active')
+      ),
+    [db]
+  );
   const { data: rawProducts, isLoading: isProductsLoading } =
     useCollection<Product>(productsQuery);
 

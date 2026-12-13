@@ -185,15 +185,27 @@ export function StorefrontLookbookProvider({ children }: { children: React.React
     const collections = [...collectionsRes.data].sort(
       (a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99)
     );
-    const looks = [...looksRes.data].sort(
-      (a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99)
-    );
-    const hotspots = [...hotspotsRes.data].sort(
-      (a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99)
-    );
-    const lookProducts = [...lookProductsRes.data].sort(
-      (a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99)
-    );
+
+    const publishedCampaignIds = new Set(campaigns.map((c) => c.id));
+    const publishedCollectionIds = new Set(collections.map((c) => c.id));
+
+    const looks = [...looksRes.data]
+      .filter((l) => {
+        if (!publishedCampaignIds.has(l.campaignId)) return false;
+        if (l.collectionId && l.collectionId !== 'all' && !publishedCollectionIds.has(l.collectionId)) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99));
+
+    const visibleLookIds = new Set(looks.map((l) => l.id));
+    const hotspots = [...hotspotsRes.data]
+      .filter((h) => visibleLookIds.has(h.lookId))
+      .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99));
+    const lookProducts = [...lookProductsRes.data]
+      .filter((lp) => visibleLookIds.has(lp.lookId))
+      .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99));
 
     return {
       campaigns,

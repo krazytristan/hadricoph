@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
+  LayoutTemplate,
   Loader2,
   Lock,
   LogOut,
@@ -104,6 +105,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin/lookbook/media': 'Studio Lookbook · Media Library',
   '/admin/lookbook/hotspots': 'Studio Lookbook · Hotspot Editor',
   '/admin/lookbook/settings': 'Studio Lookbook · Display Settings',
+  '/admin/homepage': 'Homepage & Hero CMS',
 };
 
 const LOOKBOOK_SUB_LINKS = [
@@ -217,7 +219,7 @@ export function AdminLayoutShell({ children }: { children: React.ReactNode }) {
         name: 'Orders',
         href: '/admin/orders',
         icon: Package,
-        visible: permissions.canManageOrders || permissions.canAccessPOS,
+        visible: permissions.canManageOrders,
       },
       {
         name: 'Customers',
@@ -266,6 +268,12 @@ export function AdminLayoutShell({ children }: { children: React.ReactNode }) {
         href: '/testimonials',
         icon: Sparkles,
         visible: permissions.canManageProducts || permissions.canManageOrders,
+      },
+      {
+        name: 'Homepage & Hero',
+        href: '/admin/homepage',
+        icon: LayoutTemplate,
+        visible: permissions.canManageLookbook || permissions.canManageSettings,
       },
     ].filter((item) => item.visible);
   }, [permissions]);

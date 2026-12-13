@@ -1,11 +1,26 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Image as ImageIcon, Loader2, Save } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ExternalLink,
+  Image as ImageIcon,
+  Layers,
+  Loader2,
+  Save,
+  Sparkles,
+} from 'lucide-react';
 import { useFirestore } from '@/firebase';
+import { useAdminData } from '@/context/AdminDataContext';
 import { useAdminLookbookData } from '@/context/LookbookContext';
 import { useStaffAccess } from '@/hooks/use-staff-access';
 import { saveLookbookSettings } from '@/lib/lookbook-service';
+import { formatPHP } from '@/lib/format';
+import { getProductImages, isProductVisible } from '@/lib/product-utils';
+import { cn } from '@/lib/utils';
 import { HotspotPinStyle, LookbookDisplaySettings, LookbookGalleryMode } from '@/app/types';
 import { MediaPickerDialog } from '@/components/lookbook/MediaPickerDialog';
 import { Button } from '@/components/ui/button';
@@ -26,12 +41,60 @@ import { useToast } from '@/hooks/use-toast';
 export default function AdminLookbookSettingsPage() {
   const db = useFirestore();
   const { userEmail, role } = useStaffAccess();
+  const { categories, products } = useAdminData();
   const { settings, campaigns, media } = useAdminLookbookData();
   const { toast } = useToast();
 
   const [form, setForm] = useState<LookbookDisplaySettings>(settings);
   const [saving, setSaving] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
+
+  const visibleCatalog = useMemo(() => products.filter(isProductVisible), [products]);
+
+  const orderedCategories = useMemo(() => {
+    const active = [...categories].filter((c) => c.isActive !== false);
+    const custom = form.heroCategoryOrder || [];
+    return active.sort((a, b) => {
+      const ia = custom.indexOf(a.id);
+      const ib = custom.indexOf(b.id);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return (a.displayOrder ?? 999) - (b.displayOrder ?? 999);
+    });
+  }, [categories, form.heroCategoryOrder]);
+
+  const handleMoveCategoryOrder = (index: number, delta: -1 | 1) => {
+    const ids = orderedCategories.map((c) => c.id);
+    const nextIndex = index + delta;
+    if (nextIndex < 0 || nextIndex >= ids.length) return;
+    const swapped = [...ids];
+    const [picked] = swapped.splice(index, 1);
+    swapped.splice(nextIndex, 0, picked);
+    setForm((prev) => ({ ...prev, heroCategoryOrder: swapped }));
+  };
+
+  const toggleFeaturedHotspotProduct = (productId: string) => {
+    setForm((prev) => {
+      const current = prev.heroHotspotProductIds || [];
+      if (current.includes(productId)) {
+        return {
+          ...prev,
+          heroHotspotProductIds: current.filter((id) => id !== productId),
+        };
+      }
+      if (current.length >= 4) {
+        return {
+          ...prev,
+          heroHotspotProductIds: [...current.slice(1), productId],
+        };
+      }
+      return {
+        ...prev,
+        heroHotspotProductIds: [...current, productId],
+      };
+    });
+  };
 
   useEffect(() => {
     setForm(settings);
@@ -66,11 +129,46 @@ export default function AdminLookbookSettingsPage() {
             Configure hero campaign editorial copy, gallery grid composition, parallax motion &amp; hotspot styles
           </p>
         </div>
-        <Button type="submit" disabled={saving} className="rounded-full bg-[#111111] text-white px-6 text-xs">
-          {saving ? <Loader2 className="size-4 animate-spin mr-2" /> : <Save className="size-4 mr-2" />}
-          Save Display Settings
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" className="rounded-full text-xs border-[#111111]/15">
+            <Link href="/lookbook" target="_blank">
+              <ExternalLink className="size-3.5 mr-1.5" /> Preview Public Lookbook
+            </Link>
+          </Button>
+          <Button type="submit" disabled={saving} className="rounded-full bg-[#111111] text-white px-6 text-xs">
+            {saving ? <Loader2 className="size-4 animate-spin mr-2" /> : <Save className="size-4 mr-2" />}
+            Save Display Settings
+          </Button>
+        </div>
       </div>
+
+      {/* Live Compact Editorial Preview */}
+      <Card className="bg-[#111111] text-[#F5F5F3] border-[#C6B293]/30 overflow-hidden">
+        <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.24em] text-[#DFCBA8]">
+              <Sparkles className="size-3" /> {form.heroSeasonLabel || 'Editorial Campaign'}
+            </span>
+            <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-tight">
+              {form.heroTitle || 'THE HADRICO LOOKBOOK'}
+            </h2>
+            <p className="text-xs sm:text-sm italic text-[#DFCBA8]">
+              {form.heroTagline || 'Discover Your Style. Define Your Statement.'}
+            </p>
+            <p className="text-xs text-[#F5F5F3]/70 max-w-xl">
+              {form.heroIntro || form.heroSubtitle}
+            </p>
+          </div>
+          <div className="shrink-0 flex flex-col items-end gap-2">
+            <span className="rounded-full bg-[#F5F5F3] text-[#111111] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em]">
+              {form.heroCtaLabel || 'EXPLORE COLLECTION'}
+            </span>
+            <span className="text-[10px] text-white/50">
+              {orderedCategories.length} Category Slides &middot; {(form.heroHotspotProductIds || []).length} Pinned Hero Products
+            </span>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Hero Editorial Config */}
       <Card className="bg-white border-[#111111]/10">
@@ -86,18 +184,18 @@ export default function AdminLookbookSettingsPage() {
             />
           </div>
           <div className="space-y-1">
+            <Label className="text-xs">Supporting Tagline</Label>
+            <Input
+              value={form.heroTagline || ''}
+              onChange={(e) => setForm({ ...form, heroTagline: e.target.value })}
+              placeholder="Discover Your Style. Define Your Statement."
+            />
+          </div>
+          <div className="space-y-1">
             <Label className="text-xs">Season / Campaign Label</Label>
             <Input
               value={form.heroSeasonLabel}
               onChange={(e) => setForm({ ...form, heroSeasonLabel: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1 sm:col-span-2">
-            <Label className="text-xs">Editorial Subtitle</Label>
-            <Textarea
-              rows={2}
-              value={form.heroSubtitle}
-              onChange={(e) => setForm({ ...form, heroSubtitle: e.target.value })}
             />
           </div>
           <div className="space-y-1">
@@ -107,7 +205,21 @@ export default function AdminLookbookSettingsPage() {
               onChange={(e) => setForm({ ...form, heroCtaLabel: e.target.value })}
             />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1 sm:col-span-2">
+            <Label className="text-xs">Brand Introduction / Editorial Subtitle</Label>
+            <Textarea
+              rows={2}
+              value={form.heroIntro ?? form.heroSubtitle}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  heroIntro: e.target.value,
+                  heroSubtitle: e.target.value,
+                })
+              }
+            />
+          </div>
+          <div className="space-y-1 sm:col-span-2">
             <Label className="text-xs">Featured Spotlight Campaign</Label>
             <Select
               value={form.featuredCampaignId || '__auto__'}
@@ -239,6 +351,109 @@ export default function AdminLookbookSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Categorical Slider Order & Pinned Hero Products */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="bg-white border-[#111111]/10">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Layers className="size-4 text-[#9B8463]" /> Category Slider Display Order
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {orderedCategories.length === 0 ? (
+              <p className="text-xs text-[#292929]/60">No active categories found in Firestore.</p>
+            ) : (
+              orderedCategories.map((cat, idx) => (
+                <div
+                  key={cat.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#111111]/10 px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-mono text-[11px] font-bold text-[#9B8463]">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="font-semibold text-[#111111] truncate">{cat.name}</span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveCategoryOrder(idx, -1)}
+                      aria-label={`Move ${cat.name} up`}
+                      className="size-7"
+                    >
+                      <ArrowUp className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={idx === orderedCategories.length - 1}
+                      onClick={() => handleMoveCategoryOrder(idx, 1)}
+                      aria-label={`Move ${cat.name} down`}
+                      className="size-7"
+                    >
+                      <ArrowDown className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white border-[#111111]/10">
+          <CardHeader>
+            <CardTitle className="text-base">Featured Hero Hotspot Products (Up to 4)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {visibleCatalog.length === 0 ? (
+              <p className="text-xs text-[#292929]/60">No visible active products in catalog.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+                {visibleCatalog.map((prod) => {
+                  const selected = (form.heroHotspotProductIds || []).includes(prod.id);
+                  const thumb = getProductImages(prod)[0];
+                  return (
+                    <button
+                      key={prod.id}
+                      type="button"
+                      onClick={() => toggleFeaturedHotspotProduct(prod.id)}
+                      className={cn(
+                        'flex items-center gap-2.5 rounded-xl border p-2 text-left transition-all',
+                        selected
+                          ? 'border-[#111111] bg-[#111111] text-white'
+                          : 'border-[#111111]/10 bg-white hover:border-[#111111]/40'
+                      )}
+                    >
+                      <div className="size-9 shrink-0 overflow-hidden rounded-lg bg-[#F5F5F3]">
+                        {thumb && (
+                          <img src={thumb} alt={prod.name} className="h-full w-full object-cover" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold">{prod.name}</p>
+                        <p
+                          className={cn(
+                            'text-[10px]',
+                            selected ? 'text-[#DFCBA8]' : 'text-[#292929]/60'
+                          )}
+                        >
+                          {formatPHP(prod.price)}
+                        </p>
+                      </div>
+                      {selected && <Check className="size-3.5 shrink-0 text-[#DFCBA8]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       <MediaPickerDialog
         open={mediaOpen}

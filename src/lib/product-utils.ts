@@ -56,7 +56,8 @@ export function getUniqueColors(product: Product): string[] {
   return Array.from(set);
 }
 
-export function getProductImages(product: Product): string[] {
+export function getProductImages(product?: Product | null): string[] {
+  if (!product) return [];
   const list = [
     ...(product.imageUrl ? [product.imageUrl] : []),
     ...(product.images || []),

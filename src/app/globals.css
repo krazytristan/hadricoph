@@ -173,41 +173,309 @@
   .animate-scroll-line {
     animation: hadricoScrollLine 2.1s ease-in-out infinite;
   }
+}
 
-  @keyframes hadricoKenBurnsModel {
-    0% {
-      transform: scale(1.02) translate3d(-1.2%, 0.6%, 0);
-    }
-    50% {
-      transform: scale(1.075) translate3d(0.8%, -0.5%, 0);
-    }
-    100% {
-      transform: scale(1.11) translate3d(1.6%, 0.4%, 0);
-    }
+/* Continuous infinite Ken Burns campaign animations defined top-level so Tailwind never purges them */
+@keyframes hadricoKenBurnsModel {
+  0% {
+    transform: scale(1.04) translate3d(-1.6%, 1.2%, 0);
   }
+  30% {
+    transform: scale(1.13) translate3d(1.8%, -2.2%, 0);
+  }
+  62% {
+    transform: scale(1.16) translate3d(-2.0%, -2.8%, 0);
+  }
+  85% {
+    transform: scale(1.08) translate3d(1.5%, 0.4%, 0);
+  }
+  100% {
+    transform: scale(1.04) translate3d(-1.6%, 1.2%, 0);
+  }
+}
 
-  @keyframes hadricoKenBurnsDetail {
-    0% {
-      transform: scale(1.04) translate3d(1.4%, -0.8%, 0);
-    }
-    50% {
-      transform: scale(1.095) translate3d(-0.6%, 0.7%, 0);
-    }
-    100% {
-      transform: scale(1.135) translate3d(-1.5%, -0.4%, 0);
-    }
+@keyframes hadricoKenBurnsDetail {
+  0% {
+    transform: scale(1.06) translate3d(1.8%, -1.4%, 0);
   }
+  28% {
+    transform: scale(1.17) translate3d(-2.2%, -2.2%, 0);
+  }
+  58% {
+    transform: scale(1.12) translate3d(2.0%, 2.0%, 0);
+  }
+  82% {
+    transform: scale(1.05) translate3d(-1.2%, 1.2%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(1.8%, -1.4%, 0);
+  }
+}
 
-  .animate-ken-burns-model {
-    animation: hadricoKenBurnsModel 11s ease-in-out infinite alternate;
-    will-change: transform;
-  }
+.animate-ken-burns-model {
+  animation: hadricoKenBurnsModel 14s ease-in-out infinite;
+  will-change: transform;
+}
 
-  .animate-ken-burns-detail {
-    animation: hadricoKenBurnsDetail 8.8s ease-in-out infinite alternate;
-    animation-delay: -2.2s;
-    will-change: transform;
+.animate-ken-burns-detail {
+  animation: hadricoKenBurnsDetail 11.5s ease-in-out -3.5s infinite;
+  will-change: transform;
+}
+
+/* 6 independent hero campaign camera trajectories */
+@keyframes hadricoHeroCam1 {
+  0%, 100% { transform: scale(1.04) translate3d(-1.5%, 1.2%, 0); }
+  35% { transform: scale(1.13) translate3d(1.8%, -2.0%, 0); }
+  70% { transform: scale(1.16) translate3d(-1.8%, -2.6%, 0); }
+}
+
+@keyframes hadricoHeroCam2 {
+  0%, 100% { transform: scale(1.06) translate3d(1.6%, -1.4%, 0); }
+  40% { transform: scale(1.17) translate3d(-2.0%, 1.8%, 0); }
+  75% { transform: scale(1.10) translate3d(1.2%, 2.2%, 0); }
+}
+
+@keyframes hadricoHeroCam3 {
+  0%, 100% { transform: scale(1.05) translate3d(1.0%, 1.6%, 0); }
+  33% { transform: scale(1.14) translate3d(-2.2%, -1.0%, 0); }
+  66% { transform: scale(1.18) translate3d(1.4%, -2.2%, 0); }
+}
+
+@keyframes hadricoHeroCam4 {
+  0%, 100% { transform: scale(1.08) translate3d(-1.8%, -1.2%, 0); }
+  50% { transform: scale(1.15) translate3d(2.0%, 1.6%, 0); }
+}
+
+@keyframes hadricoHeroCam5 {
+  0%, 100% { transform: scale(1.04) translate3d(-1.0%, 1.5%, 0); }
+  45% { transform: scale(1.15) translate3d(1.8%, -1.8%, 0); }
+}
+
+@keyframes hadricoHeroCam6 {
+  0%, 100% { transform: scale(1.07) translate3d(1.8%, 0.8%, 0); }
+  50% { transform: scale(1.14) translate3d(-1.8%, -1.6%, 0); }
+}
+
+.animate-hero-cam-1 { animation: hadricoHeroCam1 13.5s ease-in-out infinite; will-change: transform; }
+.animate-hero-cam-2 { animation: hadricoHeroCam2 10.8s ease-in-out -2.4s infinite; will-change: transform; }
+.animate-hero-cam-3 { animation: hadricoHeroCam3 15.2s ease-in-out -5.1s infinite; will-change: transform; }
+.animate-hero-cam-4 { animation: hadricoHeroCam4 12.4s ease-in-out -1.8s infinite; will-change: transform; }
+.animate-hero-cam-5 { animation: hadricoHeroCam5 16.0s ease-in-out -4.2s infinite; will-change: transform; }
+.animate-hero-cam-6 { animation: hadricoHeroCam6 11.2s ease-in-out -3.1s infinite; will-change: transform; }
+
+/* Full-width studio backdrop subtle infinite camera motion & soft window light glow */
+@keyframes hadricoHeroBackdropMotion {
+  0%, 100% {
+    transform: scale(1.04) translate3d(-1.2%, 0.4%, 0);
   }
+  38% {
+    transform: scale(1.09) translate3d(1.4%, -0.7%, 0);
+  }
+  72% {
+    transform: scale(1.07) translate3d(-0.5%, -1.0%, 0);
+  }
+}
+
+@keyframes hadricoHeroStudioGlow {
+  0%, 100% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(2.5%, 1.5%, 0) scale(1.06);
+    opacity: 0.88;
+  }
+}
+
+.animate-hero-backdrop {
+  animation: hadricoHeroBackdropMotion 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-hero-studio-glow {
+  animation: hadricoHeroStudioGlow 19s ease-in-out -4s infinite;
+  will-change: transform, opacity;
+}
+
+/* Categorical Lookbook Hero slide transitions & staggered garment reveals */
+@keyframes hadricoCategoryEnterFromRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(44px, 0, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hadricoCategoryEnterFromLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, 0, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hadricoCardStaggerRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hadricoLookbookFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-category-enter-right {
+  animation: hadricoCategoryEnterFromRight 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-category-enter-left {
+  animation: hadricoCategoryEnterFromLeft 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-card-stagger-rise {
+  animation: hadricoCardStaggerRise 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-lookbook-float {
+  animation: hadricoLookbookFloat 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ease-editorial {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 3D Interactive Studio Lookbook Editorial Animations */
+.editorial-3d-perspective {
+  perspective: 1400px;
+}
+
+.editorial-3d-preserve {
+  transform-style: preserve-3d;
+}
+
+@keyframes hadricoEditorialFloat1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 28px) rotateX(0.6deg) rotateY(-1deg) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -10px, 42px) rotateX(-0.8deg) rotateY(1.2deg) scale(1.015);
+  }
+}
+
+@keyframes hadricoEditorialFloat2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 56px) rotateZ(-3deg) rotateY(-2deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 70px) rotateZ(-1.4deg) rotateY(1.5deg);
+  }
+}
+
+@keyframes hadricoEditorialFloat3 {
+  0%, 100% {
+    transform: translate3d(-4px, 0, 14px) rotateZ(2.2deg) scale(1);
+  }
+  50% {
+    transform: translate3d(6px, -6px, 24px) rotateZ(1.2deg) scale(1.025);
+  }
+}
+
+@keyframes hadricoEditorialFloat4 {
+  0%, 100% {
+    transform: translate3d(0, 0, 44px) rotateZ(-2deg);
+    opacity: 0.94;
+  }
+  50% {
+    transform: translate3d(4px, -8px, 58px) rotateZ(-0.5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes hadrico3DSlideEnterNext {
+  0% {
+    opacity: 0;
+    transform: translate3d(68px, 0, -140px) rotateY(-12deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes hadrico3DSlideEnterPrev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-68px, 0, -140px) rotateY(12deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes hadricoEditorialTextReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-editorial-float-1 {
+  animation: hadricoEditorialFloat1 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-editorial-float-2 {
+  animation: hadricoEditorialFloat2 10.5s ease-in-out -2.2s infinite;
+  will-change: transform;
+}
+
+.animate-editorial-float-3 {
+  animation: hadricoEditorialFloat3 12.2s ease-in-out -4.6s infinite;
+  will-change: transform;
+}
+
+.animate-editorial-float-4 {
+  animation: hadricoEditorialFloat4 9.5s ease-in-out -1.5s infinite;
+  will-change: transform, opacity;
+}
+
+.animate-3d-enter-next {
+  animation: hadrico3DSlideEnterNext 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-3d-enter-prev {
+  animation: hadrico3DSlideEnterPrev 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-editorial-text-reveal {
+  animation: hadricoEditorialTextReveal 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -216,7 +484,26 @@
   .animate-hotspot-pulse,
   .animate-scroll-line,
   .animate-ken-burns-model,
-  .animate-ken-burns-detail {
+  .animate-ken-burns-detail,
+  .animate-hero-cam-1,
+  .animate-hero-cam-2,
+  .animate-hero-cam-3,
+  .animate-hero-cam-4,
+  .animate-hero-cam-5,
+  .animate-hero-cam-6,
+  .animate-hero-backdrop,
+  .animate-hero-studio-glow,
+  .animate-category-enter-right,
+  .animate-category-enter-left,
+  .animate-card-stagger-rise,
+  .animate-lookbook-float,
+  .animate-editorial-float-1,
+  .animate-editorial-float-2,
+  .animate-editorial-float-3,
+  .animate-editorial-float-4,
+  .animate-3d-enter-next,
+  .animate-3d-enter-prev,
+  .animate-editorial-text-reveal {
     animation: none !important;
   }
   *,

@@ -11,12 +11,19 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { deleteDoc, doc, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -40,6 +47,7 @@ import { Customer, SalesTransaction } from '@/app/types';
 import { useStaffAccess } from '@/hooks/use-staff-access';
 import { useAdminData } from '@/context/AdminDataContext';
 import { useDebounce } from '@/hooks/use-debounce';
+import { logActivity } from '@/lib/commerce-service';
 import { formatManilaDate, formatManilaDateTime, formatPHP } from '@/lib/format';
 import { useToast } from '@/hooks/use-toast';
 
@@ -47,7 +55,7 @@ const PAGE_SIZE = 20;
 
 export default function CustomersPage() {
   const db = useFirestore();
-  const { isAdmin, permissions } = useStaffAccess();
+  const { userEmail, role, isAdmin, permissions } = useStaffAccess();
   const { customers, transactions, isCustomersLoading } = useAdminData();
   const { toast } = useToast();
 
@@ -142,6 +150,45 @@ export default function CustomersPage() {
     toast({ title: 'Customer Deleted' });
   };
 
+  const handleUpdateCustomerStatus = async (
+    c: Customer,
+    nextStatus: 'Active' | 'Pending' | 'Suspended' | 'Disabled'
+  ) => {
+    if (!isAdmin && !permissions.canManageCustomers) return;
+    const nowIso = new Date().toISOString();
+    try {
+      await updateDoc(doc(db, 'customers', c.id), {
+        status: nextStatus,
+        updatedAt: nowIso,
+      });
+      if (isAdmin && c.uid) {
+        await updateDoc(doc(db, 'users', c.uid), {
+          accountStatus: nextStatus,
+          updatedAt: nowIso,
+        }).catch(() => {});
+      }
+      await logActivity(db, {
+        actorEmail: userEmail,
+        actorRole: role,
+        action: `Updated Customer Status (${nextStatus})`,
+        module: 'Customers',
+        targetId: c.id,
+        targetLabel: c.email,
+      });
+      setSelectedCustomer((prev) => (prev && prev.id === c.id ? { ...prev, status: nextStatus } : prev));
+      toast({
+        title: 'Customer Status Updated',
+        description: `${c.email} is now ${nextStatus}.`,
+      });
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: 'Only authorized administrators can modify customer statuses.',
+      });
+    }
+  };
+
   if (!permissions.canViewCustomers) {
     return (
       <div className="py-24 text-center text-sm text-[#292929]/65">
@@ -198,13 +245,14 @@ export default function CustomersPage() {
                   <TableHead className="text-center">Orders</TableHead>
                   <TableHead className="text-right">Total Spent</TableHead>
                   <TableHead>Joined</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {paginatedCustomers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-xs text-[#292929]/60">
+                    <TableCell colSpan={7} className="text-center py-12 text-xs text-[#292929]/60">
                       <Users className="size-8 mx-auto mb-2 opacity-30" />
                       No customers found.
                     </TableCell>
@@ -238,6 +286,19 @@ export default function CustomersPage() {
                         </TableCell>
                         <TableCell className="text-xs text-[#292929]/65">
                           {formatManilaDate(c.createdAt)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            className={
+                              c.status === 'Suspended' || c.status === 'Disabled'
+                                ? 'bg-red-100 text-red-700'
+                                : c.status === 'Pending'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-emerald-100 text-emerald-700'
+                            }
+                          >
+                            {c.status || 'Active'}
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
@@ -288,7 +349,37 @@ export default function CustomersPage() {
               {selectedCustomer?.email} {selectedCustomer?.phoneNumber ? `· ${selectedCustomer.phoneNumber}` : ''}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
+          <div className="space-y-4">
+            {isAdmin && selectedCustomer && (
+              <div className="flex items-center justify-between rounded-xl border border-[#111111]/10 bg-[#F5F5F3] p-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#111111]">Account Status</p>
+                  <p className="text-[11px] text-[#292929]/65">
+                    Suspended or disabled customers cannot access protected account actions.
+                  </p>
+                </div>
+                <Select
+                  value={selectedCustomer.status || 'Active'}
+                  onValueChange={(v) =>
+                    handleUpdateCustomerStatus(
+                      selectedCustomer,
+                      v as 'Active' | 'Pending' | 'Suspended' | 'Disabled'
+                    )
+                  }
+                >
+                  <SelectTrigger className="w-36 bg-white h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Suspended">Suspended</SelectItem>
+                    <SelectItem value="Disabled">Disabled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#9B8463]">
               Purchase History ({selectedOrders.length})
             </h3>
